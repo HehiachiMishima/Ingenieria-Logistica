@@ -1,7 +1,7 @@
 <div
   class="shell"
   [class.shell--escritorio]="escritorio()"
-  [class.shell--riel]="escritorio() && !expandido()"
+  [class.shell--riel]="escritorio() && !menuCompleto()"
   [class.shell--drawer]="!escritorio() && drawerAbierto()"
 >
   <aside
@@ -25,7 +25,7 @@
           class="shell__nav-item"
           [routerLink]="modulo.ruta"
           routerLinkActive="shell__nav-item--active"
-          [attr.title]="escritorio() && !expandido() ? modulo.nombre : null"
+          [attr.title]="escritorio() && !menuCompleto() ? modulo.nombre : null"
         >
           <span class="shell__nav-icon"><ui-icon [name]="modulo.icono" [size]="18" /></span>
           <span class="shell__nav-text">
@@ -42,13 +42,13 @@
           type="button"
           class="shell__panel-btn shell__minimizar"
           (click)="alternarMenu()"
-          [attr.aria-expanded]="expandido()"
+          [attr.aria-expanded]="menuCompleto()"
           aria-controls="shell-nav"
-          [attr.aria-label]="expandido() ? 'Minimizar menú' : 'Expandir menú'"
-          [attr.title]="expandido() ? null : 'Expandir menú'"
+          [attr.aria-label]="menuCompleto() ? 'Minimizar menú' : 'Expandir menú'"
+          [attr.title]="menuCompleto() ? null : 'Expandir menú'"
         >
           <span class="shell__nav-icon">
-            <ui-icon [name]="expandido() ? 'chevronLeft' : 'chevronRight'" [size]="18" />
+            <ui-icon [name]="menuCompleto() ? 'chevronLeft' : 'chevronRight'" [size]="18" />
           </span>
           <span class="shell__nav-text"><span class="shell__nav-name">Minimizar menú</span></span>
         </button>
@@ -57,7 +57,7 @@
         type="button"
         class="shell__panel-btn"
         (click)="irAPaneles()"
-        [attr.title]="escritorio() && !expandido() ? 'Cambiar de panel' : null"
+        [attr.title]="escritorio() && !menuCompleto() ? 'Cambiar de panel' : null"
       >
         <span class="shell__nav-icon"><ui-icon name="panel" [size]="18" /></span>
         <span class="shell__nav-text"><span class="shell__nav-name">Cambiar de panel</span></span>
@@ -74,8 +74,8 @@
         type="button"
         class="ui-icon-btn shell__menu-btn"
         (click)="alternarMenu()"
-        [attr.aria-label]="escritorio() ? (expandido() ? 'Contraer menú' : 'Expandir menú') : 'Abrir menú'"
-        [attr.aria-expanded]="escritorio() ? expandido() : drawerAbierto()"
+        [attr.aria-label]="escritorio() ? (menuCompleto() ? 'Contraer menú' : 'Expandir menú') : 'Abrir menú'"
+        [attr.aria-expanded]="escritorio() ? menuCompleto() : drawerAbierto()"
         aria-controls="shell-nav"
       >
         <ui-icon [name]="!escritorio() && drawerAbierto() ? 'close' : 'menu'" [size]="20" />

@@ -327,7 +327,8 @@
 /* Cierre: «Cierre [8] h → 7h 40m ✓», la conseguida se recorta con «…» antes que empujar. */
 .mz-cierre {
   display: grid;
-  grid-template-columns: auto 64px minmax(0, 1fr);
+  /* El campo mide 64 px con la letra normal y crece con ella. */
+  grid-template-columns: auto 4rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
@@ -354,6 +355,16 @@
   text-align: center;
   font-size: var(--fs-sm);
   font-weight: 700;
+  /* Sin las flechitas del navegador (Firefox y Safari las muestran siempre, Chrome al pasar el
+     mouse): taparían la «h» y le quitarían espacio al número. Las flechas del teclado siguen. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
 }
 
 .mz-cierre__unidad {
@@ -391,9 +402,13 @@
     color: var(--danger);
   }
 
+  /* «Sin calcular» pasa a dos líneas si no cabe (letra grande o zoom), en vez de cortarse. */
   &--vacio {
     font-weight: 600;
+    line-height: 1.1;
+    text-align: right;
     color: var(--text-3);
+    white-space: normal;
   }
 }
 
@@ -731,3 +746,149 @@
   color: var(--text-2);
 }
 
+
+/* ---------- Ventanas bajas (laptop, zoom, escala de Windows): parámetros en una línea ---------- */
+
+/* Línea de resumen: solo en ventanas bajas con la tarjeta plegada. */
+.config-panel__resumen {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+
+  b {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .config-panel__placas {
+    margin: 0;
+  }
+}
+
+.config-panel__resumen-titulo {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.config-panel__resumen-sep {
+  color: var(--text-3);
+}
+
+.config-panel__resumen-fijo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.config-panel__resumen-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.config-panel__solo-icono {
+  justify-content: center;
+  min-width: 34px;
+  padding-inline: var(--space-2);
+}
+
+/* Celular: los botones del resumen comparten una fila a todo el ancho (con texto grande, el de
+   «Actualizar» baja a la siguiente). */
+@include bp.down(sm) {
+  .config-panel__resumen-acciones {
+    width: 100%;
+    margin-left: 0;
+
+    > .ui-btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    > .config-panel__solo-icono {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.config-panel__plegar {
+  display: none;
+}
+
+@include bp.bajo {
+  .config-panel {
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  .config-panel:not(.config-panel--abierto) {
+    .config-panel__campos {
+      display: none;
+    }
+
+    .config-panel__resumen {
+      display: flex;
+    }
+  }
+
+  .config-panel--abierto .config-panel__plegar {
+    display: inline-flex;
+  }
+
+  .mz {
+    margin-top: var(--space-3);
+  }
+}
+
+/* ---------- Barra de la planilla: «Más acciones» ---------- */
+
+/* Si la barra no cabe en una fila (poco ancho) o la ventana es baja, las cuatro acciones sueltas
+   pasan al menú «Más acciones»; en pantallas grandes siguen a la vista como siempre. */
+.mz-barra {
+  container-type: inline-size;
+
+  /* El contenedor no deja que este margen se junte con el de la planilla: lo pone ella. */
+  > .toolbar {
+    margin-bottom: 0;
+  }
+}
+
+.toolbar__mas {
+  display: none;
+}
+
+@container (max-width: 81.2rem) { /* ~1300 px con la letra normal; sigue a la letra del navegador */
+  .toolbar__suelta {
+    display: none;
+  }
+
+  .toolbar__mas {
+    display: inline-flex;
+  }
+}
+
+@include bp.bajo {
+  .toolbar__suelta {
+    display: none;
+  }
+
+  .toolbar__mas {
+    display: inline-flex;
+  }
+}
+
+/* Chevron de flecha derecha girado: hacia abajo (abre un menú) o hacia arriba (plegar). */
+.config-girado {
+  transform: rotate(90deg);
+
+  &--arriba {
+    transform: rotate(-90deg);
+  }
+}

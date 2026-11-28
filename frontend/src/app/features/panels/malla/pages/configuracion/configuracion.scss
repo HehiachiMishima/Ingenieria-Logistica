@@ -253,7 +253,9 @@
   }
 }
 
-/* Barra de guardado: queda a la vista al final del formulario. */
+/* Barra de guardado: queda a la vista al final del formulario. En ventanas bajas (laptop, zoom,
+   escala de Windows) es más compacta, y en las muy bajas va en su lugar al final del formulario:
+   pegada, junto a la barra superior, se comería un tercio de la pantalla. */
 .guardar {
   position: sticky;
   bottom: var(--space-3);
@@ -267,6 +269,14 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md, var(--shadow-sm));
+
+  @include bp.bajo {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  @media (max-height: 480px) {
+    position: static;
+  }
 
   &__estado {
     display: inline-flex;

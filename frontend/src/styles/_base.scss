@@ -3,6 +3,19 @@
  * Lienzo gris-azulado frío, tipografía Inter con cifras tabulares (las tablas
  * y KPIs alinean dígitos) y foco visible de alto contraste.
  */
+
+/* Respaldo de Inter con sus medidas (Arial ajustada: tamaño, ascendente y descendente). Se usa
+   mientras Inter carga desde Google Fonts o si no llega: el texto ocupa casi lo mismo, así no se
+   corta en sus cajas ni la página salta al cambiar de fuente. */
+@font-face {
+  font-family: 'Inter Respaldo';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%;
+}
+
 *,
 *::before,
 *::after {

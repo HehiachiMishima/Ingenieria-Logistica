@@ -10,20 +10,81 @@
       <ui-icon name="info" [size]="18" />
       ¿Cómo balancea?
     </button>
-    @if (seleccionado()) {
+    <!-- Siempre en su lugar (deshabilitados hasta que carga el registro): si aparecieran después,
+         la cabecera crecería y empujaría la página al cargar. -->
     <button *hasPermiso="permisos.VER_DASHBOARD_SIMULACION" type="button" class="ui-btn ui-btn--secondary"
-      (click)="irADashboard()">
+      [disabled]="!seleccionado()" (click)="irADashboard()">
       <ui-icon name="dashboard" [size]="18" />
       Ver dashboard
     </button>
     <app-simulacion-exportar *hasPermiso="permisos.VER_DASHBOARD_SIMULACION" [registroId]="seleccionado()"
       [registroNombre]="config()?.archivo?.nombreRegistro ?? ''" [listo]="finalizado()" />
-    }
   </div>
 </header>
 
-<section class="config-panel">
-  <div class="config-panel__campos">
+<section class="config-panel" [class.config-panel--abierto]="parametrosAbiertos()">
+  <!-- Ventanas bajas (laptop, zoom, escala de Windows): los parámetros caben en una línea para que
+       la planilla entre en la primera pantalla; «Editar» abre los campos. En pantallas altas no se ve. -->
+  <div class="config-panel__resumen">
+    <span class="config-panel__resumen-titulo">Parámetros</span>
+    <span class="config-panel__resumen-dato"><b>{{ velocidad() }}</b> bultos/h</span>
+    <span class="config-panel__resumen-sep" aria-hidden="true">·</span>
+    <span class="config-panel__resumen-dato">Buff: <b>{{ resumenBuff() }}</b></span>
+    <span class="config-panel__resumen-sep" aria-hidden="true">·</span>
+    <span class="config-panel__resumen-dato">Bloqueados:
+      @if (placasBloqueados().length === 0) {
+      <b>ninguno</b>
+      }
+    </span>
+    @if (placasBloqueados().length > 0) {
+    <ul class="config-panel__placas" aria-label="Chutes bloqueados: solo a mano">
+      @for (placa of placasBloqueados(); track placa.id) {
+      <li class="config-panel__placa" [class.config-panel__placa--nueva]="placa.nuevo"
+        [attr.title]="placa.etiqueta + (placa.nuevo ? ' · se bloquea al guardar' : ' · el balanceo automático no lo usa')">
+        <ui-icon name="alertTriangle" [size]="11" />{{ placa.numero }}
+      </li>
+      }
+    </ul>
+    }
+    @if (fijados()) {
+    <span class="config-panel__resumen-dato config-panel__resumen-fijo">
+      <ui-icon name="lock" [size]="12" /> Para todos los registros
+    </span>
+    }
+    <span class="config-panel__resumen-acciones">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" aria-controls="config-campos"
+        aria-label="Editar parámetros" [attr.aria-expanded]="false" (click)="parametrosAbiertos.set(true)">
+        <ui-icon name="edit" [size]="15" />
+        Editar
+      </button>
+      <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+        class="ui-btn ui-btn--secondary ui-btn--sm config-panel__candado" [class.config-panel__candado--activo]="fijados()"
+        [attr.aria-pressed]="fijados()" [disabled]="!config() || predeterminados() === null || ocupado()"
+        [title]="fijados() ? 'Desbloquear la velocidad y el buff para cambiarlos' : 'Bloquear esta velocidad y este buff para todos los registros'"
+        (click)="alternarFijado()">
+        @if (fijando()) {
+        <span class="ui-spinner config-spinner" aria-hidden="true"></span>
+        } @else {
+        <ui-icon [name]="fijados() ? 'key' : 'lock'" [size]="15" />
+        }
+        {{ fijados() ? 'Desbloquear' : 'Bloquear' }}
+      </button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm config-panel__solo-icono" aria-label="Actualizar"
+        title="Actualizar" (click)="actualizar()" [disabled]="cargandoOpciones() || ocupado()">
+        <ui-icon name="refresh" [size]="15" />
+      </button>
+      @if (dirty()) {
+      <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+        class="ui-btn ui-btn--primary ui-btn--sm" (click)="guardar()" [disabled]="ocupado()">
+        @if (guardando()) {
+        <span class="ui-spinner config-spinner"></span>
+        }
+        Guardar cambios
+      </button>
+      }
+    </span>
+  </div>
+  <div class="config-panel__campos" id="config-campos" #camposParametros>
     <div class="config-panel__campo">
       <label class="ui-label" for="config-velocidad">Velocidad (bultos/h)</label>
       <input id="config-velocidad" type="number" class="ui-input" min="0.01" [max]="limitesValidos.velocidad" step="any"
@@ -105,10 +166,14 @@
         }
         Guardar cambios
       </button>
+      <!-- Solo en ventanas bajas: vuelve a la línea de resumen. -->
+      <button type="button" class="ui-btn ui-btn--ghost config-panel__plegar" aria-controls="config-campos"
+        [attr.aria-expanded]="true" (click)="parametrosAbiertos.set(false)">
+        <ui-icon name="chevronRight" [size]="16" class="config-girado config-girado--arriba" />
+        Plegar
+      </button>
     </div>
   </div>
-
-
 
   @if (config()) {
   @if (finalizado()) {
@@ -153,6 +218,9 @@
   </ui-empty>
 </div>
 } @else if (config(); as cfg) {
+<!-- Contenedor de la barra: con poco ancho o en ventanas bajas, las cuatro acciones de abajo
+     pasan a «Más acciones» para que la barra quepa en una fila. -->
+<div class="mz-barra">
 <div class="toolbar">
   <div class="ui-search toolbar__grow">
     <!-- responsive:ok la lupa va dentro del campo a propósito (patrón ui-search) -->
@@ -192,22 +260,29 @@
       {{ minimizado() ? 'Expandir clusters' : 'Minimizar clusters' }}
     </button>
     <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
-      class="ui-btn ui-btn--secondary ui-btn--sm" (click)="elegirBalanceoGuardado('guardar')"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="elegirBalanceoGuardado('guardar')"
       [disabled]="ocupado()">Guardar balanceo de rutas</button>
     <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
-      class="ui-btn ui-btn--secondary ui-btn--sm" (click)="elegirBalanceoGuardado('cargar')"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="elegirBalanceoGuardado('cargar')"
       [disabled]="ocupado() || !cfg.balanceoGuardado">Cargar balanceo guardado</button>
     <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
-      class="ui-btn ui-btn--secondary ui-btn--sm" (click)="confirmarRestablecer()"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="confirmarRestablecer()"
       [disabled]="ocupado() || (finalizado() && !cfg.balanceoGuardado)">
       <ui-icon name="refresh" [size]="16" />
       Restablecer todo
     </button>
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="verCambios()" [disabled]="ocupado()">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="verCambios()"
+      [disabled]="ocupado()">
       <ui-icon name="ver" [size]="16" />
       Mostrar cambios
     </button>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__mas" aria-haspopup="menu"
+      [attr.aria-expanded]="menuMas() !== null" (click)="abrirMas($event)">
+      Más acciones
+      <ui-icon name="chevronRight" [size]="14" class="config-girado" />
+    </button>
   </div>
+</div>
 </div>
 
 <ui-filtros-activos [chips]="chips()" (quitar)="quitarFiltro($event)" (limpiar)="limpiarFiltros()" />
@@ -744,6 +819,53 @@
       </button>
     </li>
     }
+  </ol>
+</div>
+}
+
+@if (menuMas(); as mas) {
+<!-- «Más acciones»: las de la barra que no caben en una fila (ventanas bajas o angostas). -->
+<div class="mz-menu mz-menu--mas" role="menu" aria-label="Más acciones" [style.left.px]="mas.left"
+  [style.top.px]="mas.top" [style.bottom.px]="mas.bottom" (keydown)="navegarMenu($event)">
+  <ol class="mz-menu__pasos">
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION">
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="ocupado()" (click)="accionMas('guardar')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="descargar" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Guardar balanceo de rutas</strong>
+          <small>Guarda dónde está cada ruta para volver a ese punto</small>
+        </span>
+      </button>
+    </li>
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION">
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="ocupado() || !config()?.balanceoGuardado"
+        (click)="accionMas('cargar')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="flecha" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Cargar balanceo guardado</strong>
+          <small>{{ config()?.balanceoGuardado ? 'Las rutas vuelven a donde las guardaste' : 'Aún no hay un balanceo guardado' }}</small>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="ocupado()" (click)="accionMas('cambios')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="ver" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Mostrar cambios</strong>
+          <small>El historial de lo que se movió en este registro</small>
+        </span>
+      </button>
+    </li>
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" class="mz-menu__separado">
+      <button type="button" role="menuitem" class="mz-menu__item mz-menu__item--peligro"
+        [disabled]="ocupado() || (finalizado() && !config()?.balanceoGuardado)" (click)="accionMas('restablecer')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="refresh" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Restablecer todo</strong>
+          <small>Todo vuelve a la proyección original (pide confirmación)</small>
+        </span>
+      </button>
+    </li>
   </ol>
 </div>
 }

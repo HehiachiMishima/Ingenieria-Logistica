@@ -1,6 +1,6 @@
 <div class="toolbar">
   <div class="ui-search toolbar__grow">
-    <ui-icon name="search" [size]="18" />
+    <ui-icon name="search" [size]="18" data-responsive-ignore />
     <input
       type="search"
       class="ui-input"
@@ -50,7 +50,7 @@
         <tbody>
           @for (sistema of paginados(); track sistema.id) {
             <tr>
-              <td><span class="ui-table__primary">{{ sistema.sistema }}</span></td>
+              <td [title]="sistema.sistema"><span class="ui-table__primary">{{ sistema.sistema }}</span></td>
               <td class="u-muted">{{ sistema.creadoPor | actorLabel }}</td>
               <td class="u-muted">{{ sistema.actualizadoPor | actorLabel }}</td>
               <td class="u-muted">{{ sistema.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
@@ -208,7 +208,7 @@
         <tbody>
           @for (tipo of tiposLista(); track tipo.id) {
             <tr>
-              <td><span class="ui-table__primary">{{ tipo.incidencia }}</span></td>
+              <td [title]="tipo.incidencia"><span class="ui-table__primary">{{ tipo.incidencia }}</span></td>
               <td class="u-muted">{{ tipo.creadoPor | actorLabel }}</td>
               <td class="u-muted">{{ tipo.actualizadoPor | actorLabel }}</td>
               <td class="u-muted">{{ tipo.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>

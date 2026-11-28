@@ -146,11 +146,15 @@
 }
 
 /* El cuadro de chutes puede tener muchas filas: se desplaza en vertical para no
-   empujar el detalle fuera de pantalla, con encabezado y totales siempre visibles. */
+   empujar el detalle fuera de pantalla, con encabezado y totales siempre visibles.
+   Su alto sigue a la ventana (65 %): en una laptop queda como antes (~410 px), con
+   zoom alto entra entero en pantalla y en pantallas altas muestra más filas (hasta 640 px).
+   El hueco de la barra se reserva: con las barras clásicas de Windows la tabla no cambia de ancho. */
 .dash-tabla-wrap--scroll {
-  max-height: 420px;
+  max-height: clamp(160px, 65dvh, 640px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 
   .dash-tabla thead {
     position: sticky;

@@ -1,6 +1,6 @@
 <div class="toolbar">
   <div class="ui-search toolbar__grow">
-    <ui-icon name="search" [size]="18" />
+    <ui-icon name="search" [size]="18" data-responsive-ignore />
     <input
       type="search"
       class="ui-input"
@@ -50,7 +50,7 @@
         <tbody>
           @for (area of paginados(); track area.id) {
             <tr>
-              <td><span class="ui-table__primary">{{ area.area }}</span></td>
+              <td [title]="area.area"><span class="ui-table__primary">{{ area.area }}</span></td>
               <td class="u-muted">{{ area.creadoPor | actorLabel }}</td>
               <td class="u-muted">{{ area.actualizadoPor | actorLabel }}</td>
               <td class="u-muted">{{ area.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
@@ -208,7 +208,7 @@
         <tbody>
           @for (responsable of hijosLista(); track responsable.id) {
             <tr>
-              <td><span class="ui-table__primary">{{ responsable.responsable }}</span></td>
+              <td [title]="responsable.responsable"><span class="ui-table__primary">{{ responsable.responsable }}</span></td>
               <td class="u-muted">{{ responsable.creadoPor | actorLabel }}</td>
               <td class="u-muted">{{ responsable.actualizadoPor | actorLabel }}</td>
               <td class="u-muted">{{ responsable.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>

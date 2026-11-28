@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -819,6 +821,7 @@ export class SimulacionConfiguracion {
     const arriba = caja.top - 16;
     const encima = abajo < alto && arriba > abajo;
     this.detalle.set(null);
+    this.menuMas.set(null);
     this.menuAcciones.set({
       id: cluster.id,
       nombre: cluster.nombre,
@@ -844,8 +847,91 @@ export class SimulacionConfiguracion {
       this.enfocarMenu(evento.key === 'Home' ? 0 : items.length - 1, evento.key === 'Home' ? 1 : -1);
     } else if (evento.key === 'Tab') {
       this.cerrarMenu(false);
+      this.menuMas.set(null);
     }
   }
+
+  // ---------------- «Más acciones» de la barra ----------------
+
+  /**
+   * Menú «Más acciones» (ventanas bajas o angostas: la barra no cabe en una fila): dónde se dibuja
+   * (bajo su botón o, si no cabe, encima) y el botón que lo abrió (recibe el foco con Escape).
+   */
+  readonly menuMas = signal<{ left: number; top: number | null; bottom: number | null; ancla: HTMLElement } | null>(
+    null,
+  );
+
+  abrirMas(evento: Event): void {
+    const boton = evento.currentTarget;
+    if (!(boton instanceof HTMLElement)) {
+      return;
+    }
+    if (this.menuMas()) {
+      this.menuMas.set(null);
+      return;
+    }
+    const caja = boton.getBoundingClientRect();
+    const ancho = Math.min(300, window.innerWidth - 32);
+    // Alineado al borde derecho del botón (la barra lo deja a la derecha).
+    const left = Math.min(Math.max(16, caja.right - ancho), window.innerWidth - ancho - 16);
+    const alto = 280;
+    const abajo = window.innerHeight - caja.bottom - 16;
+    const arriba = caja.top - 16;
+    const encima = abajo < alto && arriba > abajo;
+    this.menuAcciones.set(null);
+    this.menuMas.set({
+      left,
+      top: encima ? null : caja.bottom + 6,
+      bottom: encima ? window.innerHeight - caja.top + 6 : null,
+      ancla: boton,
+    });
+    setTimeout(() => this.enfocarMenu(0, 1));
+  }
+
+  accionMas(accion: 'guardar' | 'cargar' | 'cambios' | 'restablecer'): void {
+    this.menuMas.set(null);
+    switch (accion) {
+      case 'guardar':
+      case 'cargar':
+        this.elegirBalanceoGuardado(accion);
+        break;
+      case 'cambios':
+        this.verCambios();
+        break;
+      case 'restablecer':
+        this.confirmarRestablecer();
+        break;
+    }
+  }
+
+  /** «Más acciones» se cierra al tocar fuera, con Escape (el foco vuelve al botón), al desplazar o al cambiar el tamaño. */
+  private readonly cierreMas = effect((alLimpiar) => {
+    const menu = this.menuMas();
+    if (!menu) {
+      return;
+    }
+    const fuera = (objetivo: EventTarget | null) =>
+      !(objetivo instanceof Element) || (!objetivo.closest('.mz-menu--mas') && !objetivo.closest('.toolbar__mas'));
+    const alTocar = (e: PointerEvent) => fuera(e.target) && this.menuMas.set(null);
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        this.menuMas.set(null);
+        menu.ancla.focus({ preventScroll: true });
+      }
+    };
+    const alMover = (e: Event) => fuera(e.target) && this.menuMas.set(null);
+    const alRedimensionar = () => this.menuMas.set(null);
+    document.addEventListener('pointerdown', alTocar, true);
+    document.addEventListener('keydown', alTeclear);
+    document.addEventListener('scroll', alMover, { capture: true, passive: true });
+    window.addEventListener('resize', alRedimensionar);
+    alLimpiar(() => {
+      document.removeEventListener('pointerdown', alTocar, true);
+      document.removeEventListener('keydown', alTeclear);
+      document.removeEventListener('scroll', alMover, { capture: true });
+      window.removeEventListener('resize', alRedimensionar);
+    });
+  });
 
   private itemsMenu(): HTMLElement[] {
     return Array.from(document.querySelectorAll<HTMLElement>('.mz-menu [role="menuitem"]'));
@@ -988,6 +1074,42 @@ export class SimulacionConfiguracion {
   /** Máximo de operarios en un chute; null = sin tope propio (hasta toda la ola). */
   readonly porChute = signal<number | null>(null);
   readonly limites = signal<Record<number, number>>({});
+
+  /**
+   * Ventanas bajas (laptop, zoom, escala de Windows): los parámetros se ven en una línea de resumen
+   * y se abren con «Editar». En pantallas altas siempre se ven los campos (lo decide el CSS).
+   */
+  readonly parametrosAbiertos = signal(false);
+
+  /** Campos de la tarjeta de parámetros: para alinear sus botones con los inputs. */
+  private readonly camposParametros = viewChild<ElementRef<HTMLElement>>('camposParametros');
+
+  /**
+   * «Bloquear» y «Actualizar · Guardar cambios» bajan lo que mide una etiqueta para quedar a la
+   * altura de los inputs, pero solo si comparten la fila con los campos: si pasan a otra fila no
+   * hay etiqueta a la que alinearse y ese espacio sobraría.
+   */
+  private readonly alineacionParametros = effect((alLimpiar) => {
+    const campos = this.camposParametros()?.nativeElement;
+    if (!campos || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const medir = () => {
+      const primero = campos.querySelector<HTMLElement>('.config-panel__campo');
+      if (!primero) {
+        return;
+      }
+      const finPrimeraFila = primero.offsetTop + primero.offsetHeight;
+      campos
+        .querySelectorAll<HTMLElement>('.config-panel__fijar, .config-panel__acciones')
+        .forEach((grupo) => grupo.classList.toggle('config-panel__en-fila', grupo.offsetTop < finPrimeraFila));
+    };
+    // En el cuadro siguiente: cambiar el margen dentro del aviso del observador lo volvería a disparar.
+    const observador = new ResizeObserver(() => requestAnimationFrame(medir));
+    observador.observe(campos);
+    medir();
+    alLimpiar(() => observador.disconnect());
+  });
 
   /** Hay cambios de velocidad, máximo por chute o de algún límite sin guardar. */
   readonly dirty = computed(() => {
@@ -1183,6 +1305,19 @@ export class SimulacionConfiguracion {
       .filter((chute) => !chute.bloqueado && !bloqueados.has(chute.id))
       .sort((a, b) => compararChute(a.nombre, b.nombre))
       .map((chute) => ({ id: chute.id, etiqueta: chute.nombre }));
+  });
+
+  /** Buff en la línea de resumen: los números de los chutes elegidos, o cuántos si son muchos. */
+  readonly resumenBuff = computed(() => {
+    const elegidos = new Set(this.buffElegidos());
+    const nombres = (this.config()?.chutes ?? [])
+      .filter((chute) => elegidos.has(chute.id))
+      .sort((a, b) => compararChute(a.nombre, b.nombre))
+      .map((chute) => chute.nombre.replace(/^\s*chute\s*/i, ''));
+    if (nombres.length === 0) {
+      return 'ninguno';
+    }
+    return nombres.length > 4 ? `${nombres.length} chutes` : nombres.join(', ');
   });
 
   // ---------------- Chutes bloqueados (la franja: solo a mano) ----------------

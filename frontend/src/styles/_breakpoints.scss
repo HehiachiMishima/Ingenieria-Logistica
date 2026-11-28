@@ -1,9 +1,13 @@
 @use 'sass:map';
 
+/* `lg` (escritorio) en 900 px y no en 1024: el zoom del navegador y la escala de Windows achican
+   la ventana en px CSS. Con 1024, una laptop (1204–1366 px) cambiaba de disposición al acercar a
+   110–120 % (menú oculto, tarjetas de a 1). Con 900 mantiene la misma disposición hasta ~125–150 %
+   y recién después pasa a la de tablet. Debe coincidir con ESCRITORIO en panel-shell.ts. */
 $breakpoints: (
   sm: 640px,
   md: 768px,
-  lg: 1024px,
+  lg: 900px,
   xl: 1280px,
 );
 
@@ -19,6 +23,18 @@ $breakpoints: (
 
 @mixin down($key) {
   @media (max-width: (map.get($breakpoints, $key) - 0.02px)) {
+    @content;
+  }
+}
+
+/* Ventanas bajas (diseño responsivo por alto): una laptop (≈ 585–690 px útiles bajo las barras
+   del sistema y del navegador, o con la escala de Windows al 125–150 %), cualquier pantalla con
+   zoom del navegador alto o un celular en horizontal. El zoom quita alto igual que ancho: aquí se
+   compacta lo que va antes del contenido para que este entre en la primera pantalla. */
+$alto-bajo: 760px;
+
+@mixin bajo {
+  @media (max-height: $alto-bajo) {
     @content;
   }
 }

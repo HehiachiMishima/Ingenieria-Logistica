@@ -14,8 +14,9 @@
   /* Registro, velocidad y buff en una fila con los botones a la derecha. La
      cantidad de operarios y su tope ya no van aquí: los define cada ola. */
   /* Los campos se alinean por arriba: la ayuda o las placas bajo uno no lo suben respecto de los
-     demás. Los botones bajan lo que mide una etiqueta (su línea y el espacio), con los mismos
-     tokens, así siguen a la altura de los inputs aun con el texto agrandado. */
+     demás. Los botones que comparten la fila con los campos bajan lo que mide una etiqueta
+     (`__en-fila`, lo pone configuracion.ts), así quedan a la altura de los inputs aun con el
+     texto agrandado; si pasan a otra fila no bajan nada. */
   &__campos {
     display: flex;
     flex-wrap: wrap;
@@ -29,7 +30,7 @@
     flex-direction: column;
     gap: var(--space-1); /* Un poco más compacto */
     flex: 1 1 0; /* Hace que los 3 campos midan exactamente lo mismo */
-    min-width: 200px; /* Evita que se aplasten si la pantalla es chica */
+    min-width: 12.5rem; /* 200 px con la letra normal; crece si el navegador agranda la letra */
   }
 
   /* Texto de ayuda bajo un campo (p. ej. «Se define antes de balancear»). */
@@ -43,7 +44,6 @@
     display: flex;
     flex: 0 0 auto;
     align-items: flex-end;
-    margin-top: calc(var(--fs-xs) * var(--lh-normal) + var(--space-1));
   }
 
   &__candado {
@@ -63,9 +63,9 @@
     color: var(--accent);
   }
 
-  /* Inputs un poco más bajos para que todo se vea más compacto */
+  /* Inputs un poco más bajos para que todo se vea más compacto (38 px con la letra normal). */
   .ui-input {
-    height: 38px;
+    height: 2.375rem;
   }
 
   &__acciones {
@@ -74,8 +74,11 @@
     align-items: center;
     gap: var(--space-2);
     margin-left: auto; /* Empuja los botones hacia la derecha */
-    margin-top: calc(var(--fs-xs) * var(--lh-normal) + var(--space-1));
     flex: 0 0 auto; /* Evita que los botones se deformen */
+  }
+
+  &__en-fila {
+    margin-top: calc(var(--fs-xs) * var(--lh-normal) + var(--space-1));
   }
 
   /* Ajustes para pantallas más pequeñas */
@@ -355,22 +358,27 @@
  * Todas las tablas comparten el desplazamiento horizontal (appScrollMatriz).
  */
 .mz {
-  --mz-label: 240px;
-  /* Ficha de dos filas: tipo (32 px), días (44 px) y bultos de hasta 5 cifras con su caja. */
-  --mz-col: 156px;
+  /* Medidas en rem: con la letra normal (16 px) son las de siempre (240 · 156 · 42 · 54 px); si el
+     navegador agranda la letra (Chrome/Edge/Firefox «Tamaño de fuente», zoom solo texto), la
+     planilla crece con ella y los textos siguen cabiendo en sus cajas. */
+  --mz-label: 15rem;
+  /* Ficha de dos filas: tipo (32 px), días (44 px) y bultos de hasta 5 cifras con su caja.
+     En em de la letra de la tabla (13 px → 156 px): crece con la letra del navegador y también
+     con la letra mínima de Safari al alejar, igual que las pestañas de la ficha. */
+  --mz-col: 12em;
   /* Alto de las filas de totales. */
-  --mz-fila: 42px;
+  --mz-fila: 2.625rem;
   /* Alto de una ficha de ruta: su marco de 2 px arriba y abajo + 22 px (tipo · días · bultos)
      + 1 px + 27 px (grupo · ruta). */
-  --mz-fila-ruta: 54px;
+  --mz-fila-ruta: 3.375rem;
   /* Marco de cada ruta, en sus cuatro lados: azul pizarra, más claro en el tema oscuro. */
   --mz-marco: light-dark(#5b6f8f, #5a76a6);
   /* Respiro entre rutas y entre chutes: el fondo, así cada ruta se ve como un rectángulo aparte. */
   --mz-separador: var(--surface);
   /* Filas visibles: las fija MIN_FILAS (configuracion.ts) vía [style.--mz-filas]. */
   --mz-filas: 4;
-  /* Cada fila de rutas mide su alto + 3 px de línea; la cabecera, 40 px. */
-  --mz-alto: calc(((var(--mz-fila-ruta) + 3px) * var(--mz-filas)) + 40px);
+  /* Cada fila de rutas mide su alto + 3 px de línea; la cabecera, 40 px (2,5rem). */
+  --mz-alto: calc(((var(--mz-fila-ruta) + 3px) * var(--mz-filas)) + 2.5rem);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -469,8 +477,8 @@
  * «Detalle» y «Totales»; la tabla de chutes gana el resto del ancho.
  */
 .mz-tablero--min {
-  /* Ancho del riel: lo comparten los paneles y los totales (también el general). */
-  --mz-riel: 64px;
+  /* Ancho del riel: lo comparten los paneles y los totales (también el general). 64 px con la letra normal. */
+  --mz-riel: 4rem;
 }
 
 .mz-bloque--min {
@@ -617,7 +625,7 @@
      solo se fija su alto y su capa para que quede encima al desplazar. */
   thead th {
     z-index: 5;
-    height: 40px;
+    height: 2.5rem;
     padding: 0 14px;
   }
 

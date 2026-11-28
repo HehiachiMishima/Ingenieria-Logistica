@@ -248,7 +248,10 @@ tr.sub td:first-child {
 }
 
 .alta {
-  max-height: 460px;
+  /* Sigue el alto de la ventana: ~430 px en una laptop, entra entera con zoom alto y muestra
+     más en pantallas altas. */
+  max-height: clamp(160px, 65dvh, 640px);
+  scrollbar-gutter: stable;
   overflow-y: auto;
 }
 

@@ -460,13 +460,20 @@ $entrada: cubic-bezier(0.7, 0, 0.84, 0);
   color: var(--danger);
 }
 
+/* Todo el ancho de la ventana, sin tope: al alejar el zoom o en monitores grandes el contenido
+   no queda como una isla centrada con franjas vacías a los lados (las rejillas de tableros pasan a
+   3 tarjetas por fila en ventanas muy anchas, en _components.scss). */
 .shell__content {
   flex: 1;
   width: 100%;
   min-width: 0;
-  max-width: 1680px;
   margin: 0 auto;
   padding: clamp(var(--space-4), 2.2vw, var(--space-8));
+
+  /* Ventanas bajas (laptop, zoom, escala de Windows): menos aire arriba y abajo. */
+  @include bp.bajo {
+    padding-block: var(--space-3);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -186,9 +186,11 @@
 .loc-scroll {
   flex: 1 1 auto !important;
   min-height: 150px;
-  max-height: 320px;
+  /* 320 px como siempre; en ventanas bajas (zoom alto) no pasa de media ventana. */
+  max-height: min(320px, 50dvh);
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   /* Al llegar con Tab, lo enfocado no queda bajo la cabecera ni el pie fijos (el pie crece con
      el texto y, en fichas angostas, pasa a dos o tres líneas). */
   scroll-padding-block: 2.75rem 4.5rem;
@@ -205,6 +207,18 @@
 /* En la hoja inferior del celular la cuadrícula llena el alto de la hoja. */
 .detalle-pop--hoja .loc-scroll {
   max-height: none;
+}
+
+/* Ventanas muy bajas (zoom de 200 % o más, celular en horizontal): sin scroll dentro del scroll.
+   La cuadrícula toma su alto y se desplaza la ficha entera, en vez de apretarse en 150 px; su
+   cabecera y el «Total» dejan de estar fijos (al final del archivo) para no taparse entre sí. */
+@media (max-height: 480px) {
+  .loc-scroll,
+  .detalle-pop--hoja .loc-scroll {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* Cabecera como la de los chutes (fondo de tabla y línea de marca), fija al desplazar. */
@@ -561,4 +575,14 @@
   min-height: 0;
   max-height: none;
   overflow: visible;
+}
+
+/* Ventanas muy bajas: la cabecera y el «Total» de la cuadrícula van en su lugar (sin pegarse),
+   porque con tan poco alto el pie fijo taparía la cabecera de la lista (ver «sin scroll dentro
+   del scroll» más arriba). */
+@media (max-height: 480px) {
+  .loc-cab,
+  .loc-pie {
+    position: static;
+  }
 }

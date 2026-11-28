@@ -919,7 +919,9 @@ $salida: cubic-bezier(0.16, 1, 0.3, 1);
     font-size: 0.58rem;
   }
 
+  /* Apilado, el formulario va primero: se entra sin bajar más allá de la portada. */
   .login__panel {
+    order: -1;
     padding: var(--space-8) var(--space-4) var(--space-10);
     box-shadow: inset 0 1px 0 rgba(15, 18, 23, 0.06);
   }

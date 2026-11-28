@@ -165,7 +165,9 @@
 }
 
 .launcher__main {
-  max-width: 1240px;
+  /* 1240 px en pantallas normales; al alejar el zoom o en monitores grandes crece con la ventana
+     (70 %) para no quedar como una isla pequeña en el centro. */
+  max-width: max(1240px, 70vw);
   margin: 0 auto;
   padding: clamp(var(--space-8), 5vw, var(--space-12)) clamp(var(--space-4), 4vw, var(--space-10)) var(--space-16);
 }
@@ -242,6 +244,11 @@
 
   @include bp.up(lg) {
     --cols: 6;
+  }
+
+  /* Ventanas muy anchas: más paneles por fila en vez de separarlos tanto. */
+  @media (min-width: 2200px) {
+    --cols: 8;
   }
 }
 

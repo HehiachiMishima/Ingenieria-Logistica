@@ -90,7 +90,7 @@
   @let movibles = localesMovibles() && !bloqueado();
   <div class="loc-filtros">
     <label class="ui-search loc-buscar">
-      <ui-icon name="search" [size]="16" />
+      <ui-icon name="search" [size]="16" data-responsive-ignore />
       <input class="ui-input" type="search" placeholder="Buscar COD" aria-label="Buscar local por COD"
         autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
     </label>

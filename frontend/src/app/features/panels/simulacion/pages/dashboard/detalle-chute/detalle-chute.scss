@@ -293,9 +293,11 @@
   }
 }
 
+/* Dentro del modal: 420 px como siempre, pero nunca más de media ventana (zoom alto o ventana baja). */
 .rc-tabla-wrap {
-  max-height: 420px;
+  max-height: min(420px, 55dvh);
   overflow: auto;
+  scrollbar-gutter: stable;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   transition: opacity var(--transition-fast);

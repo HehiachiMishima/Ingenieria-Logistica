@@ -19,13 +19,18 @@ import { iniciales } from '../../core/utils/texto.util';
 import { Icon } from '../../shared/ui/icon/icon';
 import { MiCuenta } from '../../shared/ui/mi-cuenta/mi-cuenta';
 
-const ESCRITORIO = '(min-width: 1024px)';
+/**
+ * Escritorio desde 900 px (igual que el corte `lg` de _breakpoints.scss): una laptop mantiene el
+ * mismo menú al acercar el zoom o con la escala de Windows (hasta ~125–150 %), sin pasar a cajón.
+ */
+const ESCRITORIO = '(min-width: 900px)';
 
 /**
  * Marco común de todos los paneles de Atlas (definidos en core/config/paneles).
  *
- * - Escritorio (≥1024px): sidebar fijo que empuja el contenido; el botón de
- *   menú lo colapsa a un riel de iconos (la preferencia se recuerda).
+ * - Escritorio (≥900px): sidebar fijo que empuja el contenido; el botón de menú lo
+ *   colapsa a un riel de iconos (la preferencia se recuerda). No cambia solo al
+ *   cambiar el zoom: la disposición se mantiene igual.
  * - Móvil/tablet: el sidebar es un drawer con velo y se cierra al navegar.
  */
 @Component({
@@ -45,8 +50,10 @@ export class PanelShell {
 
   private readonly consulta = window.matchMedia(ESCRITORIO);
   readonly escritorio = signal(this.consulta.matches);
-  /** Escritorio: sidebar expandido (true) o en riel (false). */
+  /** Escritorio: sidebar expandido (true) o en riel (false), según la preferencia guardada. */
   readonly expandido = signal(this.leerPreferencia());
+  /** El sidebar de escritorio se ve completo (si no, riel de iconos). */
+  readonly menuCompleto = computed(() => this.escritorio() && this.expandido());
   /** Móvil: drawer visible. */
   readonly drawerAbierto = signal(false);
   /** Modal "Mi cuenta". */

@@ -160,6 +160,13 @@ export interface TarjetaKpi {
       .kpi__top { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
       .kpi__label { font-size: 0.64rem; letter-spacing: 0.04em; }
     }
+
+    /* Ventanas bajas (laptop, zoom, escala de Windows): el mismo contenido, más compacto, para
+       que lo principal del tablero suba en la primera pantalla. Mismo corte que el mixin «bajo». */
+    @media (max-height: 760px) {
+      .kpi { gap: var(--space-1); padding-block: var(--space-3); }
+      .kpi__icon { width: 30px; height: 30px; }
+    }
   `,
 })
 export class Kpi {
