@@ -76,6 +76,10 @@ public class RutaProyeccion {
   @Column(name = "codigo_ruta", length = 50, nullable = false)
   private String codigoRuta;
 
+  /** Nombre de la ruta en mayúsculas («LIMA NORTE»); null = sin nombre. El mismo en la B2C y la B2B. */
+  @Column(name = "nombre", length = 80)
+  private String nombre;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "tipo", length = 10)
   private TipoRuta tipo;

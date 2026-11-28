@@ -15,12 +15,16 @@ import { SimulacionApi } from '../../../data/simulacion.api';
 import { LocalRuta, RutaDataRequest } from '../../../data/simulacion.model';
 import { NumeroPipe } from '../../../numero.pipe';
 
-/** La ruta que se edita (de DATA o de un cluster no cerrado): su número y su tipo (si ya lo tiene). */
+/** La ruta que se edita (de DATA o de un cluster no cerrado): su número, su tipo (si ya lo tiene) y su nombre. */
 export interface RutaFormRuta {
   id: number;
   codigoRuta: string;
   tipo: string | null;
+  nombre: string | null;
 }
+
+/** Lo más largo que admite el nombre de una ruta (como la columna en la base). */
+export const MAX_NOMBRE_RUTA = 80;
 
 /** Lo que abre el formulario: una ruta para editar (con sus locales) o ninguna para crear (en DATA). */
 export interface RutaFormInicial {
@@ -80,6 +84,9 @@ export class RutaForm {
     computation: (ini) => (ini?.ruta ? (ini.locales.length > 1 ? 'varios' : 'uno') : null),
   });
   readonly codigo = linkedSignal({ source: this.inicial, computation: (ini) => ini?.ruta?.codigoRuta ?? '' });
+  /** Opcional: vacío = sin nombre. */
+  readonly nombre = linkedSignal({ source: this.inicial, computation: (ini) => ini?.ruta?.nombre ?? '' });
+  readonly maxNombre = MAX_NOMBRE_RUTA;
   readonly lineas = linkedSignal<RutaFormInicial | null, LineaForm[]>({
     source: this.inicial,
     computation: (ini) =>
@@ -104,10 +111,13 @@ export class RutaForm {
       }),
     );
     const errorCodigo = codigo === '' ? 'Escribe el número de ruta.' : this.repetida(codigo);
+    const errorNombre =
+      limpiarNombre(this.nombre()).length > MAX_NOMBRE_RUTA ? `El nombre admite hasta ${MAX_NOMBRE_RUTA} caracteres.` : null;
     return {
       codigo: errorCodigo,
+      nombre: errorNombre,
       lineas,
-      hay: errorCodigo !== null || lineas.some((e) => CAMPOS.some((c) => e[c] !== null)),
+      hay: errorCodigo !== null || errorNombre !== null || lineas.some((e) => CAMPOS.some((c) => e[c] !== null)),
     };
   });
 
@@ -182,6 +192,10 @@ export class RutaForm {
 
   escribirCodigo(evento: Event): void {
     this.codigo.set((evento.target as HTMLInputElement).value);
+  }
+
+  escribirNombre(evento: Event): void {
+    this.nombre.set((evento.target as HTMLInputElement).value);
   }
 
   cambiar(clave: number, campo: Campo, evento: Event): void {
@@ -266,8 +280,10 @@ export class RutaForm {
     if (registro === null) {
       return;
     }
+    const nombre = limpiarNombre(this.nombre());
     const peticion: RutaDataRequest = {
       codigoRuta: this.codigo().trim(),
+      nombre: nombre === '' ? null : nombre,
       locales: this.lineas().map((l) => ({
         cod: l.cod.trim(),
         bultos: parsearNumero(l.bultos) ?? 0,
@@ -325,6 +341,11 @@ function errorNumero(valor: string, obligatorio: boolean): string | null {
 function valido(valor: string): number {
   const n = parsearNumero(valor);
   return n === null || Number.isNaN(n) ? 0 : n;
+}
+
+/** El nombre como se guarda: en mayúsculas, sin espacios al borde ni dobles y con sus tildes. */
+function limpiarNombre(nombre: string): string {
+  return nombre.replace(/\s+/g, ' ').trim().toLocaleUpperCase('es');
 }
 
 function normalizar(cod: string): string {

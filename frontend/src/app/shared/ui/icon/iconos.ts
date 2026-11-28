@@ -35,6 +35,7 @@ export const ICONOS: Record<string, string[]> = {
   menu: ['M3 6h18', 'M3 12h18', 'M3 18h18'],
   chevronRight: ['m9 18 6-6-6-6'],
   chevronLeft: ['m15 18-6-6 6-6'],
+  pausa: ['M8 5v14', 'M16 5v14'],
   play: ['M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z'],
   user: ['M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z', 'M5 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1'],
   refresh: ['M3 12a9 9 0 0 1 15-6.7L21 8', 'M21 3v5h-5', 'M21 12a9 9 0 0 1-15 6.7L3 16', 'M3 21v-5h5'],

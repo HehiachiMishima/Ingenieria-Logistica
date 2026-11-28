@@ -220,6 +220,8 @@ export interface RutaSimulacion {
   diariaFija?: boolean;
   /** Días tal como vienen en el Excel («L-X», «V», «L-X-V»); null en rutas antiguas. */
   dias?: string | null;
+  /** Nombre de la ruta («Lima Norte»); null o ausente = sin nombre. El mismo en la B2C y la B2B. */
+  nombre?: string | null;
 }
 
 /** Un local de la ruta tal como vino en el Excel. */
@@ -281,9 +283,13 @@ export interface ConfiguracionSimulacion {
 }
 
 /** Página de rutas por keyset: `siguiente` es el cursor de la próxima; `total` solo en la primera. */
-/** Crear o editar una ruta de DATA: número y uno o varios códigos (los repetidos se suman). */
+/**
+ * Crear o editar una ruta: número, uno o varios códigos (los repetidos se suman) y su nombre
+ * (opcional; null = sin nombre).
+ */
 export interface RutaDataRequest {
   codigoRuta: string;
+  nombre: string | null;
   locales: { cod: string; bultos: number; unidades: number; lineas: number; filas?: number }[];
 }
 
@@ -613,6 +619,8 @@ export interface RutaDistribucion {
   bultos: number;
   /** B2C o B2B: la misma ruta puede venir con los dos. */
   tipo: 'B2C' | 'B2B' | string | null;
+  /** Nombre de la ruta; null o ausente = sin nombre. */
+  nombre?: string | null;
 }
 
 /** Un chute con rutas del cluster: sus rutas (diarias, L-X-V, M-J-S) y los bultos de cada día. */

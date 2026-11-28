@@ -35,10 +35,26 @@
   width: 156px; /* responsive:ok el ancho de columna de la planilla; en fichas angostas el título baja */
   height: 54px;
 
+  /* Con nombre: la misma ficha de la planilla, con su pestaña del nombre debajo (22 px + 1 px). */
+  &.loc-ficha--nombre {
+    height: calc(54px + 1.375rem + 1px);
+  }
+
   .matriz-ruta {
     height: 100%;
     cursor: default;
   }
+}
+
+/* El nombre completo de la ruta bajo «Ruta 2002»: baja de línea entre palabras (o en una muy larga). */
+.ficha-nombre {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
 }
 
 .loc-sub {

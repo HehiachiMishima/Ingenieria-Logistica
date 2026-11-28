@@ -159,6 +159,47 @@ public class RutasDataRepository {
     return id == null ? 0 : id;
   }
 
+  /**
+   * El nombre es del número de ruta: lo toma esta ruta y las otras del escenario con el mismo número
+   * (la B2C y la B2B). Devuelve cuántas de las otras cambiaron (solo se escriben las distintas).
+   */
+  public int fijarNombre(Long archivoId, long rutaId, String codigo, String nombre) {
+    // Q: PK de rutas_proyeccion.
+    jdbc.update(
+        "UPDATE simulacion.rutas_proyeccion SET nombre = CAST(? AS varchar) WHERE id = ? AND archivo_id = ?",
+        nombre,
+        rutaId,
+        archivoId);
+    // Q: uq_rutas_archivo_ruta_tipo (archivo_id, codigo_ruta, tipo): el número es su prefijo.
+    return jdbc.update(
+        """
+        UPDATE simulacion.rutas_proyeccion SET nombre = CAST(? AS varchar)
+        WHERE archivo_id = ? AND codigo_ruta = ? AND id <> ? AND nombre IS DISTINCT FROM CAST(? AS varchar)
+        """,
+        nombre,
+        archivoId,
+        codigo,
+        rutaId,
+        nombre);
+  }
+
+  /** El nombre que ya tiene ese número en otra ruta del escenario (la B2C o la B2B); null si no tiene. */
+  public String nombreDe(Long archivoId, String codigo, long salvoId) {
+    // Q: uq_rutas_archivo_ruta_tipo (archivo_id, codigo_ruta, tipo).
+    List<String> nombres =
+        jdbc.queryForList(
+            """
+            SELECT nombre FROM simulacion.rutas_proyeccion
+            WHERE archivo_id = ? AND codigo_ruta = ? AND id <> ? AND nombre IS NOT NULL
+            LIMIT 1
+            """,
+            String.class,
+            archivoId,
+            codigo,
+            salvoId);
+    return nombres.isEmpty() ? null : nombres.getFirst();
+  }
+
   /** Cambia número y totales de una ruta (DATA o cluster; el servicio valida que no esté cerrado). */
   public boolean actualizar(
       Long archivoId, long rutaId, String codigo, BigDecimal bultos, BigDecimal unidades, BigDecimal lineas, int cod) {

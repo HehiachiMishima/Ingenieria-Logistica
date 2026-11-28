@@ -83,33 +83,40 @@ public class SimulacionDataService {
   public ApiResponse<CambioDataResponse> crear(Long archivoId, DataRequest.Ruta req) {
     RutaNormalizada datos = RutaNormalizada.de(req);
     Long actor = ActorActual.id();
-    escribir(
-        "crear id=" + archivoId,
-        () -> {
-          Contexto ctx = bloquear(archivoId);
-          if (repo.existe(archivoId, datos.codigo(), null, null)) {
-            throw new ConflictoException(
-                "Ya hay una ruta " + datos.codigo() + " sin tipo en DATA: asígnale un tipo o edítala.");
-          }
-          long id =
-              repo.insertar(
-                  archivoId,
-                  datos.codigo(),
-                  chuteAlAzar(ctx),
-                  datos.bultos(),
-                  datos.unidades(),
-                  datos.lineas(),
-                  datos.locales().size());
-          repo.reemplazarLocales(id, locales(datos));
-          configuracion.tocar(ctx.archivo(), actor);
-          return null;
-        });
-    return listo("Ruta " + datos.codigo() + " creada en DATA." + avisoSumados(datos));
+    String aviso =
+        escribir(
+            "crear id=" + archivoId,
+            () -> {
+              Contexto ctx = bloquear(archivoId);
+              if (repo.existe(archivoId, datos.codigo(), null, null)) {
+                throw new ConflictoException(
+                    "Ya hay una ruta " + datos.codigo() + " sin tipo en DATA: asígnale un tipo o edítala.");
+              }
+              long id =
+                  repo.insertar(
+                      archivoId,
+                      datos.codigo(),
+                      chuteAlAzar(ctx),
+                      datos.bultos(),
+                      datos.unidades(),
+                      datos.lineas(),
+                      datos.locales().size());
+              repo.reemplazarLocales(id, locales(datos));
+              // Sin nombre escrito, toma el que ya tenga su número (la otra ruta, B2C o B2B).
+              String heredado = datos.nombre() == null ? repo.nombreDe(archivoId, datos.codigo(), id) : null;
+              String nombreRuta = datos.nombre() != null ? datos.nombre() : heredado;
+              int otras = nombreRuta == null ? 0 : repo.fijarNombre(archivoId, id, datos.codigo(), nombreRuta);
+              configuracion.tocar(ctx.archivo(), actor);
+              return avisoNombre(datos.codigo(), nombreRuta, otras, heredado != null);
+            });
+    return listo("Ruta " + datos.codigo() + " creada en DATA." + avisoSumados(datos) + aviso);
   }
 
   /**
-   * Cambia el número y los locales de una ruta (tipo, frecuencia y grupo se conservan): en DATA o en
-   * un cluster que no esté cerrado; ese cluster vuelve al paso de operarios si ya los tenía.
+   * Cambia el número, los locales y el nombre de una ruta (tipo, frecuencia y grupo se conservan): en
+   * DATA o en un cluster que no esté cerrado. Si cambió su carga (sus locales), ese cluster vuelve al
+   * paso de operarios si ya los tenía; cambiar solo el número o el nombre no lo toca. El nombre lo
+   * toman también las otras rutas de su número (B2C y B2B).
    */
   public ApiResponse<CambioDataResponse> actualizar(Long archivoId, Long rutaId, DataRequest.Ruta req) {
     RutaNormalizada datos = RutaNormalizada.de(req);
@@ -129,6 +136,7 @@ public class SimulacionDataService {
               if (repo.existe(archivoId, datos.codigo(), ruta.tipo(), rutaId)) {
                 throw new ConflictoException("Ya existe la ruta " + nombre(datos.codigo(), ruta.tipo()) + ".");
               }
+              boolean mismaCarga = mismosLocales(repo.locales(rutaId), datos.locales());
               repo.actualizar(
                   archivoId,
                   rutaId,
@@ -137,12 +145,22 @@ public class SimulacionDataService {
                   datos.unidades(),
                   datos.lineas(),
                   datos.locales().size());
-              repo.reemplazarLocales(rutaId, locales(datos));
+              if (!mismaCarga) {
+                repo.reemplazarLocales(rutaId, locales(datos));
+              }
+              // Si pasa a otro número sin nombre escrito, toma el que ya tenga ese número; si es el
+              // mismo número, vacío quita el nombre (también a la otra ruta del número).
+              String heredado =
+                  datos.nombre() == null && !ruta.codigo().equals(datos.codigo())
+                      ? repo.nombreDe(archivoId, datos.codigo(), rutaId)
+                      : null;
+              String nombreRuta = datos.nombre() != null ? datos.nombre() : heredado;
+              int otras = repo.fijarNombre(archivoId, rutaId, datos.codigo(), nombreRuta);
               // Cambió su carga: su cluster vuelve al paso de operarios en los días donde aparece.
-              List<String> vuelven = invalidarOperarios(ctx, List.of(ruta), Set.of());
+              List<String> vuelven = mismaCarga ? List.of() : invalidarOperarios(ctx, List.of(ruta), Set.of());
               alCambiarRutas(ctx, actor);
               return "Ruta " + nombre(datos.codigo(), ruta.tipo()) + " guardada." + avisoSumados(datos)
-                  + pasoOperarios(vuelven);
+                  + avisoNombre(datos.codigo(), nombreRuta, otras, heredado != null) + pasoOperarios(vuelven);
             });
     return listo(mensaje);
   }
@@ -862,6 +880,38 @@ public class SimulacionDataService {
       throw new ConflictoException("El escenario no tiene chutes visibles: revisa el plano.");
     }
     return chutes.get(ThreadLocalRandom.current().nextInt(chutes.size()));
+  }
+
+  /** Los locales guardados son los mismos (en el mismo orden) que los nuevos: la carga no cambia. */
+  static boolean mismosLocales(List<RutasDataRepository.LocalGuardado> antes, List<RutaNormalizada.Local> nuevos) {
+    if (antes.size() != nuevos.size()) {
+      return false;
+    }
+    for (int i = 0; i < antes.size(); i++) {
+      RutasDataRepository.LocalGuardado a = antes.get(i);
+      RutaNormalizada.Local n = nuevos.get(i);
+      if (!n.cod().equals(a.cod())
+          || n.filas() != a.filas()
+          || n.bultos().compareTo(a.bultos()) != 0
+          || n.unidades().compareTo(a.unidades()) != 0
+          || n.lineas().compareTo(a.lineas()) != 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Qué pasó con el nombre en las otras rutas del número (B2C/B2B) o si se tomó de ellas. */
+  private static String avisoNombre(String codigo, String nombre, int otras, boolean heredado) {
+    if (heredado) {
+      return " Lleva el nombre «" + nombre + "», como la otra ruta " + codigo + ".";
+    }
+    if (otras == 0) {
+      return "";
+    }
+    return nombre == null
+        ? " La otra ruta " + codigo + " también queda sin nombre."
+        : " El nombre también queda en la otra ruta " + codigo + ".";
   }
 
   private static List<RutasDataRepository.Local> locales(RutaNormalizada datos) {

@@ -179,7 +179,7 @@ public class SimulacionReporte {
           String grupo = r.grupo() == null || r.grupo().isBlank() ? null : r.grupo();
           lista.add(
               new DistribucionResponse.Ruta(
-                  r.codigoRuta(), f, grupo, grupo == null ? null : colores.get(grupo), b, r.tipo()));
+                  r.codigoRuta(), f, grupo, grupo == null ? null : colores.get(grupo), b, r.tipo(), r.nombre()));
         }
         var puesto = new Puesto(c.id(), chuteId);
         celdas.add(new DistribucionResponse.Celda(chuteId, List.copyOf(lista), entero(lxv), entero(mjs),

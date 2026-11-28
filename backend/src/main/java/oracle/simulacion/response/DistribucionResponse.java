@@ -35,10 +35,16 @@ public record DistribucionResponse(
   /**
    * Una ruta en su celda, como la ficha de la pantalla: código, frecuencia (DIARIA, LXV o MJS), su
    * grupo con el color de la cuadrícula (#rrggbb; null sin grupo), sus bultos y su tipo (B2C o
-   * B2B: la misma ruta puede venir con los dos).
+   * B2B: la misma ruta puede venir con los dos) y su nombre (null = sin nombre).
    */
   public record Ruta(
-      String codigo, String frecuencia, String grupo, String color, BigDecimal bultos, String tipo) {}
+      String codigo, String frecuencia, String grupo, String color, BigDecimal bultos, String tipo, String nombre) {
+
+    /** Sin nombre. */
+    public Ruta(String codigo, String frecuencia, String grupo, String color, BigDecimal bultos, String tipo) {
+      this(codigo, frecuencia, grupo, color, bultos, tipo, null);
+    }
+  }
 
   /**
    * Un chute con rutas del cluster: las rutas (diarias, luego L-X-V y M-J-S) y los bultos de cada

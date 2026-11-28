@@ -115,7 +115,7 @@
         id="rc-buscar"
         type="search"
         class="ui-input"
-        placeholder="Código de ruta…"
+        placeholder="Código o nombre de ruta…"
         autocomplete="off"
         [value]="textoBusqueda()"
         (input)="buscar($any($event.target).value)"
@@ -258,7 +258,13 @@
                   @let mov = movimiento(lado.lado, ruta);
                   @let cambioCluster = cambioDeCluster(lado.lado, ruta);
                   <tr [class.rc-tabla__fila--cambio]="mov.tipo !== 'quedo' || cambioCluster">
-                    <td class="u-mono">{{ ruta.codigoRuta }}</td>
+                    <td>
+                      <span class="u-mono">{{ ruta.codigoRuta }}</span>
+                      @if (ruta.nombre) {
+                        <!-- El nombre debajo, recortado con «…» (completo en el title): la columna no se ensancha. -->
+                        <span class="rc-tabla__nombre" [title]="ruta.nombre">{{ ruta.nombre }}</span>
+                      }
+                    </td>
                     <td>
                       <span
                         class="ui-badge"

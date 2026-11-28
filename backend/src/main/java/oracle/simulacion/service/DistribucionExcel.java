@@ -66,6 +66,8 @@ final class DistribucionExcel {
   static final String TINTA = "0F172A";
   /** Tipo B2C: el verde de la pestaña de la planilla. El B2B lleva la barra en ORO y el texto en NAVY. */
   static final String VERDE = "15803D";
+  /** Nombre de la ruta: el azul marino de su pestaña en la planilla. */
+  static final String NOMBRE_RUTA = NAVY_2;
   /** Bultos: texto café sobre el tono kraft de la caja, como la píldora de la pantalla. */
   static final String CAFE = "7A4A1C";
   private static final String KRAFT = "C8894A";
@@ -78,6 +80,13 @@ final class DistribucionExcel {
   static final String MARCO = "5B6F8F";
   /** Alto (pt) de una ficha de dos líneas y de la fila de respiro entre fichas. */
   static final float ALTO_FICHA = 30;
+  /** Alto (pt) de una ficha de tres líneas: con el nombre de la ruta debajo. */
+  static final float ALTO_FICHA_NOMBRE = 42;
+  /**
+   * Caracteres del nombre que caben en la ficha: la columna del chute mide 18 caracteres y el nombre
+   * va en mayúsculas (Arial 8 negrita, más ancha); más, con «…».
+   */
+  static final int NOMBRE_EN_FICHA = 17;
   static final float ALTO_RESPIRO = 4;
   private static final String BLOQ = "E2E8F0";
   /** Ámbar de la cinta de peligro: cabecera de un chute bloqueado (solo a mano). */
@@ -148,6 +157,14 @@ final class DistribucionExcel {
    * Sin tipo, la primera línea empieza en los días.
    */
   static String textoFicha(DistribucionResponse.Ruta r) {
+    return textoFicha(r, false);
+  }
+
+  /**
+   * Con {@code conNombres} (alguna ruta del cluster tiene nombre), la ficha sin nombre lleva «—» en
+   * la tercera línea, como la pestaña gris de la pantalla.
+   */
+  static String textoFicha(DistribucionResponse.Ruta r, boolean conNombres) {
     String datos = (tieneTipo(r) ? BARRA_TIPO + r.tipo() + "  " : "")
         + diasFrecuencia(r.frecuencia())
         + "  ■ "
@@ -155,7 +172,18 @@ final class DistribucionExcel {
     String ruta = r.grupo() == null
         ? r.codigo()
         : r.grupo() + "  " + r.codigo() + " ".repeat(2 * r.grupo().length() + 2);
-    return datos + "\n" + ruta;
+    String nombre = tieneNombre(r) ? "\n" + nombreEnFicha(r.nombre()) : conNombres ? "\n—" : "";
+    return datos + "\n" + ruta + nombre;
+  }
+
+  private static boolean tieneNombre(DistribucionResponse.Ruta r) {
+    return r.nombre() != null && !r.nombre().isBlank();
+  }
+
+  /** El nombre como cabe en la ficha: hasta {@link #NOMBRE_EN_FICHA} caracteres o recortado con «…». */
+  static String nombreEnFicha(String nombre) {
+    String n = nombre.strip();
+    return n.length() <= NOMBRE_EN_FICHA ? n : n.substring(0, NOMBRE_EN_FICHA - 1).stripTrailing() + "…";
   }
 
   /** Barra vertical que hace de pestaña del tipo, pegada a su texto. */
@@ -418,8 +446,12 @@ final class DistribucionExcel {
     int alto = Math.max(1, c.celdas().stream().mapToInt((x) -> x.rutas().size()).max().orElse(1));
     int primera = r + 1;
     int fin = primera + 2 * (alto - 1);
+    // Con alguna ruta con nombre, todas las fichas del cluster llevan tres líneas de alto: las filas
+    // no quedan disparejas.
+    boolean conNombres = c.celdas().stream().flatMap((x) -> x.rutas().stream()).anyMatch(DistribucionExcel::tieneNombre);
+    float altoFicha = conNombres ? ALTO_FICHA_NOMBRE : ALTO_FICHA;
     for (int k = 0; k < alto; k++) {
-      fila(primera + 2 * k, alto == 1 ? 38 : ALTO_FICHA);
+      fila(primera + 2 * k, alto == 1 ? altoFicha + 8 : altoFicha);
       if (k < alto - 1) {
         fila(primera + 2 * k + 1, ALTO_RESPIRO);
       }
@@ -467,7 +499,7 @@ final class DistribucionExcel {
         } else if (x == null || x.rutas().isEmpty()) {
           celda(f, col, !respiro && k == (alto - 1) / 2 ? "—" : null, relleno("vacia", SUPERFICIE, fuente(10, false, GUION), ultimaCol));
         } else if (!respiro && k < x.rutas().size()) {
-          celda(f, col, ficha(x.rutas().get(k)), estiloFicha(ch.buff()));
+          celda(f, col, ficha(x.rutas().get(k), conNombres), estiloFicha(ch.buff()));
         } else {
           celda(f, col, null, hueco);
         }
@@ -494,8 +526,8 @@ final class DistribucionExcel {
    * La ficha de una ruta en dos líneas, cada pieza en su color: arriba la barra y el texto del tipo,
    * los días y los bultos con su caja kraft; abajo el número del grupo y el código.
    */
-  private XSSFRichTextString ficha(DistribucionResponse.Ruta r) {
-    String texto = textoFicha(r);
+  private XSSFRichTextString ficha(DistribucionResponse.Ruta r, boolean conNombres) {
+    String texto = textoFicha(r, conNombres);
     String frecuencia = colorFrecuencia(r.frecuencia());
     XSSFRichTextString t = new XSSFRichTextString(texto);
     // Línea de datos: ▐tipo · días · ■ bultos.
@@ -524,8 +556,15 @@ final class DistribucionExcel {
       j += 2;
     }
     t.applyFont(j, j + r.codigo().length(), fuente(11, true, frecuencia));
-    if (j + r.codigo().length() < texto.length()) {
-      t.applyFont(j + r.codigo().length(), texto.length(), fuente(9, false, GRIS));
+    int tercera = texto.indexOf('\n', j);
+    int finRuta = tercera < 0 ? texto.length() : tercera;
+    if (j + r.codigo().length() < finRuta) {
+      t.applyFont(j + r.codigo().length(), finRuta, fuente(9, false, GRIS));
+    }
+    // Tercera línea: el nombre de la ruta en mayúsculas, en el azul marino de su pestaña en la
+    // pantalla; sin nombre, «—» en gris.
+    if (tercera >= 0) {
+      t.applyFont(finRuta, texto.length(), tieneNombre(r) ? fuente(8, true, NOMBRE_RUTA) : fuente(8, false, GRIS_CLARO));
     }
     return t;
   }

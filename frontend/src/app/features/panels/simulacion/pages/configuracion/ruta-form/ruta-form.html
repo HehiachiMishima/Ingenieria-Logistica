@@ -28,6 +28,17 @@
       <span class="ui-error">{{ err.codigo }}</span>
       }
     </div>
+    <div class="ui-field">
+      <label class="ui-label" for="rf-nombre">Nombre <span class="rf-opcional">(opcional)</span></label>
+      <input id="rf-nombre" class="ui-input" [class.ui-input--invalid]="intento() && err.nombre" [attr.maxlength]="maxNombre"
+        autocomplete="off" placeholder="LIMA NORTE" aria-describedby="rf-nombre-ayuda" [value]="nombre()"
+        (input)="escribirNombre($event)" />
+      @if (intento() && err.nombre) {
+      <span class="ui-error" id="rf-nombre-ayuda">{{ err.nombre }}</span>
+      } @else {
+      <span class="rf-ayuda" id="rf-nombre-ayuda">Se guarda en mayúsculas. Lo comparten la B2C y la B2B del mismo número.</span>
+      }
+    </div>
   </div>
 
   @if (modo() === 'uno') {

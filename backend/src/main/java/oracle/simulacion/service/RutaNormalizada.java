@@ -12,9 +12,11 @@ import oracle.simulacion.request.DataRequest;
 /**
  * Una ruta de DATA lista para guardar: número y códigos limpios (sin espacios de más y en
  * mayúsculas: « f045 » y «F045» son el mismo) y los códigos repetidos sumados, de modo que cada
- * local queda una vez con {@code filas} > 1. Los totales de la ruta son la suma de sus locales.
+ * local queda una vez con {@code filas} > 1. Los totales de la ruta son la suma de sus locales. El
+ * nombre (opcional) va en mayúsculas (como se muestra en todas partes), sin espacios al borde ni
+ * dobles y con sus tildes; vacío = null.
  */
-record RutaNormalizada(String codigo, List<RutaNormalizada.Local> locales, int sumados) {
+record RutaNormalizada(String codigo, List<RutaNormalizada.Local> locales, int sumados, String nombre) {
 
   /** Lo más que cabe en una columna NUMERIC(12,2). */
   static final BigDecimal MAXIMO = new BigDecimal("9999999999.99");
@@ -45,7 +47,13 @@ record RutaNormalizada(String codigo, List<RutaNormalizada.Local> locales, int s
       }
       locales.add(new Local(a.cod, a.filas, a.bultos, a.unidades, a.lineas));
     }
-    RutaNormalizada ruta = new RutaNormalizada(codigo, List.copyOf(locales), req.locales().size() - locales.size());
+    String nombre = NombresSimulacion.nombre(req.nombre()).toUpperCase(Locale.ROOT);
+    if (nombre.length() > DataRequest.MAX_NOMBRE) {
+      throw new SolicitudInvalidaException("El nombre de la ruta admite hasta " + DataRequest.MAX_NOMBRE + " caracteres.");
+    }
+    RutaNormalizada ruta =
+        new RutaNormalizada(
+            codigo, List.copyOf(locales), req.locales().size() - locales.size(), nombre.isEmpty() ? null : nombre);
     if (ruta.bultos().compareTo(MAXIMO) > 0 || ruta.unidades().compareTo(MAXIMO) > 0 || ruta.lineas().compareTo(MAXIMO) > 0) {
       throw new SolicitudInvalidaException("La ruta suma más de 9,999,999,999.99: revisa sus códigos.");
     }

@@ -29,7 +29,37 @@ public record RutaSimulacionResponse(
     /** Ruta diaria ya balanceada (paso Diarias): el automático de los días no la vuelve a mover. */
     boolean diariaFija,
     /** Días tal como vienen en el Excel («L-X», «V»); null en rutas anteriores a las frecuencias. */
-    String dias) {
+    String dias,
+    /** Nombre de la ruta («Lima Norte»); null = sin nombre. El mismo en la B2C y la B2B del número. */
+    String nombre) {
+
+  /** Sin nombre (reportes y pruebas que no lo usan). */
+  public RutaSimulacionResponse(
+      Long id,
+      Long chuteId,
+      String chute,
+      Long chuteOriginalId,
+      String chuteOriginal,
+      Long clusterId,
+      String cluster,
+      Long clusterOriginalId,
+      String clusterOriginal,
+      boolean clusterEditable,
+      String codigoRuta,
+      String tipo,
+      BigDecimal totalBultos,
+      BigDecimal totalUnidades,
+      BigDecimal totalLineas,
+      Integer conteoCod,
+      String grupo,
+      String frecuencia,
+      boolean diariaFija,
+      String dias) {
+    this(
+        id, chuteId, chute, chuteOriginalId, chuteOriginal, clusterId, cluster, clusterOriginalId,
+        clusterOriginal, clusterEditable, codigoRuta, tipo, totalBultos, totalUnidades, totalLineas,
+        conteoCod, grupo, frecuencia, diariaFija, dias, null);
+  }
 
   public RutaSimulacionResponse(
       Long id,

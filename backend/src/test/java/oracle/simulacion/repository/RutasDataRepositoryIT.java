@@ -71,6 +71,27 @@ class RutasDataRepositoryIT {
   }
 
   @Test
+  void elNombreEsDelNumeroLaB2cYLaB2bLoComparten() {
+    long b2c = repo.insertar(archivo, "2002", chute1, dec("1"), dec("1"), dec("1"), 1);
+    repo.asignarTipo(archivo, List.of(b2c), "B2C");
+    long b2b = repo.insertar(archivo, "2002", chute2, dec("1"), dec("1"), dec("1"), 1);
+    long otra = repo.insertar(archivo, "2003", chute1, dec("1"), dec("1"), dec("1"), 1);
+    String nombre = "SELECT nombre FROM simulacion.rutas_proyeccion WHERE id = ?";
+
+    assertEquals(null, repo.nombreDe(archivo, "2002", b2b));
+    assertEquals(1, repo.fijarNombre(archivo, b2c, "2002", "Lima Norte"), "la otra fila del número cambia");
+    assertEquals("Lima Norte", jdbc.queryForObject(nombre, String.class, b2c));
+    assertEquals("Lima Norte", jdbc.queryForObject(nombre, String.class, b2b));
+    assertEquals(null, jdbc.queryForObject(nombre, String.class, otra), "otro número no se toca");
+    assertEquals("Lima Norte", repo.nombreDe(archivo, "2002", b2b));
+    assertEquals(0, repo.fijarNombre(archivo, b2c, "2002", "Lima Norte"), "sin cambios no escribe la otra");
+
+    assertEquals(1, repo.fijarNombre(archivo, b2b, "2002", null));
+    assertEquals(null, jdbc.queryForObject(nombre, String.class, b2c));
+    assertEquals(null, repo.nombreDe(archivo, "2002", b2c));
+  }
+
+  @Test
   void unaRutaRecorreDataYUnCluster() {
     long id = repo.insertar(archivo, "2002", chute1, dec("15.50"), dec("100"), dec("3"), 2);
     repo.reemplazarLocales(id, List.of(local("A1", 2, "10.50"), local("B2", 1, "5")));

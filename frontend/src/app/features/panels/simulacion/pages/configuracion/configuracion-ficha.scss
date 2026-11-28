@@ -26,6 +26,24 @@
   background: color-mix(in srgb, var(--border) 55%, var(--surface));
 }
 
+/* Con nombres en la matriz: una tercera fila con la pestaña del nombre (cinta-nombre.ts) o, sin
+   nombre, la pestaña gris con «—». Toda la matriz crece lo mismo (.mz--nombres en
+   configuracion.scss), así que las fichas con y sin nombre miden igual. */
+.matriz-ruta--nombre {
+  grid-template-rows: minmax(1.375rem, auto) minmax(0, 1fr) minmax(1.375rem, auto);
+}
+
+.matriz-ruta__sin-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--cinta-alto, 1.375rem);
+  font-size: 0.68rem;
+  color: #fff;
+  background: color-mix(in srgb, var(--text-3) 55%, var(--surface));
+  user-select: none;
+}
+
 .matriz-ruta__datos,
 .matriz-ruta__fila-ruta {
   display: flex;

@@ -32,12 +32,20 @@ public final class DataRequest {
 
   private DataRequest() {}
 
-  /** Crear o editar una ruta: número y uno o varios códigos. Nace en DATA, sin tipo, frecuencia ni grupo. */
+  /** Nombre de una ruta: hasta 80 caracteres (como la columna). */
+  public static final int MAX_NOMBRE = 80;
+
+  /**
+   * Crear o editar una ruta: número, uno o varios códigos y su nombre (opcional; null o vacío = sin
+   * nombre; se guarda en mayúsculas). Nace en DATA, sin tipo, frecuencia ni grupo. El nombre es el
+   * mismo para la B2C y la B2B del número.
+   */
   public record Ruta(
       @NotBlank(message = "Escribe el número de ruta.") @Size(max = 50) String codigoRuta,
       @NotEmpty(message = "La ruta necesita al menos un código.")
           @Size(max = MAX_LOCALES)
-          List<@NotNull @Valid Local> locales) {}
+          List<@NotNull @Valid Local> locales,
+      @Size(max = MAX_NOMBRE, message = "El nombre admite hasta 80 caracteres.") String nombre) {}
 
   /**
    * Un código (local) con sus bultos, unidades y líneas (dos decimales). {@code filas}: cuántas veces

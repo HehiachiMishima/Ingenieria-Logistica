@@ -192,6 +192,25 @@ class SimulacionReporteTest {
   }
 
   @Test
+  void conNombreLaFichaLlevaUnaTerceraLineaQueSeRecortaConPuntos() {
+    assertEquals(
+        "L-X-V  ■ 10\n3003\nLima Norte",
+        DistribucionExcel.textoFicha(
+            new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null, "Lima Norte")));
+    String largo = DistribucionExcel.nombreEnFicha("San Juan de Lurigancho – Zona 3");
+    assertEquals(DistribucionExcel.NOMBRE_EN_FICHA, largo.length());
+    assertTrue(largo.endsWith("…"), largo);
+    // En un cluster con nombres, la ficha sin nombre lleva «—» en la tercera línea.
+    assertEquals(
+        "L-X-V  ■ 10\n3003\n—",
+        DistribucionExcel.textoFicha(new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null), true));
+    // Sin nombre (o en blanco) la ficha es la de siempre, en dos líneas.
+    assertEquals(
+        "L-X-V  ■ 10\n3003",
+        DistribucionExcel.textoFicha(new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null, " ")));
+  }
+
+  @Test
   void lasFilasDeBultosMuestranCadaDiaYUnGuionDondeElChuteNoTrabaja() throws Exception {
     try (XSSFWorkbook libro = abrir()) {
       Sheet hoja = libro.getSheet("Distribución");

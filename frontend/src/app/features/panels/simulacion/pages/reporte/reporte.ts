@@ -34,6 +34,8 @@ interface FichaVista {
   claseDias: string;
   clase: string;
   titulo: string;
+  /** Nombre de la ruta (null = sin nombre): tercera línea de la ficha, recortada con «…». */
+  nombre: string | null;
 }
 
 /** Una celda ya lista para dibujar: sus fichas y los bultos de cada día. */
@@ -98,7 +100,8 @@ function ficha(r: RutaDistribucion): FichaVista {
     dias: f.dias,
     claseDias: f.clase,
     clase: CLASE[r.frecuencia],
-    titulo: `Ruta ${r.codigo}${r.tipo ? ` ${r.tipo}` : ''} · ${r.grupo !== null ? `grupo ${r.grupo} · ` : ''}${bultos} bultos · ${f.dias}`,
+    nombre: r.nombre?.trim() || null,
+    titulo: `${r.nombre?.trim() ? `${r.nombre.trim()} · ` : ''}Ruta ${r.codigo}${r.tipo ? ` ${r.tipo}` : ''} · ${r.grupo !== null ? `grupo ${r.grupo} · ` : ''}${bultos} bultos · ${f.dias}`,
   };
 }
 
@@ -229,6 +232,14 @@ export class SimulacionReporteEjecutivo {
   });
 
   /** Cada cluster con sus celdas alineadas a los chutes del plano. */
+  /**
+   * Alguna ruta tiene nombre: todas las fichas llevan la tercera línea (vacía si no tienen nombre),
+   * así las fichas miden lo mismo; sin nombres, el reporte queda como siempre.
+   */
+  readonly conNombres = computed(
+    () => this.datos()?.clusters.some((c) => c.celdas.some((x) => x.rutas.some((r) => !!r.nombre?.trim()))) ?? false,
+  );
+
   readonly clusters = computed<ClusterVista[]>(() => {
     const d = this.datos();
     if (!d) {

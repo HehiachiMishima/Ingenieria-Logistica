@@ -84,6 +84,7 @@ import {
   resumirClusters,
 } from './configuracion.logica';
 import { RutaForm, RutaFormInicial } from './ruta-form/ruta-form';
+import { AnimacionNombres, CintaNombre } from './cinta-nombre/cinta-nombre';
 import { SimulacionGuiaBalanceo } from './guia-balanceo/guia-balanceo';
 import { SimulacionHistorialCambios } from './historial-cambios/historial-cambios';
 import { ArrastreLocales, SueltaLocales } from './arrastre-locales.directive';
@@ -314,6 +315,7 @@ interface EstadoRutasMatriz {
     ArrastreRutas,
     SimulacionExportar,
     RutaForm,
+    CintaNombre,
     NumeroPipe,
     EnteroPipe,
     HorasPipe,
@@ -888,9 +890,12 @@ export class SimulacionConfiguracion {
     setTimeout(() => this.enfocarMenu(0, 1));
   }
 
-  accionMas(accion: 'guardar' | 'cargar' | 'cambios' | 'restablecer'): void {
+  accionMas(accion: 'guardar' | 'cargar' | 'cambios' | 'restablecer' | 'nombres'): void {
     this.menuMas.set(null);
     switch (accion) {
+      case 'nombres':
+        this.animacionNombres.alternarPausa();
+        break;
       case 'guardar':
       case 'cargar':
         this.elegirBalanceoGuardado(accion);
@@ -934,7 +939,7 @@ export class SimulacionConfiguracion {
   });
 
   private itemsMenu(): HTMLElement[] {
-    return Array.from(document.querySelectorAll<HTMLElement>('.mz-menu [role="menuitem"]'));
+    return Array.from(document.querySelectorAll<HTMLElement>('.mz-menu [role="menuitem"], .mz-menu [role="menuitemcheckbox"]'));
   }
 
   private enfocarMenu(desde: number, paso: 1 | -1): void {
@@ -1152,6 +1157,13 @@ export class SimulacionConfiguracion {
   private readonly recargarRutas$ = new Subject<boolean>();
   private generacionRutas = 0;
   readonly rutasMatriz = signal<RutaSimulacion[]>([]);
+  /**
+   * Alguna ruta de la matriz tiene nombre: todas las fichas crecen lo mismo (la cinta del nombre) y
+   * las filas siguen alineadas; sin nombres, la matriz queda como siempre.
+   */
+  readonly hayNombres = computed(() => this.rutasMatriz().some((ruta) => !!ruta.nombre));
+  /** Nombres largos en movimiento: el botón de la barra los pausa (se recuerda). */
+  readonly animacionNombres = inject(AnimacionNombres);
   readonly cargandoRutas = signal(false);
   readonly rutasCargadas = signal(0);
   readonly totalRutas = signal(0);
@@ -2941,6 +2953,7 @@ export class SimulacionConfiguracion {
       const falta = faltaParaCluster(ruta);
       const bloque = this.numeroBloque().get(ruta.chuteId);
       return (
+        nombreEnTitulo(ruta) +
         `${ruta.codigoRuta} · DATA · Bloque ${bloque ?? '—'} · ${ruta.tipo ?? 'sin tipo'}${ruta.grupo ? ` · Grupo ${ruta.grupo}` : ''} · ` +
         `${ruta.frecuencia ? textoFrecuencia(ruta.frecuencia, ruta.dias) : 'sin frecuencia'}\n` +
         `Bultos: ${n(ruta.totalBultos)} · Unidades: ${n(ruta.totalUnidades)} · Líneas: ${n(ruta.totalLineas)} · ` +
@@ -2949,6 +2962,7 @@ export class SimulacionConfiguracion {
       );
     }
     const detalle =
+      nombreEnTitulo(ruta) +
       `${ruta.codigoRuta} · ${ruta.tipo}${ruta.grupo ? ` · Grupo ${ruta.grupo}` : ''} · ${textoFrecuencia(ruta.frecuencia, ruta.dias)}${ruta.diariaFija ? ' (fija)' : ''}\n` +
       `Bultos: ${n(ruta.totalBultos)} · Unidades: ${n(ruta.totalUnidades)} · ` +
       `Líneas: ${n(ruta.totalLineas)} · COD: ${formatearEntero(ruta.conteoCod)}`;
@@ -4222,7 +4236,7 @@ export class SimulacionConfiguracion {
     }
     this.detalle.set(null);
     this.rutaForm.set({
-      ruta: { id: ruta.id, codigoRuta: ruta.codigoRuta, tipo: ruta.tipo ?? null },
+      ruta: { id: ruta.id, codigoRuta: ruta.codigoRuta, tipo: ruta.tipo ?? null, nombre: ruta.nombre ?? null },
       locales: locales.datos.locales,
     });
   }
@@ -4821,4 +4835,9 @@ function vistaConRutas(actual: VistaCluster, frecuencias: ReadonlySet<string | n
     return lxv && mjs ? 'AMBOS' : lxv ? 'LXV' : 'MJS';
   }
   return actual;
+}
+
+/** Primera línea del título de una ruta con nombre: el nombre completo (la cinta puede cortarlo). */
+function nombreEnTitulo(ruta: RutaSimulacion): string {
+  return ruta.nombre ? `${ruta.nombre}\n` : '';
 }

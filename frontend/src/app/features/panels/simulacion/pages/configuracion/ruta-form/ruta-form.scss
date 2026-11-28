@@ -56,6 +56,34 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin-bottom: var(--space-3);
+
+  /* Número y nombre lado a lado desde que caben (el nombre, más ancho); en celular, uno bajo otro. */
+  @media (min-width: 36rem) {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* El nombre se escribe y se guarda en mayúsculas, como se ve en su pestaña. */
+#rf-nombre {
+  text-transform: uppercase;
+
+  &::placeholder {
+    text-transform: none;
+  }
+}
+
+.rf-opcional {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+
+.rf-ayuda {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--text-3);
 }
 
 .rf-num {

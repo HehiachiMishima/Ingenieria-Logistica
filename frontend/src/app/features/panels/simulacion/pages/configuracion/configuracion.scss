@@ -379,11 +379,21 @@
   --mz-filas: 4;
   /* Cada fila de rutas mide su alto + 3 px de línea; la cabecera, 40 px (2,5rem). */
   --mz-alto: calc(((var(--mz-fila-ruta) + 3px) * var(--mz-filas)) + 2.5rem);
+
+  /* Alto de la pestaña del nombre de una ruta (cinta-nombre.ts): el de la fila de datos, 22 px. */
+  --cinta-alto: 1.375rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   margin-top: var(--space-4);
+
+  /* Con alguna ruta con nombre: cada ficha suma la pestaña del nombre (22 px + 1 px de línea),
+     todas por igual (con nombre o con «—»), así las filas siguen alineadas. */
   font-variant-numeric: tabular-nums;
+
+  &.mz--nombres {
+    --mz-fila-ruta: calc(3.375rem + var(--cinta-alto) + 1px);
+  }
 }
 
 .mz-aviso {

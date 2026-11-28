@@ -3,7 +3,7 @@
 @let k = cluster();
 @let pos = posicion();
 <div #pop class="detalle-pop" [class.detalle-pop--hoja]="pos.hoja" [class.detalle-pop--arrastrando]="arrastrando()" [class.detalle-pop--ruta]="!!r" [class.detalle-pop--baja]="!!r && baja()" role="dialog"
-  [attr.aria-label]="r ? 'Detalle de la ruta ' + r.ruta.codigoRuta : 'Detalle de ' + k!.c.nombre"
+  [attr.aria-label]="r ? 'Detalle de la ruta ' + r.ruta.codigoRuta + (r.ruta.nombre ? ' «' + r.ruta.nombre + '»' : '') : 'Detalle de ' + k!.c.nombre"
   [style.left.px]="pos.left" [style.top.px]="pos.top" [style.bottom.px]="pos.bottom"
   [style.max-height.px]="pos.maxAlto" [style.--pop-color]="r ? r.color : k!.c.color">
   @if (r) {
@@ -11,8 +11,9 @@
   @let grupo = r.colorGrupo !== null ? r.ruta.grupo : null;
   <header class="ficha-cabeza loc-cabeza">
     <!-- La misma ficha de dos filas de la planilla; el nombre del diálogo ya la describe. -->
-    <div class="loc-ficha" aria-hidden="true">
+    <div class="loc-ficha" [class.loc-ficha--nombre]="!!r.ruta.nombre" aria-hidden="true">
       <div class="matriz-ruta" [class.matriz-ruta--movida]="r.movida" [class.matriz-ruta--grupo]="grupo !== null"
+        [class.matriz-ruta--nombre]="!!r.ruta.nombre"
         [style.--grupo-color]="r.colorGrupo">
         <span class="matriz-ruta__datos">
           <span class="matriz-ruta__pestana-tipo" [attr.data-tipo]="r.ruta.tipo">{{ r.ruta.tipo ?? '—' }}</span>
@@ -27,10 +28,17 @@
             <span class="matriz-ruta__codigo" [attr.data-frecuencia]="r.frecuencia.tipo">{{ r.ruta.codigoRuta }}</span>
           </span>
         </span>
+        @if (r.ruta.nombre) {
+        <!-- Quieta: el nombre completo va al lado, en el título. -->
+        <app-cinta-nombre [nombre]="r.ruta.nombre" [animar]="false" />
+        }
       </div>
     </div>
     <div class="ficha-cabeza__titulo">
       <strong>Ruta {{ r.ruta.codigoRuta }}</strong>
+      @if (r.ruta.nombre) {
+      <span class="ficha-nombre">{{ r.ruta.nombre }}</span>
+      }
       <span class="loc-sub">{{ r.ruta.conteoCod | entero }} {{ r.ruta.conteoCod === 1 ? 'local' : 'locales' }} ·
         @if (r.enData) { DATA · Bloque {{ r.bloque ?? '—' }} } @else { {{ r.ruta.cluster }} · {{ r.ruta.chute }} }</span>
     </div>

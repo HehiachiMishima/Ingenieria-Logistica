@@ -851,6 +851,14 @@
 
 /* Si la barra no cabe en una fila (poco ancho) o la ventana es baja, las cuatro acciones sueltas
    pasan al menú «Más acciones»; en pantallas grandes siguen a la vista como siempre. */
+/* Pausar los nombres largos en movimiento: cuadrado, del alto de las otras acciones secundarias. */
+.mz-pausa {
+  flex: none;
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
 .mz-barra {
   container-type: inline-size;
 

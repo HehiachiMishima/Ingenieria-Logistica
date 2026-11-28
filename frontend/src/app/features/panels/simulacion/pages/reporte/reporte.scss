@@ -407,6 +407,31 @@
   white-space: nowrap;
 }
 
+// Con nombres: una tercera línea con el nombre de la ruta (vacía si no tiene), recortada con «…».
+.dist__ficha--nombre {
+  grid-template-rows: 15px 19px 12px;
+}
+
+// La pestaña del nombre como en la planilla: azul marino, blanco, en negrita y mayúsculas; sin
+// nombre, gris con «—».
+.dist__ficha-nombre {
+  min-width: 0;
+  padding: 0 3px;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--d-navy-2, #13294b);
+
+  &--vacia {
+    background: var(--d-gris-claro);
+  }
+}
+
 .dist__ficha--muestra {
   display: inline-grid;
   width: 124px;

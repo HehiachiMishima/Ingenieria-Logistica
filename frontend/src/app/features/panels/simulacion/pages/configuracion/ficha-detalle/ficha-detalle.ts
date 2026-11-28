@@ -20,6 +20,7 @@ import { LocalRuta, LocalesRuta } from '../../../data/simulacion.model';
 import { EnteroPipe, HorasPipe, NumeroPipe } from '../../../numero.pipe';
 import { formatearEntero } from '../../../simulacion-formato';
 import { pastillaArrastre } from '../arrastre-rutas.directive';
+import { CintaNombre } from '../cinta-nombre/cinta-nombre';
 import type { PosicionDetalle, SimulacionConfiguracion } from '../configuracion';
 
 /** Mini fichas que se dibujan de una vez (y cuántas más con cada «Mostrar más»). */
@@ -61,7 +62,7 @@ export type EstadoLocales =
 @Component({
   selector: 'app-ficha-detalle',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, IconoSim, EnteroPipe, HorasPipe, NgTemplateOutlet, NumeroPipe],
+  imports: [Icon, IconoSim, EnteroPipe, HorasPipe, NgTemplateOutlet, NumeroPipe, CintaNombre],
   templateUrl: './ficha-detalle.html',
   styleUrls: ['./ficha-detalle.scss', '../configuracion-ficha.scss', './ficha-locales.scss'],
 })

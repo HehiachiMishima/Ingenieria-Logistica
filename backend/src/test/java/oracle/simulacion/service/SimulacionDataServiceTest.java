@@ -146,7 +146,7 @@ class SimulacionDataServiceTest {
     when(repo.insertar(eq(ARCHIVO), any(), anyLong(), any(), any(), any(), anyInt())).thenReturn(50L);
 
     for (int i = 0; i < 30; i++) {
-      conManual.crear(ARCHIVO, new DataRequest.Ruta("20" + i, List.of(local("A" + i, "1.00"))));
+      conManual.crear(ARCHIVO, new DataRequest.Ruta("20" + i, List.of(local("A" + i, "1.00")), null));
     }
 
     ArgumentCaptor<Long> chute = ArgumentCaptor.forClass(Long.class);
@@ -164,7 +164,8 @@ class SimulacionDataServiceTest {
             ARCHIVO,
             new DataRequest.Ruta(
                 " 2002 ",
-                List.of(local(" a1 ", "10.00"), local("A1", "5.50"), local("B2", "1.00"))));
+                List.of(local(" a1 ", "10.00"), local("A1", "5.50"), local("B2", "1.00")),
+                null));
 
     ArgumentCaptor<Long> chute = ArgumentCaptor.forClass(Long.class);
     verify(repo)
@@ -185,8 +186,90 @@ class SimulacionDataServiceTest {
 
     assertThrows(
         ConflictoException.class,
-        () -> servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")))));
+        () -> servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")), null)));
     verify(repo, never()).insertar(anyLong(), any(), anyLong(), any(), any(), any(), anyInt());
+  }
+
+  // ---------------- Nombre de la ruta ----------------
+
+  @Test
+  void elNombreSeGuardaLimpioEnMayusculasYLoTomaLaOtraRutaDelNumero() {
+    clusters(Set.of());
+    when(repo.insertar(eq(ARCHIVO), eq("2002"), anyLong(), any(), any(), any(), anyInt())).thenReturn(50L);
+    when(repo.fijarNombre(ARCHIVO, 50L, "2002", "LIMA NORTE – ZONA 3")).thenReturn(1);
+
+    ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
+        servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")), "  Lima   Norte – Zona 3 "));
+
+    verify(repo).fijarNombre(ARCHIVO, 50L, "2002", "LIMA NORTE – ZONA 3");
+    verify(repo, never()).nombreDe(anyLong(), any(), anyLong());
+    assertTrue(r.mensaje().endsWith("El nombre también queda en la otra ruta 2002."), r.mensaje());
+  }
+
+  @Test
+  void sinNombreUnaRutaNuevaTomaElDeSuNumero() {
+    clusters(Set.of());
+    when(repo.insertar(eq(ARCHIVO), eq("2002"), anyLong(), any(), any(), any(), anyInt())).thenReturn(50L);
+    when(repo.nombreDe(ARCHIVO, "2002", 50L)).thenReturn("LIMA NORTE");
+
+    ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
+        servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")), "   "));
+
+    verify(repo).fijarNombre(ARCHIVO, 50L, "2002", "LIMA NORTE");
+    assertTrue(r.mensaje().endsWith("Lleva el nombre «LIMA NORTE», como la otra ruta 2002."), r.mensaje());
+  }
+
+  @Test
+  void sinNombreNiOtraRutaConNombreQuedaComoAntes() {
+    clusters(Set.of());
+    when(repo.insertar(eq(ARCHIVO), eq("2002"), anyLong(), any(), any(), any(), anyInt())).thenReturn(50L);
+
+    ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
+        servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")), null));
+
+    verify(repo, never()).fijarNombre(anyLong(), anyLong(), any(), any());
+    assertEquals("Ruta 2002 creada en DATA.", r.mensaje());
+  }
+
+  @Test
+  void unNombreDeMasDe80CaracteresNoSeGuarda() {
+    String largo = "N".repeat(81);
+
+    assertThrows(
+        oracle.common.exception.SolicitudInvalidaException.class,
+        () -> servicio.crear(ARCHIVO, new DataRequest.Ruta("2002", List.of(local("A1", "1")), largo)));
+    verify(repo, never()).insertar(anyLong(), any(), anyLong(), any(), any(), any(), anyInt());
+  }
+
+  @Test
+  void cambiarSoloElNombreNoDevuelveElClusterAlPasoDeOperarios() {
+    List<ParametroCluster> parametros = new ArrayList<>(cluster(CL1, ParametroCluster.ESTADO_LISTO));
+    clusters(Set.of(CL1), parametros);
+    when(repo.rutas(ARCHIVO, List.of(6L))).thenReturn(List.of(enCluster(6, "2015", CL1)));
+    // Los mismos locales que ya tenía: solo cambia el nombre.
+    when(repo.locales(6L))
+        .thenReturn(List.of(new RutasDataRepository.LocalGuardado(1, "A1", 1, new BigDecimal("1.00"), BigDecimal.ONE, BigDecimal.ONE)));
+
+    ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
+        servicio.actualizar(ARCHIVO, 6L, new DataRequest.Ruta("2015", List.of(local("A1", "1")), "callao ñaña"));
+
+    verify(repo, never()).reemplazarLocales(anyLong(), anyList());
+    verify(repo).fijarNombre(ARCHIVO, 6L, "2015", "CALLAO ÑAÑA");
+    assertEquals(ParametroCluster.ESTADO_LISTO, estado(parametros, Balanceo.MJS));
+    assertEquals("Ruta 2015 B2B guardada.", r.mensaje());
+  }
+
+  @Test
+  void vaciarElNombreLoQuitaTambienDeLaOtraRutaDelNumero() {
+    clusters(Set.of());
+    when(repo.rutas(ARCHIVO, List.of(5L))).thenReturn(List.of(enData(5, "2002", null, null, null)));
+    when(repo.fijarNombre(ARCHIVO, 5L, "2002", null)).thenReturn(1);
+
+    ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
+        servicio.actualizar(ARCHIVO, 5L, new DataRequest.Ruta("2002", List.of(local("A1", "1")), ""));
+
+    verify(repo, never()).nombreDe(anyLong(), any(), anyLong());
+    assertTrue(r.mensaje().contains("La otra ruta 2002 también queda sin nombre."), r.mensaje());
   }
 
   // ---------------- De DATA a un cluster ----------------
@@ -626,7 +709,7 @@ class SimulacionDataServiceTest {
     when(repo.rutas(ARCHIVO, List.of(6L))).thenReturn(List.of(enCluster(6, "2015", CL1)));
 
     ApiResponse<oracle.simulacion.response.CambioDataResponse> r =
-        servicio.actualizar(ARCHIVO, 6L, new DataRequest.Ruta("2015", List.of(local("A1", "1"))));
+        servicio.actualizar(ARCHIVO, 6L, new DataRequest.Ruta("2015", List.of(local("A1", "1")), null));
 
     verify(repo).reemplazarLocales(eq(6L), anyList());
     assertEquals(ParametroCluster.ESTADO_RUTAS, estado(parametros, Balanceo.MJS));
@@ -641,7 +724,7 @@ class SimulacionDataServiceTest {
     ConflictoException e =
         assertThrows(
             ConflictoException.class,
-            () -> servicio.actualizar(ARCHIVO, 6L, new DataRequest.Ruta("2015", List.of(local("A1", "1")))));
+            () -> servicio.actualizar(ARCHIVO, 6L, new DataRequest.Ruta("2015", List.of(local("A1", "1")), null)));
     assertEquals("CL1 está cerrado: reábrelo para editar la ruta 2015.", e.getMessage());
     verify(repo, never()).reemplazarLocales(anyLong(), anyList());
   }

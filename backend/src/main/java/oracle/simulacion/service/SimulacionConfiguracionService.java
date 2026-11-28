@@ -1,6 +1,8 @@
 package oracle.simulacion.service;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -16,6 +18,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -236,8 +239,8 @@ public class SimulacionConfiguracionService {
       List<Long> chuteIds) {
     int t = Math.min(Math.max(tamano, 1), MAX_TAMANO_RUTAS);
     String termino = Filtros.normalizar(texto);
-    // La búsqueda es por prefijo (no "contiene"): la resuelve el índice único
-    // (archivo, código, tipo).
+    // El número por prefijo (lo resuelve el índice único archivo, código, tipo) o el nombre que
+    // contiene el texto (idx_rutas_nombre_trgm).
     Specification<RutaProyeccion> filtros =
         (root, query, cb) -> {
           List<Predicate> condiciones = new ArrayList<>();
@@ -250,7 +253,7 @@ public class SimulacionConfiguracionService {
             condiciones.add(root.get("chuteId").in(chuteIds));
           }
           if (termino != null) {
-            condiciones.add(cb.like(root.get("codigoRuta"), Filtros.escaparLike(termino) + "%", '\\'));
+            condiciones.add(codigoONombre(root, cb, termino));
           }
           return cb.and(condiciones.toArray(Predicate[]::new));
         };
@@ -383,8 +386,8 @@ public class SimulacionConfiguracionService {
           condiciones.add(cb.equal(root.get("archivoId"), archivoId));
           // Las rutas de DATA no se balancean: el dashboard no las cuenta.
           condiciones.add(cb.isNotNull(root.get("clusterId")));
-          if (patron != null) {
-            condiciones.add(cb.like(root.get("codigoRuta"), patron, '\\'));
+          if (termino != null) {
+            condiciones.add(codigoONombre(root, cb, termino));
           }
           if (tipoRuta != null) {
             condiciones.add(cb.equal(root.get("tipo"), tipoRuta));
@@ -436,6 +439,31 @@ public class SimulacionConfiguracionService {
         "Rutas del dashboard.");
   }
 
+  /**
+   * Letras desde las que también se busca por nombre: los trigramas de idx_rutas_nombre_trgm
+   * necesitan 3. Con menos, «contiene» recorrería toda la tabla (40–86 ms con 1 M de rutas): solo
+   * se busca por número, como antes.
+   */
+  static final int MIN_BUSQUEDA_NOMBRE = 3;
+
+  /**
+   * Búsqueda de rutas: el número empieza con el texto o, desde {@link #MIN_BUSQUEDA_NOMBRE} letras,
+   * el nombre lo contiene sin distinguir mayúsculas. Igual que el resumen del Dashboard
+   * ({@code RutaProyeccionRepository.RESUMEN}).
+   */
+  static Predicate codigoONombre(Root<RutaProyeccion> root, CriteriaBuilder cb, String termino) {
+    String patron = Filtros.escaparLike(termino) + "%";
+    Predicate porCodigo = cb.like(root.get("codigoRuta"), patron, '\\');
+    if (termino.length() < MIN_BUSQUEDA_NOMBRE) {
+      return porCodigo;
+    }
+    return cb.or(
+        porCodigo,
+        cb.and(
+            cb.isNotNull(root.get("nombre")),
+            cb.like(cb.lower(root.get("nombre")), "%" + patron.toLowerCase(Locale.ROOT), '\\')));
+  }
+
   private static RutaSimulacionResponse aRuta(Contexto ctx, RutaProyeccion ruta) {
     // En DATA (sin cluster) tipo, frecuencia y grupo van tal cual, aunque falten: no se balancea.
     boolean enData = ruta.getClusterId() == null;
@@ -459,7 +487,8 @@ public class SimulacionConfiguracionService {
         enData ? ruta.getGrupo() : grupo(ruta),
         enData ? ruta.getFrecuencia() : frecuencia(ruta),
         !enData && Balanceo.diaria(ruta.getFrecuencia()) && diariasFijas(ctx, ruta.getClusterId()),
-        ruta.getDias());
+        ruta.getDias(),
+        ruta.getNombre());
   }
 
   /** DIARIA, LXV o MJS; las rutas sin dato (anteriores a las frecuencias) son diarias. */

@@ -118,7 +118,7 @@
                       @for (r of x.rutas; track $index) {
                         <!-- Ficha enmarcada en dos filas, como la planilla: tipo · días · bultos,
                              y grupo · número de ruta centrado. -->
-                        <span class="dist__ficha" [title]="r.titulo">
+                        <span class="dist__ficha" [class.dist__ficha--nombre]="conNombres()" [title]="r.titulo">
                           <span class="dist__ficha-fila">
                             @if (r.tipo) {
                               <span class="dist__ficha-tipo" [attr.data-tipo]="r.tipo">{{ r.tipo }}</span>
@@ -130,6 +130,9 @@
                             <span class="dist__ficha-grupo" [style.background]="r.color">{{ r.grupo }}</span>
                             <span class="dist__ficha-codigo {{ r.clase }}">{{ r.codigo }}</span>
                           </span>
+                          @if (conNombres()) {
+                            <span class="dist__ficha-nombre" [class.dist__ficha-nombre--vacia]="!r.nombre">{{ r.nombre ?? '—' }}</span>
+                          }
                         </span>
                       } @empty {
                         —

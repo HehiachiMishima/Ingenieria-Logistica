@@ -198,7 +198,9 @@ public interface RutaProyeccionRepository
         FROM rutas_proyeccion
        WHERE archivo_id = :archivoId
          AND cluster_id IS NOT NULL
-         AND (CAST(:texto AS text) IS NULL OR codigo_ruta LIKE CAST(:texto AS text))
+         AND (CAST(:texto AS text) IS NULL OR codigo_ruta LIKE CAST(:texto AS text)
+              OR (length(replace(CAST(:texto AS text), '\\', '')) > 3
+                  AND nombre IS NOT NULL AND lower(nombre) LIKE '%' || lower(CAST(:texto AS text))))
          AND (CAST(:tipo AS text) IS NULL OR tipo = CAST(:tipo AS text))
          AND (:soloCambios = FALSE OR movida OR cluster_cambiado)
          AND frecuencia IN (:frecuencias)
