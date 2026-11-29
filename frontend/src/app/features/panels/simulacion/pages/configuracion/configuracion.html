@@ -276,17 +276,6 @@
       <ui-icon name="ver" [size]="16" />
       Mostrar cambios
     </button>
-    @if (hayNombres()) {
-    <!-- Pausar los nombres largos en movimiento (WCAG 2.2.2); con «reducir movimiento» ya están quietos. Sin
-         espacio, va en «Más acciones» como las otras acciones secundarias. -->
-    @let pausados = animacionNombres.pausado();
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta mz-pausa" [attr.aria-pressed]="pausados"
-      [attr.aria-label]="pausados ? 'Mover los nombres largos de las rutas' : 'Pausar los nombres largos de las rutas'"
-      [title]="pausados ? 'Mover los nombres largos de las rutas' : 'Pausar los nombres largos de las rutas'"
-      (click)="animacionNombres.alternarPausa()">
-      <ui-icon [name]="pausados ? 'play' : 'pausa'" [size]="16" />
-    </button>
-    }
     <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__mas" aria-haspopup="menu"
       [attr.aria-expanded]="menuMas() !== null" (click)="abrirMas($event)">
       Más acciones
@@ -877,18 +866,6 @@
         </span>
       </button>
     </li>
-    @if (hayNombres()) {
-    @let pausados = animacionNombres.pausado();
-    <li>
-      <button type="button" role="menuitemcheckbox" class="mz-menu__item" [attr.aria-checked]="pausados" (click)="accionMas('nombres')">
-        <span class="mz-menu__marca" aria-hidden="true"><ui-icon [name]="pausados ? 'play' : 'pausa'" [size]="12" /></span>
-        <span class="mz-menu__texto">
-          <strong>{{ pausados ? 'Mover los nombres largos' : 'Pausar los nombres largos' }}</strong>
-          <small>{{ pausados ? 'Vuelven a desplazarse para leerse completos' : 'Se quedan quietos con «…» (el completo, en el detalle)' }}</small>
-        </span>
-      </button>
-    </li>
-    }
     <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" class="mz-menu__separado">
       <button type="button" role="menuitem" class="mz-menu__item mz-menu__item--peligro"
         [disabled]="ocupado() || (finalizado() && !config()?.balanceoGuardado)" (click)="accionMas('restablecer')">

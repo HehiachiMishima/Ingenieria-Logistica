@@ -44,7 +44,7 @@
 | Coste de escribir el nombre (B2C/B2B) | Base de datos | No aplicable | `RutasDataRepository.java:166`: 2 UPDATE (por PK y por el prefijo del índice único), solo filas distintas; probado en PostgreSQL real (RutasDataRepositoryIT) |
 | Editar solo el nombre reescribe locales y reinicia operarios | Backend | No aplicable | Evitado en el cambio: `SimulacionDataService.java:139` compara la carga y no reemplaza locales ni invalida operarios si no cambió (prueba unitaria `cambiarSoloElNombreNoDevuelveElClusterAlPasoDeOperarios`) |
 | Guardar/cargar balanceo con la columna nueva | Base de datos | No aplicable | `jsonb_populate_recordset` solo usa posiciones; BalanceoGuardadoIT 6/6 en PostgreSQL real con el esquema migrado |
-| Animación de los nombres largos (render) | Frontend | No aplicable | `cinta-nombre.ts:131,141`: un ResizeObserver y un IntersectionObserver para todas las cintas; solo animan las visibles (2 de 3 largas en pantalla), transform/opacity (sin layout ni CLS); pausa y reducir movimiento |
+| Animación de los nombres largos (render) | Frontend | No aplicable | `cinta-nombre.ts:142,152`: un ResizeObserver y un IntersectionObserver para todas las cintas; solo animan las visibles (2 de 3 largas en pantalla), transform/opacity (sin layout ni CLS); cada nombre se detiene con el mouse o el foco del teclado sobre su ficha y todos con «reducir movimiento» del sistema |
 | Tamaño del índice trigram | Base de datos | Pendiente | 13 MB con 200 000 nombres (≈ 65 B por ruta con nombre); vigilar con `SELECT pg_size_pretty(pg_relation_size('simulacion.idx_rutas_nombre_trgm'))` cuando haya nombres reales |
 | p95 del endpoint de rutas con texto | API | Pendiente | Medir tras correr la migración y levantar el backend (comando en Línea base) |
 

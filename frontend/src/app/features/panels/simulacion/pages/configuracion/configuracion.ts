@@ -84,7 +84,7 @@ import {
   resumirClusters,
 } from './configuracion.logica';
 import { RutaForm, RutaFormInicial } from './ruta-form/ruta-form';
-import { AnimacionNombres, CintaNombre } from './cinta-nombre/cinta-nombre';
+import { CintaNombre } from './cinta-nombre/cinta-nombre';
 import { SimulacionGuiaBalanceo } from './guia-balanceo/guia-balanceo';
 import { SimulacionHistorialCambios } from './historial-cambios/historial-cambios';
 import { ArrastreLocales, SueltaLocales } from './arrastre-locales.directive';
@@ -890,12 +890,9 @@ export class SimulacionConfiguracion {
     setTimeout(() => this.enfocarMenu(0, 1));
   }
 
-  accionMas(accion: 'guardar' | 'cargar' | 'cambios' | 'restablecer' | 'nombres'): void {
+  accionMas(accion: 'guardar' | 'cargar' | 'cambios' | 'restablecer'): void {
     this.menuMas.set(null);
     switch (accion) {
-      case 'nombres':
-        this.animacionNombres.alternarPausa();
-        break;
       case 'guardar':
       case 'cargar':
         this.elegirBalanceoGuardado(accion);
@@ -939,7 +936,7 @@ export class SimulacionConfiguracion {
   });
 
   private itemsMenu(): HTMLElement[] {
-    return Array.from(document.querySelectorAll<HTMLElement>('.mz-menu [role="menuitem"], .mz-menu [role="menuitemcheckbox"]'));
+    return Array.from(document.querySelectorAll<HTMLElement>('.mz-menu [role="menuitem"]'));
   }
 
   private enfocarMenu(desde: number, paso: 1 | -1): void {
@@ -1162,8 +1159,6 @@ export class SimulacionConfiguracion {
    * las filas siguen alineadas; sin nombres, la matriz queda como siempre.
    */
   readonly hayNombres = computed(() => this.rutasMatriz().some((ruta) => !!ruta.nombre));
-  /** Nombres largos en movimiento: el botón de la barra los pausa (se recuerda). */
-  readonly animacionNombres = inject(AnimacionNombres);
   readonly cargandoRutas = signal(false);
   readonly rutasCargadas = signal(0);
   readonly totalRutas = signal(0);

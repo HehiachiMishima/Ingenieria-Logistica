@@ -29,8 +29,8 @@
           </span>
         </span>
         @if (r.ruta.nombre) {
-        <!-- Quieta: el nombre completo va al lado, en el título. -->
-        <app-cinta-nombre [nombre]="r.ruta.nombre" [animar]="false" />
+        <!-- Como en la matriz: si no cabe, se desplaza (el nombre completo va también al lado, en el título). -->
+        <app-cinta-nombre [nombre]="r.ruta.nombre" />
         }
       </div>
     </div>
