@@ -22,9 +22,11 @@ import oracle.simulacion.response.RutaSimulacionResponse;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFRichTextString;
@@ -89,7 +91,7 @@ class SimulacionReporteTest {
   @Test
   void unChuteBloqueadoVaConSuMarcaYSusRutasTambienEnElExcel() throws Exception {
     List<RutaSimulacionResponse> rutas =
-        List.of(ruta(1L, "3001", 1L, "20", "LXV"), ruta(2L, "3022", 19L, "40", "LXV"));
+        List.of(ruta(1L, "3001", 1L, "20", "LXV"), ruta(3L, "3003", 1L, "10", "LXV"), ruta(2L, "3022", 19L, "40", "LXV"));
     DistribucionResponse d =
         SimulacionReporte.armar(
             configuracionConManual(2), configuracionConManual(3), rutas, Instant.parse("2026-11-14T15:00:00Z"));
@@ -105,9 +107,29 @@ class SimulacionReporteTest {
         "la ruta que se puso a mano en el 19 se ve en su chute");
     try (XSSFWorkbook libro =
         new XSSFWorkbook(new ByteArrayInputStream(DistribucionExcel.escribir(d, DistribucionExcel.Marcas.NINGUNA)))) {
-      List<String> textos = textos(libro.getSheet("Distribución"));
+      Sheet hoja = libro.getSheet("Distribución");
+      List<String> textos = textos(hoja);
       assertTrue(textos.contains("CHUTE 19 · BLOQUEADO"), textos.toString());
       assertTrue(textos.stream().anyMatch((t) -> t.contains("3022")), textos.toString());
+      // La cinta de peligro del PDF: rayas negras en diagonal sobre ámbar.
+      XSSFCell cabecera = buscar(hoja, "CHUTE 19 · BLOQUEADO");
+      XSSFCellStyle cinta = cabecera.getCellStyle();
+      assertEquals(FillPatternType.THIN_FORWARD_DIAG, cinta.getFillPattern());
+      assertEquals("FF" + DistribucionExcel.CINTA_NEGRO, cinta.getFillForegroundXSSFColor().getARGBHex());
+      assertEquals("FF" + DistribucionExcel.CINTA_AMBAR, cinta.getFillBackgroundXSSFColor().getARGBHex());
+      // Y su columna en amarillo suave: donde no hay ficha, en los bultos y en los operarios. Las
+      // fichas conservan sus colores.
+      int col = cabecera.getColumnIndex();
+      XSSFCell ficha = buscar(hoja, "3022");
+      assertEquals("FFFFFFFF", fondo(ficha), "la ficha no cambia");
+      String amarillo = "FF" + DistribucionExcel.COLUMNA_BLOQUEADA;
+      assertEquals(amarillo, fondo(celda(hoja, ficha.getRowIndex() + 2, col)), "el hueco bajo la ficha");
+      assertEquals(amarillo, fondo((XSSFCell) filaQueEmpieza(hoja, "BULTOS L-X-V").getCell(col)));
+      assertEquals(40, (int) filaQueEmpieza(hoja, "BULTOS L-X-V").getCell(col).getNumericCellValue());
+      assertEquals(amarillo, fondo((XSSFCell) filaQueEmpieza(hoja, "BULTOS M-J-S").getCell(col)));
+      assertEquals(amarillo, fondo((XSSFCell) filaQueEmpieza(hoja, "OPERARIOS L-X-V").getCell(col)));
+      // Los demás chutes, como siempre.
+      assertEquals("FFFFFFFF", fondo((XSSFCell) filaQueEmpieza(hoja, "OPERARIOS L-X-V").getCell(1)));
     }
   }
 
@@ -126,45 +148,65 @@ class SimulacionReporteTest {
   }
 
   @Test
-  void cadaRutaEsUnaFichaConSuGrupoSuFrecuenciaYSusBultos() throws Exception {
+  void cadaRutaEsUnaFichaDeCeldasComoEnElPdf() throws Exception {
     try (XSSFWorkbook libro = abrir()) {
       Sheet hoja = libro.getSheet("Distribución");
-      // Dos líneas, como la planilla: tipo · días · bultos (99,10 hacia arriba) y grupo · código,
-      // con espacios a la derecha que centran el código.
-      XSSFCell diaria = buscar(hoja, "▐B2C  Diaria  ■ 100\nA  2028    ");
+      // Al medio: el número de ruta (unido sobre dos columnas) con el color de su frecuencia y, a su
+      // izquierda, el grupo en su cuadro de color.
+      XSSFCell diaria = buscar(hoja, "2028");
       assertNotNull(diaria, textos(hoja).toString());
-      XSSFRichTextString texto = diaria.getRichStringCellValue();
-      // El tipo: barra y texto en verde para B2C.
-      assertEquals("FF" + DistribucionExcel.VERDE, color(texto, "▐"));
-      assertEquals("FF" + DistribucionExcel.VERDE, color(texto, "B2C"));
-      assertEquals("FF" + DistribucionExcel.TINTA, color(texto, "Diaria"));
-      assertEquals("FF" + DistribucionExcel.CAFE, color(texto, " 100"));
-      assertEquals("FF7C3AED", color(texto, "A  2028"), "número del grupo con su color");
-      assertEquals("FF" + DistribucionExcel.TINTA, color(texto, "2028"));
-      // Enmarcada en sus cuatro lados, centrada y en dos líneas.
-      XSSFCellStyle estilo = diaria.getCellStyle();
-      for (BorderStyle lado : List.of(estilo.getBorderTop(), estilo.getBorderRight(), estilo.getBorderBottom(), estilo.getBorderLeft())) {
-        assertEquals(BorderStyle.MEDIUM, lado);
-      }
-      assertEquals("FF" + DistribucionExcel.MARCO, estilo.getLeftBorderXSSFColor().getARGBHex());
-      assertEquals("FF" + DistribucionExcel.MARCO, estilo.getTopBorderXSSFColor().getARGBHex());
-      assertEquals(HorizontalAlignment.CENTER, estilo.getAlignment());
-      assertTrue(estilo.getWrapText(), "las dos líneas de la ficha");
+      int fila = diaria.getRowIndex();
+      int col = diaria.getColumnIndex();
+      assertEquals(2, col, "el chute 1 ocupa las columnas 1 a 3: tipo, días y bultos");
+      assertTrue(hoja.getMergedRegions().contains(new CellRangeAddress(fila, fila, col, col + 1)));
+      assertEquals("FF" + DistribucionExcel.TINTA, letra(diaria));
+      XSSFCell grupo = celda(hoja, fila, col - 1);
+      assertEquals("A", grupo.getStringCellValue());
+      assertEquals("FF7C3AED", fondo(grupo), "el grupo sobre su color");
+      assertEquals("FFFFFFFF", letra(grupo));
 
-      XSSFCell lxv = buscar(hoja, "▐B2C  L-X-V  ■ 20\nA  3001    ");
-      XSSFCell mjs = buscar(hoja, "▐B2B  M-J-S  ■ 31\nA  4001    ");
-      assertNotNull(lxv);
-      assertNotNull(mjs);
-      assertEquals("FF" + DistribucionExcel.AZUL, color(lxv.getRichStringCellValue(), "L-X-V"));
-      assertEquals("FF" + DistribucionExcel.AZUL, color(lxv.getRichStringCellValue(), "3001"));
-      assertEquals("FF" + DistribucionExcel.AMBAR, color(mjs.getRichStringCellValue(), "4001"));
-      // B2B: barra dorada y texto azul marino (el dorado sobre blanco no se lee).
-      assertEquals("FF" + DistribucionExcel.ORO, color(mjs.getRichStringCellValue(), "▐"));
-      assertEquals("FF" + DistribucionExcel.NAVY, color(mjs.getRichStringCellValue(), "B2B"));
-      // Las tres fichas del chute 1 van una debajo de otra, con una fila de respiro entre ellas.
-      assertEquals(diaria.getColumnIndex(), mjs.getColumnIndex());
-      assertEquals(diaria.getRowIndex() + 4, mjs.getRowIndex());
-      assertEquals(DistribucionExcel.ALTO_FICHA, hoja.getRow(lxv.getRowIndex()).getHeightInPoints());
+      // Arriba: pastilla del tipo, pastilla de los días y bultos (99,10 hacia arriba) sobre el kraft.
+      XSSFCell tipo = celda(hoja, fila - 1, col - 1);
+      XSSFCell dias = celda(hoja, fila - 1, col);
+      XSSFCell bultos = celda(hoja, fila - 1, col + 1);
+      assertEquals("B2C", tipo.getStringCellValue());
+      assertEquals("FF" + DistribucionExcel.VERDE, fondo(tipo));
+      assertEquals("FFFFFFFF", letra(tipo));
+      assertEquals("Diaria", dias.getStringCellValue());
+      assertEquals("FF" + DistribucionExcel.TINTA, fondo(dias));
+      assertEquals("■ 100", bultos.getStringCellValue());
+      assertEquals("FF" + DistribucionExcel.CAFE, color(bultos.getRichStringCellValue(), " 100"));
+      assertEquals("FF" + DistribucionExcel.CAFE_SUAVE, fondo(bultos));
+
+      // Enmarcada: arriba y a los lados con el marco; sin nombres en el cluster, también abajo.
+      assertEquals(BorderStyle.MEDIUM, tipo.getCellStyle().getBorderTop());
+      assertEquals(BorderStyle.MEDIUM, tipo.getCellStyle().getBorderLeft());
+      assertEquals("FF" + DistribucionExcel.MARCO, tipo.getCellStyle().getLeftBorderXSSFColor().getARGBHex());
+      assertEquals(BorderStyle.MEDIUM, bultos.getCellStyle().getBorderRight());
+      assertEquals(BorderStyle.MEDIUM, grupo.getCellStyle().getBorderBottom());
+      assertEquals(BorderStyle.MEDIUM, diaria.getCellStyle().getBorderBottom());
+      assertEquals(BorderStyle.MEDIUM, celda(hoja, fila, col + 1).getCellStyle().getBorderRight());
+      assertEquals(HorizontalAlignment.CENTER, diaria.getCellStyle().getAlignment());
+
+      // L-X-V en azul y M-J-S en ámbar; la B2B en dorado con letra azul marino.
+      XSSFCell lxv = buscar(hoja, "3001");
+      XSSFCell mjs = buscar(hoja, "4001");
+      assertEquals("FF" + DistribucionExcel.AZUL, letra(lxv));
+      assertEquals("FF" + DistribucionExcel.AZUL, fondo(celda(hoja, lxv.getRowIndex() - 1, col)));
+      assertEquals("FF" + DistribucionExcel.AMBAR, letra(mjs));
+      assertEquals("FF" + DistribucionExcel.AMBAR, fondo(celda(hoja, mjs.getRowIndex() - 1, col)));
+      XSSFCell b2b = celda(hoja, mjs.getRowIndex() - 1, col - 1);
+      assertEquals("B2B", b2b.getStringCellValue());
+      assertEquals("FF" + DistribucionExcel.ORO, fondo(b2b));
+      assertEquals("FF" + DistribucionExcel.NAVY, letra(b2b));
+
+      // Las tres fichas del chute 1 van una debajo de otra (dos filas cada una), con una fila de
+      // respiro entre ellas.
+      assertEquals(col, mjs.getColumnIndex());
+      assertEquals(fila + 3, lxv.getRowIndex());
+      assertEquals(fila + 6, mjs.getRowIndex());
+      assertEquals(DistribucionExcel.ALTO_DATOS, hoja.getRow(lxv.getRowIndex() - 1).getHeightInPoints());
+      assertEquals(DistribucionExcel.ALTO_RUTA, hoja.getRow(lxv.getRowIndex()).getHeightInPoints());
       assertEquals(DistribucionExcel.ALTO_RESPIRO, hoja.getRow(lxv.getRowIndex() + 1).getHeightInPoints());
     }
   }
@@ -183,46 +225,76 @@ class SimulacionReporteTest {
     assertEquals("#0891b2", porCodigo.get("3001").color());
     assertNull(porCodigo.get("3003").grupo(), "sin grupo no lleva color");
     assertNull(porCodigo.get("3003").color());
-    // Sin grupo, la línea de la ruta es solo el código (ya va al centro).
-    assertEquals("▐B2C  L-X-V  ■ 10\n3003", DistribucionExcel.textoFicha(porCodigo.get("3003")));
-    // Sin tipo, la primera línea empieza en los días.
-    assertEquals(
-        "L-X-V  ■ 10\n3003",
-        DistribucionExcel.textoFicha(new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null)));
+    // Los bultos de la ficha, redondeados hacia arriba.
+    assertEquals("10", DistribucionExcel.bultos(porCodigo.get("3003")));
+    assertEquals("1,235", DistribucionExcel.bultos(new DistribucionResponse.Ruta("1", "LXV", null, null, new BigDecimal("1234.01"), null)));
+    // Pastilla del tipo: B2C verde con letra blanca; B2B dorada con letra azul marino.
+    assertEquals(DistribucionExcel.VERDE, DistribucionExcel.fondoTipo("B2C"));
+    assertEquals(DistribucionExcel.ORO, DistribucionExcel.fondoTipo("B2B"));
+    assertEquals(DistribucionExcel.NAVY, DistribucionExcel.letraTipo("B2B"));
   }
 
   @Test
-  void conNombreLaFichaLlevaUnaTerceraLineaQueSeRecortaConPuntos() {
-    assertEquals(
-        "L-X-V  ■ 10\n3003\nLima Norte",
-        DistribucionExcel.textoFicha(
-            new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null, "Lima Norte")));
-    String largo = DistribucionExcel.nombreEnFicha("San Juan de Lurigancho – Zona 3");
-    assertEquals(DistribucionExcel.NOMBRE_EN_FICHA, largo.length());
-    assertTrue(largo.endsWith("…"), largo);
-    // En un cluster con nombres, la ficha sin nombre lleva «—» en la tercera línea.
-    assertEquals(
-        "L-X-V  ■ 10\n3003\n—",
-        DistribucionExcel.textoFicha(new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null), true));
-    // Sin nombre (o en blanco) la ficha es la de siempre, en dos líneas.
-    assertEquals(
-        "L-X-V  ■ 10\n3003",
-        DistribucionExcel.textoFicha(new DistribucionResponse.Ruta("3003", "LXV", null, null, BigDecimal.TEN, null, " ")));
+  void conNombresLaFichaLlevaLaBandaDelNombreYSinNombreLaGrisConGuion() throws Exception {
+    DistribucionResponse.Ruta conNombre = new DistribucionResponse.Ruta(
+        "3003", "LXV", "1", "#7c3aed", BigDecimal.TEN, "B2C", "SAN JUAN DE LURIGANCHO – ZONA 3");
+    DistribucionResponse.Ruta sinNombre = new DistribucionResponse.Ruta("3004", "MJS", "1", "#7c3aed", BigDecimal.TEN, "B2B");
+    DistribucionResponse d = new DistribucionResponse(
+        "Prueba", Instant.parse("2026-11-14T15:00:00Z"),
+        List.of(new DistribucionResponse.Chute(1L, "1", false, false)),
+        List.of(new DistribucionResponse.Cluster(1L, "CL1", 2, 0, 1, 1, 10, 10,
+            List.of(new DistribucionResponse.Celda(1L, List.of(conNombre, sinNombre), 10, 10, null, null)))),
+        new DistribucionResponse.Totales(1, 2, 1, 10, 10));
+    String recortado = DistribucionExcel.nombreEnFicha(conNombre.nombre());
+    assertEquals(DistribucionExcel.NOMBRE_EN_FICHA, recortado.length());
+    assertTrue(recortado.endsWith("…"), recortado);
+    assertEquals("LIMA NORTE", DistribucionExcel.nombreEnFicha(" LIMA NORTE "));
+
+    try (XSSFWorkbook libro = new XSSFWorkbook(new ByteArrayInputStream(DistribucionExcel.escribir(d, DistribucionExcel.Marcas.NINGUNA)))) {
+      Sheet hoja = libro.getSheet("Distribución");
+      // La banda del nombre, debajo del número, sobre las tres columnas del chute.
+      XSSFCell nombre = buscar(hoja, recortado);
+      assertNotNull(nombre, textos(hoja).toString());
+      XSSFCell codigo = buscar(hoja, "3003");
+      assertEquals(codigo.getRowIndex() + 1, nombre.getRowIndex());
+      assertEquals(1, nombre.getColumnIndex());
+      assertTrue(hoja.getMergedRegions().contains(new CellRangeAddress(nombre.getRowIndex(), nombre.getRowIndex(), 1, 3)));
+      assertEquals("FF" + DistribucionExcel.NOMBRE_RUTA, fondo(nombre));
+      assertEquals("FFFFFFFF", letra(nombre));
+      assertTrue(nombre.getCellStyle().getShrinkToFit(), "si aun así no cabe, Excel reduce la letra");
+      assertEquals(BorderStyle.MEDIUM, nombre.getCellStyle().getBorderBottom());
+      assertEquals(BorderStyle.THIN, codigo.getCellStyle().getBorderBottom(), "con banda, el marco cierra abajo de ella");
+      assertEquals(DistribucionExcel.ALTO_NOMBRE, hoja.getRow(nombre.getRowIndex()).getHeightInPoints());
+      // Sin nombre, en un cluster con nombres: la banda gris con «—» (todas las fichas miden igual).
+      XSSFCell guion = celda(hoja, buscar(hoja, "3004").getRowIndex() + 1, 1);
+      assertEquals("—", guion.getStringCellValue());
+      assertEquals("FF" + DistribucionExcel.GRIS_CLARO, fondo(guion));
+    }
   }
 
   @Test
   void lasFilasDeBultosMuestranCadaDiaYUnGuionDondeElChuteNoTrabaja() throws Exception {
     try (XSSFWorkbook libro = abrir()) {
       Sheet hoja = libro.getSheet("Distribución");
-      assertEquals(2, filaQueEmpieza(hoja, "OPERARIOS L-X-V").getCell(1).getNumericCellValue());
-      assertEquals(3, filaQueEmpieza(hoja, "OPERARIOS M-J-S").getCell(1).getNumericCellValue());
+      int chute1 = buscar(hoja, "CHUTE 1").getColumnIndex();
+      int chute2 = buscar(hoja, "CHUTE 2").getColumnIndex();
+      assertEquals(1, chute1);
+      assertEquals(4, chute2, "cada chute ocupa tres columnas");
+      Row operariosLxv = filaQueEmpieza(hoja, "OPERARIOS L-X-V");
+      assertEquals(2, operariosLxv.getCell(chute1).getNumericCellValue());
+      assertEquals(3, filaQueEmpieza(hoja, "OPERARIOS M-J-S").getCell(chute1).getNumericCellValue());
+      // Como el PDF: el rótulo en negrita a la izquierda, sobre blanco.
+      XSSFCellStyle rotulo = (XSSFCellStyle) operariosLxv.getCell(0).getCellStyle();
+      assertEquals(HorizontalAlignment.LEFT, rotulo.getAlignment());
+      assertTrue(rotulo.getFont().getBold());
       Row lxv = filaQueEmpieza(hoja, "BULTOS L-X-V");
       Row mjs = filaQueEmpieza(hoja, "BULTOS M-J-S");
-      assertEquals(119, (int) lxv.getCell(1).getNumericCellValue());
-      assertEquals(50, (int) lxv.getCell(2).getNumericCellValue());
-      assertEquals(130, (int) mjs.getCell(1).getNumericCellValue());
+      assertEquals(119, (int) lxv.getCell(chute1).getNumericCellValue());
+      assertEquals(50, (int) lxv.getCell(chute2).getNumericCellValue());
+      assertEquals(130, (int) mjs.getCell(chute1).getNumericCellValue());
+      assertTrue(hoja.getMergedRegions().contains(new CellRangeAddress(lxv.getRowNum(), lxv.getRowNum(), chute1, chute1 + 2)));
       // El chute 2 solo tiene una L-X-V: en M-J-S no trabaja.
-      assertEquals("—", mjs.getCell(2).getStringCellValue());
+      assertEquals("—", mjs.getCell(chute2).getStringCellValue());
     }
   }
 
@@ -370,5 +442,19 @@ class SimulacionReporteTest {
   private static String color(XSSFRichTextString texto, String parte) {
     int inicio = texto.getString().indexOf(parte);
     return texto.getFontAtIndex(inicio).getXSSFColor().getARGBHex();
+  }
+
+  private static XSSFCell celda(Sheet hoja, int fila, int col) {
+    return (XSSFCell) hoja.getRow(fila).getCell(col);
+  }
+
+  /** Fondo (ARGB) de la celda. */
+  private static String fondo(XSSFCell celda) {
+    return celda.getCellStyle().getFillForegroundXSSFColor().getARGBHex();
+  }
+
+  /** Color (ARGB) de la letra de la celda. */
+  private static String letra(XSSFCell celda) {
+    return celda.getCellStyle().getFont().getXSSFColor().getARGBHex();
   }
 }
