@@ -4,9 +4,11 @@
 #   docker compose up --build
 #   -> app en http://localhost:10000  (health: /api/health)
 #
-# - PostgreSQL aplica backend/postgresql.sql al crearse el volumen.
-#   backend/datos.sql (ejemplos de Bitácora) va DESPUÉS del primer arranque
-#   del backend (necesita el usuario semilla). Ver README > Base de datos.
+# - PostgreSQL aplica backend/postgresql.sql (estructura) al crearse el volumen.
+#   backend/datos.sql (permisos, roles, catálogos, incidencias y Simulación
+#   Titan) va DESPUÉS del primer arranque del backend (necesita el usuario
+#   semilla).
+#   Ver README > Base de datos.
 # - Secretos (JWT_SECRET, USER_*) se leen de backend/.env si existe; la
 #   conexión se fuerza al bloque LOCAL apuntando al PostgreSQL del compose.
 # ============================================================

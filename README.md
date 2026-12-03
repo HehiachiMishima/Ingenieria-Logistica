@@ -44,7 +44,7 @@ en `core/config/paneles.ts` (visibles para cualquier usuario autenticado, vía
 `panelGuard`) y su página `pages/resumen` muestra la vista común
 `EnConstruccion`. Para darles lógica:
 
-1. Crea el permiso en `backend/postgresql.sql` (sección 7) y quita `publico: true` del panel.
+1. Crea el permiso en `backend/datos.sql` (sección 1) y quita `publico: true` del panel.
 2. Añade sus módulos en `paneles.ts` (id, ruta, icono, permiso).
 3. Registra cada módulo en `<panel>.routes.ts` con `permisoGuard` y reemplaza
    `pages/resumen` por las páginas reales.
@@ -64,8 +64,8 @@ La ruta raíz de cada panel redirige a su primer módulo accesible con
 ├── backend/
 │   ├── .env.example            # Plantilla de variables (el .env real no se sube)
 │   ├── .env.example            # Plantilla de variables (el .env real no se sube)
-│   ├── postgresql.sql          # Instalación completa: esquemas, tablas, triggers, permisos y catálogos
-│   ├── datos.sql               # Incidencias de ejemplo de Bitácora (opcional)
+│   ├── postgresql.sql          # Estructura: esquemas, tablas, índices, triggers y GRANT (sin datos)
+│   ├── datos.sql               # Datos: permisos, roles, catálogos, incidencias y la Simulación Titan
 │   └── src/main/java/oracle/
 │       ├── auth/               # Login y sesión vigente
 │       ├── admin/              # Panel Administración (usuarios, roles, permisos, resolución)
@@ -117,13 +117,15 @@ quedan en `public/` como fuente; la app usa las versiones `webp` optimizadas.
 ## Base de datos
 
 PostgreSQL 15 o superior. Hibernate no toca el esquema (`ddl-auto=none`): todo
-se instala con `backend/postgresql.sql` y los `.sql` no entran en la imagen.
+se instala con `backend/postgresql.sql` (estructura) y `backend/datos.sql` (datos),
+y los `.sql` no entran en la imagen. Los dos son para una base nueva y corren en
+**una transacción**.
 
 | Paso | Archivo | Notas |
 | --- | --- | --- |
-| 1 | `postgresql.sql` | Instalación completa en **una transacción**. ⚠️ Borra y recrea los esquemas `comun`, `seguridad`, `bitacora`, `simulacion` y `simulacion_santa`. |
-| 2 | **Arrancar el backend una vez** | Crea el usuario semilla `USER_ADMIN` con BCrypt y le asigna `USER_ROL`. |
-| 3 | `datos.sql` *(opcional)* | 53 incidencias de ejemplo de Bitácora. Re-ejecutable (omite tickets existentes). |
+| 1 | `postgresql.sql` | Solo estructura: esquemas, tablas, índices, vistas, funciones, triggers y los GRANT de `atlas_app`. No borra nada: si la base ya tiene algún esquema de la app, se detiene sin tocarla. |
+| 2 | **Arrancar el backend una vez** | Crea el usuario semilla `USER_ADMIN` con BCrypt (todavía sin rol, porque aún no hay roles) y los chutes 1 a 33. Puede seguir encendido. |
+| 3 | `datos.sql` | Permisos, roles (el usuario semilla queda como `ADMINISTRADOR`), catálogos e incidencias de Bitácora, predeterminados de Simulación y Santa Anita, y la Simulación Titan. Se detiene sin tocar nada si falta el usuario semilla o si la base ya tiene datos. |
 
 Si la base **ya estaba instalada** antes de los tickets abiertos, aplicar en este orden
 (ambos re-ejecutables y sin `-1`, porque crean índices `CONCURRENTLY`):
@@ -215,8 +217,15 @@ aplicarla antes de arrancar el backend que la usa.
 psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/migracion_simulacion_santa.sql
 ```
 
+Instalación en una base nueva: la estructura, luego arrancar el backend una vez y
+después los datos.
+
 ```bash
 psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/postgresql.sql
+```
+
+```bash
+psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/datos.sql
 ```
 
 Organización y decisiones del esquema:
@@ -358,7 +367,8 @@ docker compose up --build
 - PostgreSQL 17 en `localhost:5433`; al crear el volumen aplica `postgresql.sql`.
 - La app usa el bloque `LOCAL` hacia ese contenedor, crea `@admin` y queda en
   `http://localhost:10000`.
-- Opcional, después del primer arranque, los ejemplos de Bitácora:
+- Después del primer arranque, los datos (permisos, roles, catálogos,
+  incidencias de Bitácora y la Simulación Titan):
 
 ```bash
 docker compose exec -T postgres psql -U atlas -d ingenieria_logistica -v ON_ERROR_STOP=1 < backend/datos.sql
@@ -379,8 +389,8 @@ Los secretos (`JWT_SECRET`, `USER_*`) se leen de `backend/.env` si existe.
 3. Completa los valores `sync: false`: `DB_NUBE_URL` (la *Internal Database
    URL* de tu PostgreSQL de Render), `USER_*` y (opcional)
    `CORS_ALLOWED_ORIGINS`.
-4. Aplica `postgresql.sql` en la base antes del primer deploy (ver **Base de
-   datos**); `datos.sql` después, si quieres los ejemplos.
+4. Aplica `postgresql.sql` en la base antes del primer deploy y `datos.sql`
+   después del primer arranque (ver **Base de datos**).
 5. Abre `https://farmacias-peruanas.onrender.com`.
 
 Notas:
