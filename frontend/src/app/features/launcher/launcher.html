@@ -59,15 +59,7 @@
           (click)="abrir(t.panel, t.accesible)"
         >
           <span class="panel-logo__media">
-            <img
-              class="panel-logo__img"
-              [src]="t.logo"
-              alt=""
-              width="120"
-              height="120"
-              decoding="async"
-              [attr.loading]="i < 6 ? 'eager' : 'lazy'"
-            />
+            <app-icono-panel [panel]="t.panel.id" [bloqueado]="!t.accesible" [orden]="i" />
           </span>
           <span class="panel-logo__name">
             @if (!t.accesible) {

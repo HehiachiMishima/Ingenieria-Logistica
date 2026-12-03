@@ -1,0 +1,326 @@
+/*
+ * Ícono «borde de luz» de un panel. Los colores de la ficha (fondo oscuro, luz del panel) son
+ * de la ilustración y no cambian con el tema, como los SVG que reemplaza.
+ * jus:ok colores de ilustración fijos, no del tema
+ */
+
+/* ---------- Estructura ---------- */
+
+/* Cuadrado que ocupa el ancho que le da la tarjeta: la proporción reserva su alto (sin saltos). */
+:host {
+  --luz: #94a3b8;
+  --tono: #475569;
+
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.marco {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 100%;
+  padding: 2px;
+  overflow: hidden;
+  border-radius: 26%;
+}
+
+/* Dos capas de luz cónica: la lenta siempre gira; la rápida aparece al pasar el mouse. Girar
+   la capa (transform) no repinta la ficha. */
+.marco::before,
+.marco::after {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  z-index: -1;
+}
+
+.marco::after {
+  opacity: 0;
+}
+
+.interior {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 24%;
+}
+
+svg {
+  width: 50%;
+  height: 50%;
+  overflow: visible;
+}
+
+/* ---------- Apariencia ---------- */
+
+.marco {
+  background: #1c2436; /* jus:ok borde apagado de la ficha */
+  transition: box-shadow var(--transition-slow);
+}
+
+.marco::before,
+.marco::after {
+  background: conic-gradient(transparent 0 55%, var(--luz) 72%, var(--tono) 86%, transparent 100%);
+}
+
+.marco::after {
+  transition: opacity var(--transition-slow);
+}
+
+.interior {
+  background: radial-gradient(
+    circle at 30% 22%,
+    color-mix(in srgb, var(--tono) 40%, #0b1020),
+    #0b1020 72%
+  ); /* jus:ok fondo oscuro de la ficha */
+}
+
+svg {
+  color: var(--luz);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px var(--luz));
+}
+
+.relleno {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+
+.solido {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Puntos de giro de cada acción (coordenadas del viewBox 24 × 24 o de la propia figura). */
+.a-gira {
+  transform-origin: 12px 12px;
+}
+
+.a-late,
+.a-ojo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.a-barra,
+.a-sacude {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.a-flujo {
+  stroke-dasharray: 2.5 2.5;
+}
+
+.a-pista {
+  stroke-dasharray: 3 3;
+}
+
+/* Sin acceso: gris, apagado y quieto (la regla de movimiento de abajo no aplica). */
+:host(.bloqueado) {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* ---------- Movimiento (solo si el sistema no pide reducirlo) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  :host(:not(.bloqueado)) {
+    .marco::before {
+      animation: gira 4.5s linear infinite;
+    }
+
+    .marco::after {
+      animation: gira 1.3s linear infinite;
+    }
+
+    /* Entrada: cada trazo se dibuja, escalonado con la tarjeta. */
+    .trazo {
+      stroke-dasharray: 1;
+      animation: dibuja 1.2s cubic-bezier(0.5, 0, 0.2, 1) both;
+      animation-delay: calc(250ms + var(--orden, 0) * 70ms);
+    }
+  }
+
+  /* Tarjeta con el mouse encima o enfocada con teclado: luz rápida, brillo y la acción del panel. */
+  :host-context(.panel-logo:hover:not(.panel-logo--locked)),
+  :host-context(.panel-logo:focus-visible:not(.panel-logo--locked)) {
+    .marco {
+      box-shadow: 0 12px 30px -10px var(--luz);
+    }
+
+    .marco::after {
+      opacity: 1;
+    }
+
+    .a-gira {
+      animation: gira 4s linear infinite;
+    }
+
+    .a-rapido {
+      animation-duration: 2.4s;
+    }
+
+    .a-marca {
+      stroke-dasharray: 10;
+      animation: marca 1.6s ease infinite;
+    }
+
+    .a-late {
+      animation: late 1.6s ease infinite;
+    }
+
+    .a-sacude {
+      animation: sacude 1.6s ease infinite;
+    }
+
+    .a-parpadeo {
+      animation: parpadeo 1.2s steps(2) infinite;
+    }
+
+    .a-cortina {
+      animation: cortina 2s ease-in-out infinite;
+    }
+
+    .a-barra {
+      animation: crece 1.6s ease infinite;
+    }
+
+    .a-b2 {
+      animation-delay: 150ms;
+    }
+
+    .a-b3 {
+      animation-delay: 300ms;
+    }
+
+    .a-flujo {
+      animation: flujo 1s linear infinite;
+    }
+
+    .a-pista {
+      animation: pista 0.6s linear infinite;
+    }
+
+    .a-rebote {
+      animation: rebote 0.45s ease-in-out infinite alternate;
+    }
+
+    .a-ojo {
+      animation: ojo 2.6s ease infinite;
+    }
+  }
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dibuja {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes marca {
+  0% {
+    stroke-dashoffset: 10;
+  }
+
+  45%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes late {
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes sacude {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+
+  10%,
+  30%,
+  50% {
+    transform: rotate(-7deg);
+  }
+
+  20%,
+  40% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes parpadeo {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes cortina {
+  50% {
+    transform: translateY(-2.2px);
+  }
+}
+
+@keyframes crece {
+  0% {
+    transform: scaleY(0.35);
+  }
+
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes flujo {
+  to {
+    stroke-dashoffset: -5;
+  }
+}
+
+@keyframes pista {
+  to {
+    stroke-dashoffset: -6;
+  }
+}
+
+@keyframes rebote {
+  to {
+    transform: translateY(-0.8px);
+  }
+}
+
+@keyframes ojo {
+  0%,
+  42%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  46% {
+    transform: scaleY(0.1);
+  }
+}

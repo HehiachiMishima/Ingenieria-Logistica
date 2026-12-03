@@ -7,11 +7,12 @@ import { TemaService } from '../../core/services/tema';
 import { saludoSegunHora } from '../../core/utils/fecha.util';
 import { iniciales } from '../../core/utils/texto.util';
 import { Icon } from '../../shared/ui/icon/icon';
+import { IconoPanel } from './icono-panel/icono-panel';
 
 @Component({
   selector: 'app-launcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, IconoPanel],
   templateUrl: './launcher.html',
   styleUrl: './launcher.scss',
 })
@@ -26,9 +27,9 @@ export class Launcher {
   readonly permisos = this.auth.permisos;
 
   /**
-   * Logo de cada panel con su acceso ya resuelto: la plantilla no vuelve a
-   * evaluar los permisos en cada detección de cambios. El logo es
-   * `paneles/<id>.svg` (carpeta public) y el nombre accesible avisa si no hay acceso.
+   * Tarjeta de cada panel con su acceso ya resuelto: la plantilla no vuelve a
+   * evaluar los permisos en cada detección de cambios. El ícono lo dibuja
+   * `app-icono-panel` según el id y el nombre accesible avisa si no hay acceso.
    */
   readonly tarjetas = computed(() => {
     const permisos = this.permisos();
@@ -37,7 +38,6 @@ export class Launcher {
       return {
         panel,
         accesible,
-        logo: `paneles/${panel.id}.svg`,
         etiqueta: accesible ? panel.nombre : `${panel.nombre}: sin acceso`,
       };
     });
