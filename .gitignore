@@ -19,6 +19,6 @@ Thumbs.db
 !/backend/migracion_observabilidad_admin.sql
 !/backend/migracion_registro_titan.sql
 !/backend/migracion_chutes_bloqueados.sql
-# --- Datos desechables del panel Picking (los trae el SFTP) ---
+# --- Datos locales que no se versionan (p. ej. el CSV del WMS del antiguo panel Picking) ---
 /data/
 /backend/data/

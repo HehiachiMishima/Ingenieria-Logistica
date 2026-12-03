@@ -23,7 +23,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  *
  * <pre>
  * ./mvnw -o test -Dtest=RutasDataRepositoryIT -Dsurefire.failIfNoSpecifiedTests=false \
- *   "-Descenario.pg.url=jdbc:postgresql://127.0.0.1:54329/data_prueba?currentSchema=seguridad,bitacora,simulacion,malla,simulacion_santa,public" \
+ *   "-Descenario.pg.url=jdbc:postgresql://127.0.0.1:54329/data_prueba?currentSchema=seguridad,bitacora,simulacion,simulacion_santa,public" \
  *   -Descenario.pg.usuario=prueba
  * </pre>
  */

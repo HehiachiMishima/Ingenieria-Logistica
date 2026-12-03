@@ -185,7 +185,7 @@ export class TableroRoles {
   private ancla: number | null = null;
 
   readonly busqueda = signal('');
-  /** Clave del panel filtrado (PANEL_PICKING…); null = todos. */
+  /** Clave del panel filtrado (PANEL_SIMULACION…); null = todos. */
   readonly panelFiltro = signal<string | null>(null);
   /** Último rechazo o confirmación (lectores de pantalla incluidos); se limpia al llegar el catálogo. */
   readonly aviso = linkedSignal<readonly RolTablero[], string | null>({

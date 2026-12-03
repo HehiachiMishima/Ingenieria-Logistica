@@ -141,70 +141,6 @@ export const PANEL_SIMULACION: PanelDef = {
   ],
 };
 
-export const PANEL_MALLA: PanelDef = {
-  id: 'malla',
-  nombre: 'Malla Operativa',
-  descripcion: 'Turnos, flujos de proceso, olas y capacidad por centro de distribución.',
-  icono: 'calendario',
-  ruta: '/malla',
-  permiso: PERMISOS.PANEL_MALLA,
-  acento: 'var(--cyan)',
-  modulos: [
-    {
-      id: 'configuracion',
-      nombre: 'Configuración',
-      descripcion: 'Datos de cada centro: turnos, flujos, olas, zonas, capacidad y dotación.',
-      icono: 'control',
-      ruta: 'configuracion',
-      permiso: PERMISOS.VER_MALLA,
-    },
-    {
-      id: 'operativa',
-      nombre: 'Malla',
-      descripcion: 'Vista operativa de cada centro, por turno y por proceso.',
-      icono: 'calendario',
-      ruta: 'operativa',
-      permiso: PERMISOS.VER_MALLA,
-    },
-  ],
-};
-
-export const PANEL_PICKING: PanelDef = {
-  id: 'picking',
-  nombre: 'Picking',
-  descripcion: 'Avance del picking del día: órdenes, SKU y cumplimiento por área y cluster.',
-  icono: 'paquete',
-  ruta: '/picking',
-  permiso: PERMISOS.PANEL_PICKING,
-  acento: 'var(--warning)',
-  modulos: [
-    {
-      id: 'resumen',
-      nombre: 'Resumen',
-      descripcion: 'Avance del día por área, cluster, ruta y hora.',
-      icono: 'dashboard',
-      ruta: 'resumen',
-      permiso: PERMISOS.VER_RESUMEN_PICKING,
-    },
-    {
-      id: 'ordenes',
-      nombre: 'Órdenes',
-      descripcion: 'Control de órdenes: estado, unidades y detalle por cartón.',
-      icono: 'logistica',
-      ruta: 'ordenes',
-      permiso: PERMISOS.VER_ORDENES_PICKING,
-    },
-    {
-      id: 'sku',
-      nombre: 'SKU',
-      descripcion: 'Detalle por SKU: unidades solicitadas, asignadas y empacadas.',
-      icono: 'almacen',
-      ruta: 'sku',
-      permiso: PERMISOS.VER_SKU_PICKING,
-    },
-  ],
-};
-
 export const PANEL_SIMULACION_SANTA: PanelDef = {
   id: 'simulacion-santa',
   nombre: 'Simulación Santa Anita',
@@ -351,8 +287,6 @@ export const PANELES: PanelDef[] = [
   PANEL_BITACORA,
   PANEL_SIMULACION,
   PANEL_SIMULACION_SANTA,
-  PANEL_MALLA,
-  PANEL_PICKING,
   PANEL_ANALISIS,
   PANEL_TRAZABILIDAD,
   PANEL_LOGISTICA,

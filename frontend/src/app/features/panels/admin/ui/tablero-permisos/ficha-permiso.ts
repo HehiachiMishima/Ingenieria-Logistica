@@ -58,8 +58,6 @@ interface PanelConocido {
 const PANELES: readonly PanelConocido[] = [
   { clave: 'PANEL_SIMULACION_SANTA', codigo: 'STA', palabras: ['SIMULACION', 'SANTA'] },
   { clave: 'PANEL_SIMULACION', codigo: 'SIM', palabras: ['SIMULACION'] },
-  { clave: 'PANEL_PICKING', codigo: 'PICK', palabras: ['PICKING'] },
-  { clave: 'PANEL_MALLA', codigo: 'MAL', palabras: ['MALLA'] },
   {
     clave: 'PANEL_BITACORA',
     codigo: 'BIT',
@@ -93,7 +91,7 @@ const TILDES: Record<string, string> = {
 const conTildes = (palabras: readonly string[]) => palabras.map((p) => TILDES[p] ?? p).join(' ');
 
 /**
- * Clasifica un permiso por su nombre: «VER_ORDENES_PICKING» → Leer · PICK · ÓRDENES. Los nombres
+ * Clasifica un permiso por su nombre: «VER_CONFIGURACION_SIMULACION» → Leer · SIM · CONFIGURACIÓN. Los nombres
  * que no siguen la convención (VERBO_OBJETO) van a «Otros» con el nombre completo como etiqueta.
  */
 export function clasificarPermiso(nombre: string): FichaPermiso {

@@ -37,7 +37,7 @@ class ConsultasObservabilidadTest {
     @Test
     void elLoteSumaAlResumenPorHoraUnaSolaVezAunqueSeReintente() {
         String usuario = UUID.randomUUID().toString();
-        String ruta = "/api/picking/" + usuario;
+        String ruta = "/api/simulacion/" + usuario;
         var lote = List.of(traza(usuario, ruta, 200, 40), traza(usuario, ruta, 404, 120), traza(usuario, ruta, 503, 900));
         cola.guardar(lote);
         cola.guardar(lote); // reintento del mismo lote: las trazas ya existen y no vuelven a sumar
@@ -61,7 +61,7 @@ class ConsultasObservabilidadTest {
         var actividad = resumen.actividad(1, usuario);
         assertThat(actividad.usuarios()).isEqualTo(1);
         assertThat(actividad.acciones()).isEqualTo(3);
-        assertThat(actividad.paneles()).containsExactly(new ResumenObservabilidad.PanelActividad("PANEL_PICKING", 1, 3));
+        assertThat(actividad.paneles()).containsExactly(new ResumenObservabilidad.PanelActividad("PANEL_SIMULACION", 1, 3));
         assertThat(actividad.calor().stream().mapToLong(ResumenObservabilidad.CeldaActividad::acciones).sum()).isEqualTo(3);
         assertThat(actividad.serie()).hasSize(24);
         assertThat(actividad.serie().getLast()).isEqualTo(
@@ -134,7 +134,7 @@ class ConsultasObservabilidadTest {
     @Test
     void laMasLentaDeCadaHoraSoloSubeYLlegaAlResumenDeLaApi() {
         String usuario = UUID.randomUUID().toString();
-        String ruta = "/api/picking/" + usuario;
+        String ruta = "/api/simulacion/" + usuario;
         cola.guardar(List.of(traza(usuario, ruta, 200, 40), traza(usuario, ruta, 200, 900)));
         cola.guardar(List.of(traza(usuario, ruta, 200, 1500)));
         cola.guardar(List.of(traza(usuario, ruta, 200, 15))); // una más rápida no baja el máximo
@@ -151,7 +151,7 @@ class ConsultasObservabilidadTest {
     @WithMockUser(authorities = "VER_MONITOREO")
     void lasPeticionesDeUnaApiTraenElUsuarioYFiltranLasLentasYLosErrores() {
         String usuario = UUID.randomUUID().toString();
-        String ruta = "/api/picking/" + usuario;
+        String ruta = "/api/simulacion/" + usuario;
         cola.guardar(List.of(traza(usuario, ruta, 200, 10), traza(usuario, ruta, 200, 300),
                 traza(usuario, ruta, 500, 900), traza(usuario, ruta, 404, 5)));
 

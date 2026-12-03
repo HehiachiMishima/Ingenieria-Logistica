@@ -86,10 +86,6 @@ public class TrazaApi implements WebMvcConfigurer, HandlerInterceptor {
         agregar(m, "SistemaController", "Tipo de incidencia", "crearTipo", "Crear",
             "actualizarTipo", "Actualizar", "eliminarTipo", "Eliminar");
         agregar(m, "CentroController", "Centro", "crear", "Crear", "actualizar", "Actualizar", "eliminar", "Eliminar");
-        // Malla
-        agregar(m, "MallaCentroController", "Centro de malla",
-            "crear", "Crear", "guardar", "Guardar malla", "eliminar", "Eliminar");
-        agregar(m, "MallaConfiguracionController", "Regla de malla", "actualizar", "Actualizar");
         return Map.copyOf(m);
     }
 

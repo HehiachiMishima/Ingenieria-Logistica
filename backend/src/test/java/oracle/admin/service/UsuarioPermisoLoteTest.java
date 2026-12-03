@@ -35,17 +35,17 @@ class UsuarioPermisoLoteTest {
     private long verRoles;
     private long verUsuarios;
     private long crearUsuarios;
-    private long exportarMalla;
+    private long verDashboardSimulacion;
 
     @BeforeEach
     void preparar() {
         verRoles = permiso("VER_ROLES");
         verUsuarios = permiso("VER_USUARIOS");
         crearUsuarios = permiso("CREAR_USUARIOS");
-        exportarMalla = permiso("EXPORTAR_MALLA");
+        verDashboardSimulacion = permiso("VER_DASHBOARD_SIMULACION");
         usuario = crearUsuario();
         asignar(usuario, crearRol(true, "VER_ROLES", "PANEL_ADMIN"));
-        asignar(usuario, crearRol(false, "EXPORTAR_MALLA")); // rol inactivo: no concede
+        asignar(usuario, crearRol(false, "VER_DASHBOARD_SIMULACION")); // rol inactivo: no concede
         jdbc.update("""
                 INSERT INTO seguridad.usuarios_permisos (usuario_id, permiso_id, otorgado, creado_por, actualizado_por)
                 VALUES (?, ?, TRUE, 0, 0)
@@ -62,7 +62,7 @@ class UsuarioPermisoLoteTest {
 
         assertThat(fila(tablero.permisos(), verRoles).porRol()).isTrue();
         assertThat(fila(tablero.permisos(), verRoles).excepcion()).isNull();
-        assertThat(fila(tablero.permisos(), exportarMalla).porRol()).isFalse();
+        assertThat(fila(tablero.permisos(), verDashboardSimulacion).porRol()).isFalse();
         assertThat(fila(tablero.permisos(), crearUsuarios).excepcion()).isTrue();
         assertThat(fila(tablero.permisos(), verUsuarios).otorgable()).isTrue(); // el actor de la prueba es el sistema
     }

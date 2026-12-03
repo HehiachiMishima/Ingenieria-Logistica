@@ -45,7 +45,7 @@ public class ConexionBaseDatos implements EnvironmentPostProcessor, Ordered {
      * después de simulacion: ambos tienen una tabla «predeterminados» y Simulación la
      * consulta sin prefijo (Santa Anita siempre escribe el esquema).
      */
-    static final String ESQUEMAS = "seguridad,bitacora,simulacion,malla,simulacion_santa,public";
+    static final String ESQUEMAS = "seguridad,bitacora,simulacion,simulacion_santa,public";
 
     private static final String FUENTE = "conexion-base-datos";
     private static final int PUERTO_POR_DEFECTO = 5432;

@@ -25,7 +25,6 @@ cada usuario. Su nombre es un acróstico:
 | Bitácora | `/bitacora` | Incidencias, Control (centros, sistemas, áreas, responsables), Dashboard | `PANEL_BITACORA` |
 | Simulación | `/simulacion` | Registro (Excel), Configuración (clusters, chutes, balanceo), Dashboard | `PANEL_SIMULACION` |
 | Simulación Santa Anita | `/simulacion-santa` | Registro (Excel de despacho), Configuración (clusters por rampa y pasillo, operarios y simulación por envío), Dashboard (envíos y clusters de un registro) | `PANEL_SIMULACION_SANTA` |
-| Malla Operativa | `/malla` | Malla (turnos, flujos de proceso, olas, zonas, capacidad) | `PANEL_MALLA` |
 | Análisis | `/analisis` | Resumen | `PANEL_ANALISIS` |
 | Trazabilidad | `/trazabilidad` | Resumen | `PANEL_TRAZABILIDAD` |
 | Logística | `/logistica` | Resumen | `PANEL_LOGISTICA` |
@@ -39,14 +38,6 @@ estado vacío neutro mientras se implementa la lógica del panel.
 El *launcher* (`/`) muestra los paneles y, en cada uno, los módulos habilitados
 para el usuario. Cada ruta protegida valida su permiso con `permisoGuard`, y
 cada endpoint con `@PreAuthorize`.
-
-El panel **Malla Operativa** reutiliza el tablero de la malla ya construido,
-pero no lo publica como archivo estático: el backend entrega el HTML en
-`GET /api/malla/vista` sólo con `VER_MALLA`, y el frontend lo descarga con el
-token y lo muestra en un iframe. `MODIFICAR_MALLA` habilita la edición y
-`EXPORTAR_MALLA` la descarga en Excel; sin ellos la vista queda en solo lectura.
-Los centros y su malla se crean desde el propio panel (formulario o importación
-de Excel); las reglas de evaluación vienen precargadas en `backend/postgresql.sql`.
 
 Los cinco paneles nuevos aún **no tienen lógica**: están marcados `publico: true`
 en `core/config/paneles.ts` (visibles para cualquier usuario autenticado, vía
@@ -81,11 +72,10 @@ La ruta raíz de cada panel redirige a su primer módulo accesible con
 │       ├── bitacora/           # Panel Bitácora (incidencias + catálogos de control)
 │       ├── simulacion/         # Panel Simulación (Excel, configuración, balanceo, dashboard)
 │       ├── simulacionsanta/    # Panel Simulación Santa Anita (Excel de despacho, rampas y pasillos, envíos)
-│       ├── malla/              # Panel Malla Operativa (entrega protegida del tablero)
 │       └── common/             # Transversal: config, security, exception, support, web
 └── frontend/src/app/
     ├── core/                   # config, guards, interceptors, models, services, utils
-    ├── features/               # auth, launcher, panels/{admin,bitacora,simulacion,malla,…}
+    ├── features/               # auth, launcher, panels/{admin,bitacora,simulacion,…}
     └── shared/                 # directivas, pipes y UI (icon, modal, charts, …)
 ```
 
@@ -131,7 +121,7 @@ se instala con `backend/postgresql.sql` y los `.sql` no entran en la imagen.
 
 | Paso | Archivo | Notas |
 | --- | --- | --- |
-| 1 | `postgresql.sql` | Instalación completa en **una transacción**. ⚠️ Borra y recrea los esquemas `comun`, `seguridad`, `bitacora`, `simulacion`, `malla` y `simulacion_santa`. |
+| 1 | `postgresql.sql` | Instalación completa en **una transacción**. ⚠️ Borra y recrea los esquemas `comun`, `seguridad`, `bitacora`, `simulacion` y `simulacion_santa`. |
 | 2 | **Arrancar el backend una vez** | Crea el usuario semilla `USER_ADMIN` con BCrypt y le asigna `USER_ROL`. |
 | 3 | `datos.sql` *(opcional)* | 53 incidencias de ejemplo de Bitácora. Re-ejecutable (omite tickets existentes). |
 
@@ -237,10 +227,9 @@ Organización y decisiones del esquema:
 | `seguridad` | Usuarios, roles, permisos, overrides, `sesiones_refresh` y vistas `v_permisos_efectivos` / `v_permisos_finales` (deny-wins con `bool_and`). |
 | `bitacora` | Catálogos (centro, sistema, área, responsable, tipo) e `incidencias`. |
 | `simulacion` | Registros Excel, clusters, chutes, parámetros, rutas, lanzamientos e historial de balanceo. |
-| `malla` | Centros, turnos, flujos, olas, zonas, capacidad, dotación, historial de cambios y reglas. |
 | `simulacion_santa` | Cargas del Excel de despacho de Santa Anita (`registros`, con totales precalculados, envío en curso y configuración), sus `filas` (una paleta = un solo local con todos sus bultos; en las cargas nuevas un local no se repite), `ubicaciones` por registro (cluster de cada rampa 15–33 y pasillo 1–24, posiciones habilitadas por rampa) y `predeterminados` (+ `predeterminados_ubicaciones`) con que nace cada registro. El plano físico es una constante del backend (`PlanoSantaAnita`). |
 
-- La conexión lleva `currentSchema=seguridad,bitacora,simulacion,malla,simulacion_santa,public`,
+- La conexión lleva `currentSchema=seguridad,bitacora,simulacion,simulacion_santa,public`,
   así el backend consulta las tablas sin prefijo. Santa Anita escribe siempre el
   esquema (`simulacion_santa.`): su tabla `predeterminados` comparte nombre con la de
   Simulación, que va antes en el `search_path`.
@@ -252,8 +241,7 @@ Organización y decisiones del esquema:
   las columnas que se buscan por texto (ticket, descripción, rutas) no la llevan
   y se indexan con trigram (`pg_trgm`) o `varchar_pattern_ops`.
 - Valores cerrados con `CHECK` (estados, tipos B2C/B2B, procesos, severidades…),
-  `rutas_proyeccion.movida` es columna generada `STORED` y
-  `malla_regla.parametros` es `JSONB`.
+  `rutas_proyeccion.movida` es columna generada `STORED`.
 - Protecciones (rol `ADMINISTRADOR`, permisos base, usuarios `@admin` y
   `@hehiachi`) en triggers PL/pgSQL; el backend responde 403 con su mensaje.
 
@@ -389,7 +377,7 @@ Los secretos (`JWT_SECRET`, `USER_*`) se leen de `backend/.env` si existe.
 1. Sube el repositorio a GitHub/GitLab.
 2. Render: **New + → Blueprint** y selecciona el repositorio.
 3. Completa los valores `sync: false`: `DB_NUBE_URL` (la *Internal Database
-   URL* de tu PostgreSQL de Render), `USER_*`, `SFTP_PASSWORD` y (opcional)
+   URL* de tu PostgreSQL de Render), `USER_*` y (opcional)
    `CORS_ALLOWED_ORIGINS`.
 4. Aplica `postgresql.sql` en la base antes del primer deploy (ver **Base de
    datos**); `datos.sql` después, si quieres los ejemplos.
@@ -432,7 +420,6 @@ Base: `/api`
 | `GET/POST/PUT/DELETE` | `/incidencias` (+ `/exportar`, `/estadisticas`) | JWT + `*_INCIDENCIAS` / `VER_DASHBOARD` |
 | `GET` | `/incidencias/analitica` | `VER_DASHBOARD` — KPIs, Pareto de sistemas, matriz centro × sistema, tipos, tendencia y horas |
 | `GET` | `/admin/analitica` | `DASHBOARD_ADMIN` — cuentas, roles, permisos, cobertura por panel y altas |
-| `GET` | `/malla/vista` | `VER_MALLA` — HTML autónomo de la malla (`text/html`, `no-store`) |
 | `GET` | `/simulacion-santa/registros?pagina&tamano&texto&estados` | `VER_REGISTRO_SIMULACION_SANTA` — cargas paginadas, recientes primero (`estados` repetido o separado por coma) |
 | `GET` | `/simulacion-santa/registros/opciones`, `/simulacion-santa/registros/{id}` | `VER_REGISTRO_…`, `VER_CONFIGURACION_…` o `VER_DASHBOARD_SIMULACION_SANTA` — los 200 más recientes / un registro |
 | `POST` | `/simulacion-santa/registros/validar` (multipart `archivo`) | `CREAR_REGISTRO_SIMULACION_SANTA` — lee el Excel sin guardar (filas válidas, totales, bultos por cluster × envío y hasta 50 errores con su código E2–E7; un local repetido es E7) |

@@ -57,16 +57,6 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'malla',
-    canMatch: [permisoGuard(PERMISOS.PANEL_MALLA)],
-    loadChildren: () => import('./features/panels/malla/malla.routes').then((m) => m.MALLA_ROUTES),
-  },
-  {
-    path: 'picking',
-    canMatch: [permisoGuard(PERMISOS.PANEL_PICKING)],
-    loadChildren: () => import('./features/panels/picking/picking.routes').then((m) => m.PICKING_ROUTES),
-  },
-  {
     path: 'analisis',
     canMatch: [permisoGuard(PERMISOS.PANEL_ANALISIS)],
     loadChildren: () =>

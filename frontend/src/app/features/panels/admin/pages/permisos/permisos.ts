@@ -343,7 +343,7 @@ export class Permisos {
   }
 }
 
-/** «VER_ORDENES_PICKING · 2 roles lo reciben y 1 lo pierde». */
+/** «VER_CONFIGURACION_SIMULACION · 2 roles lo reciben y 1 lo pierde». */
 function resumenLote(permiso: string, { agregados, quitados }: PermisoRolesLote): string {
   const partes = [
     agregados ? `${agregados} ${agregados === 1 ? 'rol lo recibe' : 'roles lo reciben'}` : '',

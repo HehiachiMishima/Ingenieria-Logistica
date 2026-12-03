@@ -87,7 +87,7 @@ export interface CeldaActividad {
 }
 
 export interface PanelActividad {
-  /** Clave del panel (PANEL_PICKING…), SESION u OTROS. */
+  /** Clave del panel (PANEL_SIMULACION…), SESION u OTROS. */
   panel: string;
   usuarios: number;
   acciones: number;

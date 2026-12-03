@@ -33,7 +33,6 @@ public class ColaPeticiones {
             WHEN 'incidencias' THEN 'PANEL_BITACORA' WHEN 'areas' THEN 'PANEL_BITACORA'
             WHEN 'centros' THEN 'PANEL_BITACORA' WHEN 'sistemas' THEN 'PANEL_BITACORA'
             WHEN 'simulacion' THEN 'PANEL_SIMULACION' WHEN 'simulacion-santa' THEN 'PANEL_SIMULACION_SANTA'
-            WHEN 'malla' THEN 'PANEL_MALLA' WHEN 'picking' THEN 'PANEL_PICKING'
             WHEN 'auth' THEN 'SESION' ELSE 'OTROS' END""";
 
     /**
