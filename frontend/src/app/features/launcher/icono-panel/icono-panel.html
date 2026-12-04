@@ -1,89 +1,617 @@
-<span class="marco">
-  <span class="interior">
-    <svg viewBox="0 0 24 24" focusable="false">
-      @switch (panel()) {
-        @case ('admin') {
-          <g class="a-late">
-            <path class="relleno trazo" pathLength="1" d="M12 3 19 6v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6Z" />
-            <path class="a-marca" d="M9 12l2 2 4-4" />
-          </g>
-        }
-        @case ('bitacora') {
-          <g class="a-sacude">
-            <path
-              class="relleno trazo"
-              pathLength="1"
-              d="M10.3 4.2a2 2 0 0 1 3.4 0l7.7 13.3a2 2 0 0 1-1.7 3H4.3a2 2 0 0 1-1.7-3Z"
-            />
-            <path class="trazo" pathLength="1" d="M12 9.5v4" />
-            <path class="a-parpadeo" d="M12 17h.01" stroke-width="2.6" />
-          </g>
-        }
-        @case ('simulacion') {
-          <g class="a-gira">
-            <path
-              class="relleno trazo"
-              pathLength="1"
-              d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1.1Z"
-            />
-            <circle class="trazo" pathLength="1" cx="12" cy="12" r="3" />
-          </g>
-        }
-        @case ('simulacion-santa') {
-          <path class="relleno trazo" pathLength="1" d="M3 20.5V9l9-5 9 5v11.5Z" />
-          <path class="trazo" pathLength="1" d="M7 20.5V13h10v7.5" />
-          <g class="a-cortina">
-            <path class="trazo" pathLength="1" d="M7 15.5h10M7 18h10" />
-          </g>
-        }
-        @case ('analisis') {
-          <path class="trazo" pathLength="1" d="M3.5 20.5h17" />
-          <g class="a-barra">
-            <rect class="relleno trazo" pathLength="1" x="5.5" y="12" width="3" height="8.5" rx="1" />
-          </g>
-          <g class="a-barra a-b2">
-            <rect class="relleno trazo" pathLength="1" x="10.5" y="8" width="3" height="12.5" rx="1" />
-          </g>
-          <g class="a-barra a-b3">
-            <rect class="relleno trazo" pathLength="1" x="15.5" y="4" width="3" height="16.5" rx="1" />
-          </g>
-        }
-        @case ('trazabilidad') {
-          <path class="a-flujo" d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16" />
-          <circle class="relleno trazo" pathLength="1" cx="5.5" cy="19" r="2.2" />
-          <circle class="solido a-parpadeo" cx="18.5" cy="5" r="2.2" />
-        }
-        @case ('logistica') {
-          <g class="a-rebote">
-            <path class="relleno trazo" pathLength="1" d="M2.5 6.5h11v9.5h-11Z" />
-            <path class="relleno trazo" pathLength="1" d="M13.5 9.5h4l3 3.5v3h-7Z" />
-            <circle class="trazo" pathLength="1" cx="7" cy="17.5" r="1.8" />
-            <circle class="trazo" pathLength="1" cx="17" cy="17.5" r="1.8" />
-          </g>
-          <path class="a-pista" d="M1.5 21.5h21" />
-        }
-        @case ('automatizacion') {
-          <path class="trazo" pathLength="1" d="M12 3.6v2.9" />
-          <circle class="solido a-parpadeo" cx="12" cy="2.8" r="1" />
-          <rect class="relleno trazo" pathLength="1" x="4.5" y="6.5" width="15" height="12" rx="3.5" />
-          <circle class="solido a-ojo" cx="9.5" cy="11.8" r="1.3" />
-          <circle class="solido a-ojo" cx="14.5" cy="11.8" r="1.3" />
-          <path class="trazo" pathLength="1" d="M9.5 15.3h5" />
-          <path class="trazo" pathLength="1" d="M2.5 10.5v3.5M21.5 10.5v3.5" />
-        }
-        @case ('sincronizacion') {
-          <g class="a-gira a-rapido">
-            <path class="trazo" pathLength="1" d="M19.5 10.5A8 8 0 0 0 5.2 7" />
-            <path class="trazo" pathLength="1" d="M4.6 3.2v4h4" />
-            <path class="trazo" pathLength="1" d="M4.5 13.5a8 8 0 0 0 14.3 3.5" />
-            <path class="trazo" pathLength="1" d="M19.4 20.8v-4h-4" />
-          </g>
-        }
-        @default {
-          <rect class="relleno trazo" pathLength="1" x="4" y="4" width="16" height="16" rx="3" />
-          <path class="trazo" pathLength="1" d="M8 9.5h8M8 14.5h5" />
-        }
-      }
-    </svg>
+<!--
+  Ícono «pedestal con luz». Capas de atrás hacia adelante: aura, brillo en el piso, haz de luz,
+  pedestal (imagen fija), luces del pedestal, charco de luz en el vidrio, reflejo del objeto, luz
+  que recorre el borde, sombra, chispas y el objeto del panel. Lo que se mueve en reposo son capas
+  HTML que la GPU mueve sin repintar; el objeto es un SVG por panel, dibujado a partir del boceto.
+  Los id de los degradados llevan el panel («ip-<panel>-…»): cada panel aparece una vez en la página.
+-->
+<span class="escena">
+  <span class="aura"></span>
+  <span class="piso"></span>
+  <span class="haz"></span>
+  <img class="pedestal" src="iconos/pedestal.svg" alt="" width="160" height="160" decoding="async" />
+  <svg class="luces" viewBox="0 0 160 160">
+    <g class="franja">
+      <path class="franja-brillo" d="M26 133A54 9.5 0 0 0 134 133" />
+      <path class="franja-halo" d="M30.5 130A50 10 0 0 0 129.5 130" />
+      <path class="franja-linea" d="M30.5 130A50 10 0 0 0 129.5 130" />
+    </g>
+    <ellipse class="borde" cx="80" cy="122" rx="50" ry="10" />
+  </svg>
+  <span class="charco"></span>
+  <span class="reflejo">
+    <span class="espejo">
+      <span class="levita">
+        <span class="flota">
+          <svg viewBox="0 0 120 120"><ng-container [ngTemplateOutlet]="cuerpo" /></svg>
+        </span>
+      </span>
+    </span>
+  </span>
+  <span class="anillo"><span class="chispa"><span class="chispa-rapida"></span></span></span>
+  <span class="sombra"></span>
+  <span class="chispas"><span></span><span></span><span></span><span></span><span></span></span>
+  <span class="objeto">
+    <span class="levita">
+      <span class="flota">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            @switch (panel()) {
+              @case ('admin') {
+                <linearGradient id="ip-admin-asa" x1="44" y1="0" x2="76" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#475569" />
+                  <stop offset="0.22" stop-color="#f8fafc" />
+                  <stop offset="0.45" stop-color="#94a3b8" />
+                  <stop offset="0.7" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#334155" />
+                </linearGradient>
+                <linearGradient id="ip-admin-cuerpo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fef3c7" />
+                  <stop offset="0.18" stop-color="#fcd34d" />
+                  <stop offset="0.55" stop-color="#d97706" />
+                  <stop offset="1" stop-color="#78350f" />
+                </linearGradient>
+                <linearGradient id="ip-admin-luz" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.28" />
+                  <stop offset="0.45" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0.3" />
+                </linearGradient>
+                <radialGradient id="ip-admin-placa" cx="0.35" cy="0.3" r="0.75">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="0.6" stop-color="#94a3b8" />
+                  <stop offset="1" stop-color="#334155" />
+                </radialGradient>
+                <radialGradient id="ip-admin-led" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" class="a-led-luz" stop-color="#ef4444" stop-opacity=".8" />
+                  <stop offset="1" class="a-led-luz" stop-color="#ef4444" stop-opacity="0" />
+                </radialGradient>
+              }
+              @case ('bitacora') {
+                <radialGradient id="ip-bitacora-casco" cx="0.32" cy="0.28" r="0.8">
+                  <stop offset="0" stop-color="#fffbe0" />
+                  <stop offset="0.3" stop-color="#fde047" />
+                  <stop offset="0.65" stop-color="#eab308" />
+                  <stop offset="1" stop-color="#a16207" />
+                </radialGradient>
+                <linearGradient id="ip-bitacora-cresta" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#a16207" />
+                  <stop offset="0.45" stop-color="#fde68a" />
+                  <stop offset="1" stop-color="#a16207" />
+                </linearGradient>
+                <linearGradient id="ip-bitacora-ala" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fde047" />
+                  <stop offset="1" stop-color="#b45309" />
+                </linearGradient>
+                <linearGradient id="ip-bitacora-base" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#1f2937" />
+                  <stop offset="0.35" stop-color="#9ca3af" />
+                  <stop offset="1" stop-color="#111827" />
+                </linearGradient>
+                <radialGradient id="ip-bitacora-domo" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0" stop-color="#fff1f2" />
+                  <stop offset="0.35" stop-color="#f87171" />
+                  <stop offset="0.7" stop-color="#dc2626" />
+                  <stop offset="1" stop-color="#7f1d1d" />
+                </radialGradient>
+                <radialGradient id="ip-bitacora-halo" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#f87171" stop-opacity="0.7" />
+                  <stop offset="1" stop-color="#f87171" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="ip-bitacora-destello" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.95" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="ip-bitacora-brillo" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.85" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </radialGradient>
+                <clipPath id="ip-bitacora-recorte">
+                  <path d="M84.5 71V60a8.5 8.5 0 0 1 17 0V71Z" />
+                </clipPath>
+              }
+              @case ('simulacion') {
+                <linearGradient id="ip-simulacion-acero" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="0.35" stop-color="#cbd5e1" />
+                  <stop offset="0.55" stop-color="#f1f5f9" />
+                  <stop offset="0.8" stop-color="#94a3b8" />
+                  <stop offset="1" stop-color="#64748b" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-cara" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#8b98ab" />
+                </linearGradient>
+                <radialGradient id="ip-simulacion-hueco" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#000" stop-opacity="0" />
+                  <stop offset="0.7" stop-color="#000" stop-opacity="0" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0.3" />
+                </radialGradient>
+                <radialGradient id="ip-simulacion-eje" cx="0.35" cy="0.3" r="0.75">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="0.6" stop-color="#94a3b8" />
+                  <stop offset="1" stop-color="#334155" />
+                </radialGradient>
+                <linearGradient id="ip-simulacion-caja-arriba" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f7dcae" />
+                  <stop offset="1" stop-color="#e2b377" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-caja-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#dca46a" />
+                  <stop offset="1" stop-color="#b07438" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-caja-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#a66a33" />
+                  <stop offset="1" stop-color="#6f4320" />
+                </linearGradient>
+              }
+              @case ('simulacion-santa') {
+                <linearGradient id="ip-simulacion-santa-fachada" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="1" stop-color="#c4cdd8" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-santa-lateral" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#94a3b8" />
+                  <stop offset="1" stop-color="#475569" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-santa-techo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#64748b" />
+                  <stop offset="1" stop-color="#1e293b" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-santa-porton" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e5e7eb" />
+                  <stop offset="1" stop-color="#6b7280" />
+                </linearGradient>
+                <radialGradient id="ip-simulacion-santa-interior" cx="0.5" cy="0.05" r="0.9">
+                  <stop offset="0" stop-color="#fbbf24" stop-opacity="0.6" />
+                  <stop offset="1" stop-color="#0b1220" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="ip-simulacion-santa-lampara" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fbbf24" stop-opacity="0.75" />
+                  <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+                </radialGradient>
+                <clipPath id="ip-simulacion-santa-recorte">
+                  <rect x="31" y="70" width="30" height="28" />
+                </clipPath>
+                <linearGradient id="ip-simulacion-santa-caja-arriba" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f7dcae" />
+                  <stop offset="1" stop-color="#e2b377" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-santa-caja-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#dca46a" />
+                  <stop offset="1" stop-color="#b07438" />
+                </linearGradient>
+                <linearGradient id="ip-simulacion-santa-caja-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#a66a33" />
+                  <stop offset="1" stop-color="#6f4320" />
+                </linearGradient>
+              }
+              @case ('analisis') {
+                <linearGradient id="ip-analisis-barra-arriba" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fdf2f8" />
+                  <stop offset="1" stop-color="#f9a8d4" />
+                </linearGradient>
+                <linearGradient id="ip-analisis-barra-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f472b6" />
+                  <stop offset="1" stop-color="#be185d" />
+                </linearGradient>
+                <linearGradient id="ip-analisis-barra-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#be185d" />
+                  <stop offset="1" stop-color="#831843" />
+                </linearGradient>
+                <linearGradient id="ip-analisis-losa" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="1" stop-color="#cbd5e1" />
+                </linearGradient>
+              }
+              @case ('trazabilidad') {
+                <radialGradient id="ip-trazabilidad-pin" cx="0.35" cy="0.28" r="0.8">
+                  <stop offset="0" stop-color="#ccfbf1" />
+                  <stop offset="0.35" stop-color="#2dd4bf" />
+                  <stop offset="0.75" stop-color="#0f766e" />
+                  <stop offset="1" stop-color="#134e4a" />
+                </radialGradient>
+                <radialGradient id="ip-trazabilidad-sombra" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#000" stop-opacity="0.4" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="ip-trazabilidad-brillo" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.75" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </radialGradient>
+              }
+              @case ('logistica') {
+                <linearGradient id="ip-logistica-carga-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f1f5f9" />
+                  <stop offset="1" stop-color="#cbd5e1" />
+                </linearGradient>
+                <linearGradient id="ip-logistica-carga-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#94a3b8" />
+                </linearGradient>
+                <linearGradient id="ip-logistica-cabina-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4ade80" />
+                  <stop offset="1" stop-color="#15803d" />
+                </linearGradient>
+                <linearGradient id="ip-logistica-cabina-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#16a34a" />
+                  <stop offset="1" stop-color="#14532d" />
+                </linearGradient>
+                <linearGradient id="ip-logistica-vidrio" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#334155" />
+                  <stop offset="1" stop-color="#020617" />
+                </linearGradient>
+                <radialGradient id="ip-logistica-llanta" cx="0.35" cy="0.3" r="0.75">
+                  <stop offset="0" stop-color="#f8fafc" />
+                  <stop offset="0.6" stop-color="#9ca3af" />
+                  <stop offset="1" stop-color="#374151" />
+                </radialGradient>
+                <radialGradient id="ip-logistica-faro" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fde68a" stop-opacity="0.8" />
+                  <stop offset="1" stop-color="#fde68a" stop-opacity="0" />
+                </radialGradient>
+              }
+              @case ('automatizacion') {
+                <linearGradient id="ip-automatizacion-cabeza" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset="0.55" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#94a3b8" />
+                </linearGradient>
+                <linearGradient id="ip-automatizacion-visor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#312e81" />
+                  <stop offset="1" stop-color="#020617" />
+                </linearGradient>
+                <radialGradient id="ip-automatizacion-ojo" cx="0.5" cy="0.4" r="0.6">
+                  <stop offset="0" stop-color="#eef2ff" />
+                  <stop offset="0.45" stop-color="#a5b4fc" />
+                  <stop offset="1" stop-color="#6366f1" />
+                </radialGradient>
+                <radialGradient id="ip-automatizacion-foco" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0" stop-color="#eef2ff" />
+                  <stop offset="0.4" stop-color="#818cf8" />
+                  <stop offset="1" stop-color="#3730a3" />
+                </radialGradient>
+                <linearGradient id="ip-automatizacion-torso" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#64748b" />
+                </linearGradient>
+                <linearGradient id="ip-automatizacion-oreja" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#cbd5e1" />
+                  <stop offset="1" stop-color="#475569" />
+                </linearGradient>
+                <radialGradient id="ip-automatizacion-brillo" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#818cf8" stop-opacity="0.7" />
+                  <stop offset="1" stop-color="#818cf8" stop-opacity="0" />
+                </radialGradient>
+              }
+              @case ('sincronizacion') {
+                <linearGradient id="ip-sincronizacion-flecha" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fde68a" />
+                  <stop offset="0.5" stop-color="#f59e0b" />
+                  <stop offset="1" stop-color="#b45309" />
+                </linearGradient>
+                <radialGradient id="ip-sincronizacion-nube" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset="0.7" stop-color="#e2e8f0" />
+                  <stop offset="1" stop-color="#94a3b8" />
+                </radialGradient>
+                <radialGradient id="ip-sincronizacion-brillo" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0.95" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </radialGradient>
+              }
+              @default {
+                <linearGradient id="ip-otro-caja-arriba" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f7dcae" />
+                  <stop offset="1" stop-color="#e2b377" />
+                </linearGradient>
+                <linearGradient id="ip-otro-caja-izq" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#dca46a" />
+                  <stop offset="1" stop-color="#b07438" />
+                </linearGradient>
+                <linearGradient id="ip-otro-caja-der" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#a66a33" />
+                  <stop offset="1" stop-color="#6f4320" />
+                </linearGradient>
+              }
+            }
+          </defs>
+          <ng-template #cuerpo>
+            @switch (panel()) {
+              @case ('admin') {
+                <g class="a-asa">
+                  <path d="M44 64V42a16 16 0 0 1 32 0V64" fill="none" stroke="url(#ip-admin-asa)" stroke-width="9" />
+                  <path d="M47 60V42a13 13 0 0 1 9-12.4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+                <rect x="28" y="58" width="64" height="48" rx="11" fill="url(#ip-admin-cuerpo)" stroke="#78350f" stroke-width=".8" />
+                <rect x="28" y="58" width="64" height="48" rx="11" fill="url(#ip-admin-luz)" />
+                <rect x="31.5" y="61.5" width="57" height="41" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.1" />
+                <rect x="36" y="62" width="6" height="40" rx="3" fill="#fff" opacity=".22" />
+                <circle cx="60" cy="80" r="10" fill="url(#ip-admin-placa)" stroke="#475569" stroke-width=".6" />
+                <circle cx="60" cy="78" r="3.3" fill="#1c1917" />
+                <path d="M58.2 79.5 57.2 87.5H62.8L61.8 79.5Z" fill="#1c1917" />
+                <path d="M53.5 75a7.5 7.5 0 0 1 6-4.6" stroke="#fff" stroke-width="1" opacity=".8" fill="none" stroke-linecap="round" />
+                <circle cx="34" cy="64" r="1.7" fill="#92400e" />
+                <circle cx="33.5" cy="63.5" r=".6" fill="#fde68a" />
+                <circle cx="86" cy="64" r="1.7" fill="#92400e" />
+                <circle cx="85.5" cy="63.5" r=".6" fill="#fde68a" />
+                <circle cx="34" cy="100" r="1.7" fill="#92400e" />
+                <circle cx="33.5" cy="99.5" r=".6" fill="#fde68a" />
+                <circle cx="86" cy="100" r="1.7" fill="#92400e" />
+                <circle cx="85.5" cy="99.5" r=".6" fill="#fde68a" />
+                <circle cx="82" cy="67" r="6.5" fill="url(#ip-admin-led)" />
+                <circle class="a-led" cx="82" cy="67" r="2.4" fill="#ef4444" stroke="#7f1d1d" stroke-width=".4" />
+                <circle cx="81.3" cy="66.3" r=".7" fill="#fff" opacity=".85" />
+              }
+              @case ('bitacora') {
+                <circle class="a-halo" cx="93" cy="61" r="24" fill="url(#ip-bitacora-halo)" />
+                <path d="M82 78V71a11 3.6 0 0 1 22 0V78a11 3.6 0 0 1-22 0Z" fill="url(#ip-bitacora-base)" />
+                <ellipse cx="93" cy="71" rx="11" ry="3.6" fill="#6b7280" />
+                <path d="M84.5 71V60a8.5 8.5 0 0 1 17 0V71Z" fill="url(#ip-bitacora-domo)" />
+                <g clip-path="url(#ip-bitacora-recorte)">
+                  <ellipse class="a-destello" cx="93" cy="62" rx="4.5" ry="12" fill="url(#ip-bitacora-destello)" />
+                </g>
+                <ellipse cx="93" cy="71" rx="8.5" ry="2.4" fill="#7f1d1d" opacity=".55" />
+                <path d="M87.5 57a6 6 0 0 1 3.5-4.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".8" fill="none" />
+                <g class="a-casco">
+                  <ellipse cx="50" cy="82" rx="38" ry="8.5" fill="url(#ip-bitacora-ala)" stroke="#a16207" stroke-width=".6" />
+                  <path d="M16 82C16 56 31 42 50 42C69 42 84 56 84 82Z" fill="url(#ip-bitacora-casco)" stroke="#a16207" stroke-width=".6" />
+                  <path d="M46.5 43C45.5 56 45.5 70 46 82H54C54.5 70 54.5 56 53.5 43Z" fill="url(#ip-bitacora-cresta)" />
+                  <path d="M12 82A38 8.5 0 0 0 88 82A38 4.5 0 0 1 12 82Z" fill="#ca8a04" stroke="#854d0e" stroke-width=".6" />
+                  <ellipse cx="33" cy="57" rx="11" ry="5.5" transform="rotate(-40 33 57)" fill="url(#ip-bitacora-brillo)" />
+                  <ellipse cx="29.5" cy="61.5" rx="2.2" ry="1.2" transform="rotate(-40 29.5 61.5)" fill="#fff" />
+                  <path d="M78 68C76 57 70 49.5 62 45.5" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" fill="none" stroke-linecap="round" />
+                  <g transform="rotate(12 66 66)">
+                    <rect x="61" y="61" width="10" height="10" rx="2" fill="#f8fafc" opacity=".92" />
+                    <path d="M66 63v6M63 66h6" stroke="#16a34a" stroke-width="2.2" />
+                  </g>
+                </g>
+              }
+              @case ('simulacion') {
+                <g class="a-g2">
+                  <g class="a-g2r">
+                    <path d="M100.7 27.3L104.9 28.2L104.9 31.8L100.7 32.7L99.5 36.1L102.1 39.5L99.8 42.2L96 40.2L92.9 42.1L92.7 46.3L89.2 47L87.5 43L84 42.4L81.1 45.5L78 43.8L79.3 39.7L77 36.9L72.7 37.5L71.5 34.1L75.1 31.8L75.1 28.2L71.5 25.9L72.7 22.5L77 23.1L79.3 20.3L78 16.2L81.1 14.5L84 17.6L87.5 17L89.2 13L92.7 13.7L92.9 17.9L96 19.8L99.8 17.8L102.1 20.5L99.5 23.9Z" fill="url(#ip-simulacion-acero)" stroke="#334155" stroke-width=".8" stroke-linejoin="round" />
+                    <circle cx="88" cy="30" r="12" fill="url(#ip-simulacion-hueco)" />
+                    <circle cx="88" cy="30" r="10" fill="url(#ip-simulacion-cara)" stroke="#64748b" stroke-width=".6" />
+                    <circle cx="88" cy="30" r="4.5" fill="url(#ip-simulacion-eje)" stroke="#334155" stroke-width=".6" />
+                    <circle cx="88" cy="30" r="1.9" fill="#0f172a" />
+                  </g>
+                </g>
+                <g class="a-g1">
+                  <g class="a-g1r">
+                    <path d="M76.7 50.1L82.9 51.6L82.9 56.4L76.7 57.9L75.3 63L80 67.3L77.5 71.6L71.4 69.7L67.7 73.4L69.6 79.5L65.3 82L61 77.3L55.9 78.7L54.4 84.9L49.6 84.9L48.1 78.7L43 77.3L38.7 82L34.4 79.5L36.3 73.4L32.6 69.7L26.5 71.6L24 67.3L28.7 63L27.3 57.9L21.1 56.4L21.1 51.6L27.3 50.1L28.7 45L24 40.7L26.5 36.4L32.6 38.3L36.3 34.6L34.4 28.5L38.7 26L43 30.7L48.1 29.3L49.6 23.1L54.4 23.1L55.9 29.3L61 30.7L65.3 26L69.6 28.5L67.7 34.6L71.4 38.3L77.5 36.4L80 40.7L75.3 45Z" fill="url(#ip-simulacion-acero)" stroke="#334155" stroke-width=".8" stroke-linejoin="round" />
+                    <circle cx="52" cy="54" r="24" fill="url(#ip-simulacion-hueco)" />
+                    <circle cx="52" cy="54" r="19" fill="url(#ip-simulacion-cara)" stroke="#64748b" stroke-width=".6" />
+                    <circle cx="52" cy="41.5" r="3.4" fill="#334155" stroke="#1e293b" stroke-width=".5" />
+                    <circle cx="63.9" cy="50.1" r="3.4" fill="#334155" stroke="#1e293b" stroke-width=".5" />
+                    <circle cx="59.3" cy="64.1" r="3.4" fill="#334155" stroke="#1e293b" stroke-width=".5" />
+                    <circle cx="44.7" cy="64.1" r="3.4" fill="#334155" stroke="#1e293b" stroke-width=".5" />
+                    <circle cx="40.1" cy="50.1" r="3.4" fill="#334155" stroke="#1e293b" stroke-width=".5" />
+                    <circle cx="52" cy="54" r="7.5" fill="url(#ip-simulacion-eje)" stroke="#334155" stroke-width=".6" />
+                    <circle cx="52" cy="54" r="3.1" fill="#0f172a" />
+                  </g>
+                </g>
+                <path d="M29 46a24 24 0 0 1 15-16" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".45" />
+                <path d="M77 25a12 12 0 0 1 7-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".45" />
+                <g stroke="#5b3a1a" stroke-width=".6" stroke-linejoin="round">
+                  <path d="M86 62L107 72.5L86 83L65 72.5Z" fill="url(#ip-simulacion-caja-arriba)" />
+                  <path d="M65 72.5L86 83L86 105L65 94.5Z" fill="url(#ip-simulacion-caja-izq)" />
+                  <path d="M86 83L107 72.5L107 94.5L86 105Z" fill="url(#ip-simulacion-caja-der)" />
+                </g>
+                <path d="M75.5 67.3L96.5 77.8L96.5 87" fill="none" stroke="#f5dcae" stroke-opacity=".85" stroke-width="5.5" stroke-linejoin="round" />
+                <path d="M68.8 81.4L80.1 87.1L80.1 95.9L68.8 90.2Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".4" />
+                <path d="M70 84.3L70 89.1M71.2 84.8L71.2 89.7M72.3 85.4L72.3 90.3M73.5 86L73.5 90.8M74.7 86.6L74.7 91.4M75.8 87.1L75.8 92M77 87.7L77 92.6M78.1 88.3L78.1 93.1M79.3 88.9L79.3 93.7" stroke="#1f2937" stroke-width=".7" />
+                <path d="M65 72.5L86 83L107 72.5" fill="none" stroke="#fff4dc" stroke-opacity=".8" stroke-width=".8" />
+              }
+              @case ('simulacion-santa') {
+                <path d="M76 60L104 47V85L76 98Z" fill="url(#ip-simulacion-santa-lateral)" stroke="#475569" stroke-width=".6" />
+                <path d="M80 58.1V96.1M84 56.3V94.3M88 54.4V92.4M92 52.6V90.6M96 50.7V88.7M100 48.9V86.9" stroke="#000" stroke-opacity=".14" stroke-width=".7" />
+                <path d="M16 98V60L46 42L76 60V98Z" fill="url(#ip-simulacion-santa-fachada)" stroke="#64748b" stroke-width=".6" />
+                <path d="M46 42L74 29L104 47L76 60Z" fill="url(#ip-simulacion-santa-techo)" stroke="#1e293b" stroke-width=".6" />
+                <path d="M49.1 40.6L79.1 58.6M52.2 39.1L82.2 57.1M55.3 37.7L85.3 55.7M58.4 36.2L88.4 54.2M61.6 34.8L91.6 52.8M64.7 33.3L94.7 51.3M67.8 31.9L97.8 49.9M70.9 30.4L100.9 48.4" stroke="#fff" stroke-opacity=".16" stroke-width=".8" />
+                <path d="M14 61.2L46 41.6L77.5 61" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M15 60L46 40.8L77 59.6" fill="none" stroke="#cbd5e1" stroke-width=".7" stroke-linecap="round" />
+                <circle cx="46" cy="53" r="3.2" fill="#334155" stroke="#94a3b8" stroke-width=".6" />
+                <path d="M43.5 53h5M46 50.5v5" stroke="#64748b" stroke-width=".6" />
+                <rect x="29" y="68" width="34" height="30" fill="#374151" />
+                <rect x="31" y="70" width="30" height="28" fill="#0b1220" />
+                <rect x="31" y="70" width="30" height="28" fill="url(#ip-simulacion-santa-interior)" />
+                <g stroke="#5b3a1a" stroke-width=".6" stroke-linejoin="round">
+                  <path d="M46 83L52 86L46 89L40 86Z" fill="url(#ip-simulacion-santa-caja-arriba)" />
+                  <path d="M40 86L46 89L46 96L40 93Z" fill="url(#ip-simulacion-santa-caja-izq)" />
+                  <path d="M46 89L52 86L52 93L46 96Z" fill="url(#ip-simulacion-santa-caja-der)" />
+                </g>
+                <path d="M43 84.5L49 87.5L49 90.4" fill="none" stroke="#f5dcae" stroke-opacity=".85" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M41.1 88.8L44.3 90.4L44.3 93.2L41.1 91.6Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".4" />
+                <path d="M41.4 89.7L41.4 91.2M41.8 89.8L41.8 91.4M42.1 90L42.1 91.5M42.4 90.2L42.4 91.7M42.8 90.3L42.8 91.9M43.1 90.5L43.1 92M43.4 90.6L43.4 92.2M43.8 90.8L43.8 92.4M44.1 91L44.1 92.5" stroke="#1f2937" stroke-width=".7" />
+                <path d="M40 86L46 89L52 86" fill="none" stroke="#fff4dc" stroke-opacity=".8" stroke-width=".8" />
+                <g clip-path="url(#ip-simulacion-santa-recorte)">
+                  <g class="a-porton">
+                    <rect x="31" y="70" width="30" height="28" fill="url(#ip-simulacion-santa-porton)" />
+                    <path d="M31 72.6H61M31 75.2H61M31 77.8H61M31 80.4H61M31 83H61M31 85.6H61M31 88.2H61M31 90.8H61M31 93.4H61M31 96H61" stroke="#000" stroke-opacity=".22" stroke-width=".6" />
+                    <rect x="43" y="94.5" width="6" height="1.6" rx=".8" fill="#374151" />
+                  </g>
+                </g>
+                <ellipse class="a-lampara" cx="46" cy="65" rx="13" ry="5" fill="url(#ip-simulacion-santa-lampara)" />
+                <rect x="41" y="63.6" width="10" height="2.6" rx="1.3" fill="#fde68a" />
+                <rect x="28.4" y="90" width="2.6" height="7.5" rx=".6" fill="#111827" />
+                <rect x="61" y="90" width="2.6" height="7.5" rx=".6" fill="#111827" />
+                <g stroke="#5b3a1a" stroke-width=".6" stroke-linejoin="round">
+                  <path d="M94 80L102 84L94 88L86 84Z" fill="url(#ip-simulacion-santa-caja-arriba)" />
+                  <path d="M86 84L94 88L94 98L86 94Z" fill="url(#ip-simulacion-santa-caja-izq)" />
+                  <path d="M94 88L102 84L102 94L94 98Z" fill="url(#ip-simulacion-santa-caja-der)" />
+                </g>
+                <path d="M90 82L98 86L98 90.2" fill="none" stroke="#f5dcae" stroke-opacity=".85" stroke-width="2.1" stroke-linejoin="round" />
+                <path d="M87.4 87.9L91.8 90.1L91.8 94.1L87.4 91.9Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".4" />
+                <path d="M87.9 89.2L87.9 91.4M88.4 89.4L88.4 91.6M88.8 89.6L88.8 91.8M89.2 89.8L89.2 92M89.7 90L89.7 92.2M90.1 90.3L90.1 92.5M90.6 90.5L90.6 92.7M91 90.7L91 92.9M91.4 90.9L91.4 93.1" stroke="#1f2937" stroke-width=".7" />
+                <path d="M86 84L94 88L102 84" fill="none" stroke="#fff4dc" stroke-opacity=".8" stroke-width=".8" />
+              }
+              @case ('analisis') {
+                <g stroke="#334155" stroke-width=".5" stroke-linejoin="round">
+                  <path d="M20 86L60 106L60 101L20 81Z" fill="#94a3b8" />
+                  <path d="M60 106L100 86L100 81L60 101Z" fill="#64748b" />
+                  <path d="M60 101L100 81L60 61L20 81Z" fill="url(#ip-analisis-losa)" />
+                </g>
+                <path d="M33 87.5L73 67.5M47 94.5L87 74.5" stroke="#94a3b8" stroke-opacity=".5" stroke-width=".6" />
+                <g class="a-barra a-b3">
+                  <g stroke="#831843" stroke-width=".5" stroke-linejoin="round">
+                    <path d="M63 74.5L73 79.5L73 37.5L63 32.5Z" fill="url(#ip-analisis-barra-izq)" />
+                    <path d="M73 79.5L83 74.5L83 32.5L73 37.5Z" fill="url(#ip-analisis-barra-der)" />
+                    <path d="M73 37.5L83 32.5L73 27.5L63 32.5Z" fill="url(#ip-analisis-barra-arriba)" />
+                  </g>
+                  <path d="M63 32.5L73 37.5L83 32.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".7" />
+                  <path d="M66 36V73.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+                <g class="a-barra a-b2">
+                  <g stroke="#831843" stroke-width=".5" stroke-linejoin="round">
+                    <path d="M50 81L60 86L60 58L50 53Z" fill="url(#ip-analisis-barra-izq)" />
+                    <path d="M60 86L70 81L70 53L60 58Z" fill="url(#ip-analisis-barra-der)" />
+                    <path d="M60 58L70 53L60 48L50 53Z" fill="url(#ip-analisis-barra-arriba)" />
+                  </g>
+                  <path d="M50 53L60 58L70 53" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".7" />
+                  <path d="M53 56.5V80" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+                <g class="a-barra a-b1">
+                  <g stroke="#831843" stroke-width=".5" stroke-linejoin="round">
+                    <path d="M37 87.5L47 92.5L47 76.5L37 71.5Z" fill="url(#ip-analisis-barra-izq)" />
+                    <path d="M47 92.5L57 87.5L57 71.5L47 76.5Z" fill="url(#ip-analisis-barra-der)" />
+                    <path d="M47 76.5L57 71.5L47 66.5L37 71.5Z" fill="url(#ip-analisis-barra-arriba)" />
+                  </g>
+                  <path d="M37 71.5L47 76.5L57 71.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".7" />
+                  <path d="M40 75V86.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+                <polyline points="34,70 48,60 61,45 76,26" fill="none" stroke="#f472b6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity=".35" />
+                <polyline class="a-tendencia" pathLength="1" points="34,70 48,60 61,45 76,26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+                <path d="M78.8 22.5L78.1 28.9L72.7 24.7Z" fill="#fff" />
+                <circle cx="34" cy="70" r="1.8" fill="#fff" stroke="#f472b6" stroke-width=".8" />
+                <circle cx="48" cy="60" r="1.8" fill="#fff" stroke="#f472b6" stroke-width=".8" />
+                <circle cx="61" cy="45" r="1.8" fill="#fff" stroke="#f472b6" stroke-width=".8" />
+              }
+              @case ('trazabilidad') {
+                <path d="M20 86L60 106V109.5L20 89.5Z" fill="#94a3b8" />
+                <path d="M60 106L100 86V89.5L60 109.5Z" fill="#64748b" />
+                <path d="M20 86L33.3 92.7L73.3 72.7L60 66Z" fill="#f8fafc" />
+                <path d="M33.3 92.7L46.7 99.3L86.7 79.3L73.3 72.7Z" fill="#dfe6ee" />
+                <path d="M46.7 99.3L60 106L100 86L86.7 79.3Z" fill="#f1f5f9" />
+                <path d="M36 80L64 94M52 72L84 88" stroke="#cbd5e1" stroke-width="1.2" />
+                <ellipse cx="80" cy="92" rx="7" ry="3" fill="#bbf7d0" />
+                <path d="M28 88Q44 82 56 90T92 80" fill="none" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M20 86L60 66L100 86L60 106Z" fill="none" stroke="#94a3b8" stroke-width=".5" />
+                <ellipse class="a-pulso" cx="36" cy="90" rx="5" ry="2.5" fill="none" stroke="#14b8a6" stroke-width="1.2" />
+                <path class="a-ruta" d="M36 90C44 84 50 80 56 85S68 94 76 85" fill="none" stroke="#0d9488" stroke-width="2" stroke-dasharray="3 2" stroke-linecap="round" />
+                <circle cx="36" cy="90" r="2.6" fill="#0f766e" stroke="#fff" stroke-width=".8" />
+                <ellipse cx="79" cy="85.5" rx="8" ry="3" fill="url(#ip-trazabilidad-sombra)" />
+                <g class="a-pin">
+                  <path d="M76 85C71 76 62 68 62 52A14 14 0 1 1 90 52C90 68 81 76 76 85Z" fill="url(#ip-trazabilidad-pin)" stroke="#134e4a" stroke-width=".6" />
+                  <circle cx="76" cy="52" r="5.6" fill="#f0fdfa" stroke="#0f766e" stroke-width=".6" />
+                  <circle cx="76" cy="52" r="2.2" fill="#0f766e" />
+                  <ellipse cx="69" cy="45" rx="4.5" ry="7.5" transform="rotate(30 69 45)" fill="url(#ip-trazabilidad-brillo)" />
+                </g>
+              }
+              @case ('logistica') {
+                <g class="a-velocidad" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M90 74l14-7M93 64l12-6M88 56l10-5" />
+                </g>
+                <g class="a-camion">
+                  <g stroke="#64748b" stroke-width=".5" stroke-linejoin="round">
+                    <path d="M34 85L52 94L52 68L34 59Z" fill="url(#ip-logistica-carga-izq)" />
+                    <path d="M52 94L86 77L86 51L52 68Z" fill="url(#ip-logistica-carga-der)" />
+                    <path d="M52 68L86 51L68 42L34 59Z" fill="#ffffff" />
+                  </g>
+                  <path d="M53.7 85.4L84.3 70.1V66.2L53.7 81.5Z" fill="#22c55e" />
+                  <g stroke="#14532d" stroke-width=".5" stroke-linejoin="round">
+                    <path d="M19 92.5L37 101.5L37 84.5L19 75.5Z" fill="url(#ip-logistica-cabina-izq)" />
+                    <path d="M37 101.5L52 94L52 77L37 84.5Z" fill="url(#ip-logistica-cabina-der)" />
+                    <path d="M37 84.5L52 77L34 68L19 75.5Z" fill="#86efac" />
+                  </g>
+                  <path d="M19 92.5L37 101.5V99.5L19 90.5Z" fill="#1f2937" />
+                  <path d="M20.8 78.4L35.2 85.6V92.1L20.8 84.9Z" fill="url(#ip-logistica-vidrio)" stroke="#0f172a" stroke-width=".5" />
+                  <path d="M22.5 80.5L27 82.8" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round" />
+                  <path d="M39.3 85.4L49 80.5V87L39.3 91.9Z" fill="url(#ip-logistica-vidrio)" stroke="#0f172a" stroke-width=".5" />
+                  <circle cx="22.6" cy="90.9" r="3.6" fill="url(#ip-logistica-faro)" />
+                  <circle cx="22.6" cy="90.9" r="1.5" fill="#fefce8" />
+                  <circle cx="33.4" cy="96.3" r="3.6" fill="url(#ip-logistica-faro)" />
+                  <circle cx="33.4" cy="96.3" r="1.5" fill="#fefce8" />
+                  <g transform="matrix(1 -.5 0 1 44.5 97)">
+                    <circle r="6" fill="#111827" />
+                    <circle r="3.5" fill="url(#ip-logistica-llanta)" />
+                    <g class="a-rueda">
+                      <path d="M-3 0H3M0-3V3" stroke="#374151" stroke-width="1" />
+                    </g>
+                  </g>
+                  <g transform="matrix(1 -.5 0 1 76.5 81)">
+                    <circle r="6" fill="#111827" />
+                    <circle r="3.5" fill="url(#ip-logistica-llanta)" />
+                    <g class="a-rueda">
+                      <path d="M-3 0H3M0-3V3" stroke="#374151" stroke-width="1" />
+                    </g>
+                  </g>
+                </g>
+              }
+              @case ('automatizacion') {
+                <path d="M32 106C32 93 39 86 50 84H70C81 86 88 93 88 106Z" fill="url(#ip-automatizacion-torso)" stroke="#475569" stroke-width=".6" />
+                <path d="M40 100C41 93 45 89 51 88" stroke="#fff" stroke-opacity=".6" stroke-width="1.3" fill="none" stroke-linecap="round" />
+                <circle class="a-antena" cx="60" cy="96" r="9" fill="url(#ip-automatizacion-brillo)" />
+                <circle cx="60" cy="96" r="3.8" fill="url(#ip-automatizacion-foco)" stroke="#3730a3" stroke-width=".5" />
+                <rect x="52" y="74" width="16" height="12" fill="#64748b" />
+                <path d="M52 78H68M52 82H68" stroke="#334155" stroke-width=".8" />
+                <g class="a-cabeza">
+                  <path d="M60 31V19" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" />
+                  <circle class="a-antena" cx="60" cy="15" r="11" fill="url(#ip-automatizacion-brillo)" />
+                  <circle cx="60" cy="15" r="4.5" fill="url(#ip-automatizacion-foco)" stroke="#3730a3" stroke-width=".5" />
+                  <circle cx="58.5" cy="13.5" r="1.2" fill="#fff" opacity=".85" />
+                  <rect x="19" y="43" width="9" height="22" rx="4.5" fill="url(#ip-automatizacion-oreja)" stroke="#334155" stroke-width=".5" />
+                  <rect x="92" y="43" width="9" height="22" rx="4.5" fill="url(#ip-automatizacion-oreja)" stroke="#334155" stroke-width=".5" />
+                  <rect x="26" y="30" width="68" height="48" rx="18" fill="url(#ip-automatizacion-cabeza)" stroke="#64748b" stroke-width=".6" />
+                  <path d="M33 44Q35 35 46 33" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".9" />
+                  <rect x="33" y="40" width="54" height="29" rx="12" fill="url(#ip-automatizacion-visor)" stroke="#1e1b4b" stroke-width=".6" />
+                  <ellipse cx="48" cy="54" rx="10" ry="11" fill="url(#ip-automatizacion-brillo)" />
+                  <ellipse cx="72" cy="54" rx="10" ry="11" fill="url(#ip-automatizacion-brillo)" />
+                  <ellipse class="a-ojo" cx="48" cy="54" rx="5.2" ry="6.4" fill="url(#ip-automatizacion-ojo)" />
+                  <ellipse class="a-ojo" cx="72" cy="54" rx="5.2" ry="6.4" fill="url(#ip-automatizacion-ojo)" />
+                  <path d="M55 63Q60 65.5 65 63" stroke="#a5b4fc" stroke-width="1.4" stroke-linecap="round" fill="none" />
+                  <path d="M38 46Q40 43 50 42.5" stroke="#fff" stroke-opacity=".3" stroke-width="1.6" stroke-linecap="round" fill="none" />
+                </g>
+              }
+              @case ('sincronizacion') {
+                <g transform="translate(0 3)">
+                  <g class="a-flechas">
+                    <g class="a-flechasr">
+                      <path d="M31.8 49.7A30 30 0 0 1 82.3 39.9" stroke="#78350f" stroke-width="9" fill="none" />
+                      <path d="M88.2 34.6L87.2 47.3L76.3 45.3Z" fill="#78350f" />
+                      <path d="M88.2 70.3A30 30 0 0 1 37.7 80.1" stroke="#78350f" stroke-width="9" fill="none" />
+                      <path d="M31.8 85.4L32.8 72.7L43.7 74.7Z" fill="#78350f" />
+                    </g>
+                  </g>
+                </g>
+                <g class="a-flechas">
+                  <g class="a-flechasr">
+                    <path d="M31.8 49.7A30 30 0 0 1 82.3 39.9" stroke="url(#ip-sincronizacion-flecha)" stroke-width="9" fill="none" />
+                    <path d="M88.2 34.6L87.2 47.3L76.3 45.3Z" fill="url(#ip-sincronizacion-flecha)" stroke="#b45309" stroke-width=".5" stroke-linejoin="round" />
+                    <path d="M35.2 48.4A27.4 27.4 0 0 1 79 40.3" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" fill="none" />
+                    <path d="M88.2 70.3A30 30 0 0 1 37.7 80.1" stroke="url(#ip-sincronizacion-flecha)" stroke-width="9" fill="none" />
+                    <path d="M31.8 85.4L32.8 72.7L43.7 74.7Z" fill="url(#ip-sincronizacion-flecha)" stroke="#b45309" stroke-width=".5" stroke-linejoin="round" />
+                    <path d="M84.8 71.6A27.4 27.4 0 0 1 41 79.7" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round" fill="none" />
+                  </g>
+                </g>
+                <path d="M47 70A7 7 0 0 1 48 56.2A10.5 10.5 0 0 1 67.5 53A8.5 8.5 0 0 1 72.5 70Z" fill="url(#ip-sincronizacion-nube)" stroke="#94a3b8" stroke-width=".6" />
+                <ellipse cx="54" cy="58" rx="5.5" ry="3.2" fill="url(#ip-sincronizacion-brillo)" />
+              }
+              @default {
+                <g stroke="#5b3a1a" stroke-width=".6" stroke-linejoin="round">
+                  <path d="M60 40L90 55L60 70L30 55Z" fill="url(#ip-otro-caja-arriba)" />
+                  <path d="M30 55L60 70L60 104L30 89Z" fill="url(#ip-otro-caja-izq)" />
+                  <path d="M60 70L90 55L90 89L60 104Z" fill="url(#ip-otro-caja-der)" />
+                </g>
+                <path d="M45 47.5L75 62.5L75 76.8" fill="none" stroke="#f5dcae" stroke-opacity=".85" stroke-width="7.8" stroke-linejoin="round" />
+                <path d="M35.4 68.6L51.6 76.7L51.6 90.3L35.4 82.2Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".4" />
+                <path d="M37.2 72.9L37.2 80.4M38.9 73.7L38.9 81.2M40.5 74.5L40.5 82M42.1 75.4L42.1 82.8M43.8 76.2L43.8 83.7M45.5 77L45.5 84.5M47.1 77.8L47.1 85.3M48.8 78.7L48.8 86.1M50.4 79.5L50.4 87" stroke="#1f2937" stroke-width=".7" />
+                <path d="M30 55L60 70L90 55" fill="none" stroke="#fff4dc" stroke-opacity=".8" stroke-width=".8" />
+              }
+            }
+          </ng-template>
+          <ng-container [ngTemplateOutlet]="cuerpo" />
+        </svg>
+      </span>
+    </span>
   </span>
 </span>

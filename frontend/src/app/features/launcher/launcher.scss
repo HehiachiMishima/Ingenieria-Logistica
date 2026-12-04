@@ -2,7 +2,7 @@
 
 /**
  * Launcher "Atlas": cabecera navy con la escena de marca y una bandeja con
- * el ícono «borde de luz» y el nombre de cada panel.
+ * el ícono «pedestal con luz» y el nombre de cada panel.
  */
 :host {
   display: block;
@@ -273,13 +273,10 @@
     background-color var(--transition),
     border-color var(--transition);
 
+  /* El ícono reacciona solo (el objeto sube del pedestal); la tarjeta solo se resalta. */
   &:hover:not(.panel-logo--locked) {
     background: var(--surface-2);
     border-color: var(--border);
-
-    .panel-logo__media {
-      transform: translateY(-4px);
-    }
   }
 
   &:focus-visible {
@@ -294,10 +291,9 @@
   }
 }
 
-/* El ícono crece con la columna hasta 136 px; es cuadrado, así que reserva su alto al cargar. */
+/* El ícono crece con la columna hasta 150 px; es cuadrado, así que reserva su alto al cargar. */
 .panel-logo__media {
-  width: min(100%, 136px);
-  transition: transform var(--transition);
+  width: min(100%, 150px);
 }
 
 /* Nombres largos («Bitácora de incidencias») en dos líneas. Entre 360 y 389 px (tres columnas
@@ -335,8 +331,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel-logo,
-  .panel-logo__media {
+  .panel-logo {
     animation: none;
     transition: none;
   }

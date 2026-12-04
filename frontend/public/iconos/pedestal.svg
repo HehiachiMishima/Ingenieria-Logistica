@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <!-- Pedestal de los íconos de panel (app-icono-panel): base de metal y disco de vidrio oscuro.
+       Fijo y sin color de panel; las luces de color van en capas encima. -->
+  <defs>
+    <radialGradient id="piso" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#000" stop-opacity=".45" />
+      <stop offset="1" stop-color="#000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lado-base" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#05070d" />
+      <stop offset=".22" stop-color="#2b3240" />
+      <stop offset=".5" stop-color="#5b6577" />
+      <stop offset=".78" stop-color="#2b3240" />
+      <stop offset="1" stop-color="#05070d" />
+    </linearGradient>
+    <radialGradient id="cara-base" cx=".5" cy=".4" r=".7">
+      <stop offset="0" stop-color="#3a4352" />
+      <stop offset="1" stop-color="#141a25" />
+    </radialGradient>
+    <linearGradient id="lado-disco" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b0f19" />
+      <stop offset=".5" stop-color="#3b4454" />
+      <stop offset="1" stop-color="#0b0f19" />
+    </linearGradient>
+    <radialGradient id="vidrio" cx=".5" cy=".3" r=".75">
+      <stop offset="0" stop-color="#2a3242" />
+      <stop offset=".65" stop-color="#0e131d" />
+      <stop offset="1" stop-color="#03050a" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="80" cy="149" rx="66" ry="7" fill="url(#piso)" />
+  <path d="M18 132V141A62 12 0 0 0 142 141V132A62 12 0 0 1 18 132Z" fill="url(#lado-base)" />
+  <ellipse cx="80" cy="132" rx="62" ry="12" fill="url(#cara-base)" stroke="#8b95a7" stroke-opacity=".35" stroke-width=".6" />
+  <path d="M30 122V131A50 10 0 0 0 130 131V122A50 10 0 0 1 30 122Z" fill="url(#lado-disco)" />
+  <ellipse cx="80" cy="122" rx="50" ry="10" fill="url(#vidrio)" />
+  <path d="M42 116.5Q80 110.5 118 116.5" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round" />
+</svg>

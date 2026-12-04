@@ -1,6 +1,7 @@
 /*
- * Ícono «borde de luz» de un panel. Los colores de la ficha (fondo oscuro, luz del panel) son
- * de la ilustración y no cambian con el tema, como los SVG que reemplaza.
+ * Ícono «pedestal con luz» de un panel. Las medidas salen de la escena de 160 × 160 del boceto
+ * (en %), así el ícono escala con la columna. Los colores (pedestal, objetos y la luz del panel)
+ * son de la ilustración y no cambian con el tema.
  * jus:ok colores de ilustración fijos, no del tema
  */
 
@@ -9,118 +10,280 @@
 /* Cuadrado que ocupa el ancho que le da la tarjeta: la proporción reserva su alto (sin saltos). */
 :host {
   --luz: #94a3b8;
-  --tono: #475569;
 
   display: block;
   width: 100%;
   aspect-ratio: 1;
 }
 
-.marco {
+/* Contenedor de consultas: el vuelo y las chispas se miden en cqi (ancho del ícono). */
+.escena {
   position: relative;
-  isolation: isolate;
   display: block;
   height: 100%;
-  padding: 2px;
-  overflow: hidden;
-  border-radius: 26%;
+  container-type: inline-size;
 }
 
-/* Dos capas de luz cónica: la lenta siempre gira; la rápida aparece al pasar el mouse. Girar
-   la capa (transform) no repinta la ficha. */
-.marco::before,
-.marco::after {
-  content: '';
+.aura,
+.piso,
+.haz,
+.pedestal,
+.luces,
+.charco,
+.reflejo,
+.anillo,
+.sombra,
+.chispas,
+.objeto {
   position: absolute;
-  inset: -60%;
-  z-index: -1;
 }
 
-.marco::after {
-  opacity: 0;
+.aura {
+  left: 12.5%;
+  top: 6.25%;
+  width: 75%;
+  height: 75%;
+  border-radius: 50%;
 }
 
-.interior {
-  position: relative;
-  display: grid;
-  place-items: center;
+.piso {
+  left: 0.625%;
+  top: 90%;
+  width: 95%;
+  height: 8.75%;
+  border-radius: 50%;
+}
+
+/* Haz: trapecio que sale del vidrio hacia arriba (el pedestal tapa su base). */
+.haz {
+  left: 20%;
+  top: 11.25%;
+  width: 60%;
+  height: 65%;
+  clip-path: polygon(0 100%, 18.75% 0, 81.25% 0, 100% 100%);
+}
+
+.pedestal,
+.luces {
+  inset: 0;
+  width: 100%;
   height: 100%;
-  border-radius: 24%;
+}
+
+.charco {
+  left: 28.75%;
+  top: 72.1875%;
+  width: 42.5%;
+  height: 8.125%;
+  border-radius: 50%;
+}
+
+/* Reflejo: el mismo objeto invertido respecto al vidrio y recortado a su elipse. */
+.reflejo {
+  left: 18.75%;
+  top: 70%;
+  width: 62.5%;
+  height: 12.5%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.espejo {
+  position: absolute;
+  left: -10%;
+  top: -20%;
+  width: 120%;
+  height: 600%;
+  transform: scaleY(-1);
+}
+
+/* Anillo del borde: un círculo aplastado a la elipse del vidrio, así su luz recorre el aro como
+   uno real visto de costado. */
+.anillo {
+  left: 18.75%;
+  top: 45%;
+  width: 62.5%;
+  aspect-ratio: 1;
+  transform: scaleY(0.2);
+}
+
+.chispa,
+.chispa-rapida {
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.sombra {
+  left: 35%;
+  top: 73.6875%;
+  width: 30%;
+  height: 4.5%;
+  border-radius: 50%;
+}
+
+.chispas {
+  inset: 0;
+
+  > span {
+    position: absolute;
+    top: 73.75%;
+    width: 1.4%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+
+    &:nth-child(1) {
+      left: 31.25%;
+      width: 2%;
+    }
+
+    &:nth-child(2) {
+      left: 39.375%;
+    }
+
+    &:nth-child(3) {
+      left: 48.125%;
+    }
+
+    &:nth-child(4) {
+      left: 56.875%;
+      width: 2%;
+    }
+
+    &:nth-child(5) {
+      left: 65%;
+    }
+  }
+}
+
+.objeto {
+  left: 12.5%;
+  top: 5%;
+  width: 75%;
+  height: 75%;
+}
+
+.levita,
+.flota {
+  display: block;
+  height: 100%;
 }
 
 svg {
-  width: 50%;
-  height: 50%;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
-/* ---------- Apariencia ---------- */
-
-.marco {
-  background: #1c2436; /* jus:ok borde apagado de la ficha */
-  transition: box-shadow var(--transition-slow);
+/* Puntos de giro de las piezas (coordenadas del viewBox 120 × 120 o de la propia figura). */
+.a-g1,
+.a-g1r {
+  transform-origin: 52px 54px;
 }
 
-.marco::before,
-.marco::after {
-  background: conic-gradient(transparent 0 55%, var(--luz) 72%, var(--tono) 86%, transparent 100%);
+.a-g2,
+.a-g2r {
+  transform-origin: 88px 30px;
 }
 
-.marco::after {
-  transition: opacity var(--transition-slow);
+.a-flechas,
+.a-flechasr {
+  transform-origin: 60px 60px;
 }
 
-.interior {
-  background: radial-gradient(
-    circle at 30% 22%,
-    color-mix(in srgb, var(--tono) 40%, #0b1020),
-    #0b1020 72%
-  ); /* jus:ok fondo oscuro de la ficha */
+.a-cabeza {
+  transform-origin: 60px 80px;
 }
 
-svg {
-  color: var(--luz);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px var(--luz));
+.a-rueda {
+  transform-origin: 0 0;
 }
 
-.relleno {
-  fill: currentColor;
-  fill-opacity: 0.16;
-}
-
-.solido {
-  fill: currentColor;
-  stroke: none;
-}
-
-/* Puntos de giro de cada acción (coordenadas del viewBox 24 × 24 o de la propia figura). */
-.a-gira {
-  transform-origin: 12px 12px;
-}
-
-.a-late,
+.a-halo,
+.a-pulso,
 .a-ojo {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.a-barra,
-.a-sacude {
+.a-barra {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.a-flujo {
-  stroke-dasharray: 2.5 2.5;
+/* Líneas de velocidad del camión: solo con el mouse encima. */
+.a-velocidad {
+  opacity: 0;
+  stroke-dasharray: 6 4;
 }
 
-.a-pista {
-  stroke-dasharray: 3 3;
+/* ---------- Apariencia ---------- */
+
+.aura {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--luz) 30%, transparent), transparent);
+}
+
+.piso {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--luz) 45%, transparent), transparent);
+}
+
+.haz {
+  background: linear-gradient(to top, color-mix(in srgb, var(--luz) 32%, transparent), transparent);
+  opacity: 0.55;
+  transition: opacity var(--transition-slow);
+}
+
+.charco {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--luz) 75%, transparent), transparent);
+  opacity: 0.55;
+  transition: opacity var(--transition-slow);
+}
+
+.luces {
+  fill: none;
+  stroke: var(--luz);
+  stroke-linecap: round;
+}
+
+.franja-brillo {
+  stroke-width: 3;
+  stroke-opacity: 0.3;
+}
+
+.franja-halo {
+  stroke-width: 2.6;
+  stroke-opacity: 0.45;
+}
+
+.franja-linea {
+  stroke-width: 0.9;
+}
+
+.borde {
+  stroke-width: 0.7;
+  stroke-opacity: 0.45;
+}
+
+.espejo {
+  opacity: 0.22;
+}
+
+.chispa-rapida {
+  background: conic-gradient(transparent 0 74%, var(--luz) 90%, #fff 96%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 93%, #000 97%, transparent 100%);
+}
+
+.sombra {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 55%), transparent);
+}
+
+.chispas > span {
+  background: var(--luz);
+
+  &:nth-child(even) {
+    background: #fff;
+  }
 }
 
 /* Sin acceso: gris, apagado y quieto (la regla de movimiento de abajo no aplica). */
@@ -132,89 +295,228 @@ svg {
 /* ---------- Movimiento (solo si el sistema no pide reducirlo) ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* En reposo: el objeto flota, la luz recorre el borde, el aura respira y suben chispas; cada
+     ícono desfasado según su lugar en la bandeja. Los giros rápidos esperan pausados al mouse. */
   :host(:not(.bloqueado)) {
-    .marco::before {
-      animation: gira 4.5s linear infinite;
+    .escena {
+      transform: perspective(520px) rotateX(calc(var(--inclina-y, 0) * -24deg))
+        rotateY(calc(var(--inclina-x, 0) * 24deg));
+      transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .marco::after {
-      animation: gira 1.3s linear infinite;
+    .aura {
+      animation: respira 4s ease-in-out infinite;
+      animation-delay: calc(var(--orden, 0) * -450ms);
     }
 
-    /* Entrada: cada trazo se dibuja, escalonado con la tarjeta. */
-    .trazo {
-      stroke-dasharray: 1;
-      animation: dibuja 1.2s cubic-bezier(0.5, 0, 0.2, 1) both;
-      animation-delay: calc(250ms + var(--orden, 0) * 70ms);
-    }
-  }
-
-  /* Tarjeta con el mouse encima o enfocada con teclado: luz rápida, brillo y la acción del panel. */
-  :host-context(.panel-logo:hover:not(.panel-logo--locked)),
-  :host-context(.panel-logo:focus-visible:not(.panel-logo--locked)) {
-    .marco {
-      box-shadow: 0 12px 30px -10px var(--luz);
+    .flota {
+      animation: flota 3.6s ease-in-out infinite;
+      animation-delay: calc(var(--orden, 0) * -400ms);
     }
 
-    .marco::after {
-      opacity: 1;
+    .sombra {
+      animation: sombra 3.6s ease-in-out infinite;
+      animation-delay: calc(var(--orden, 0) * -400ms);
+      transition: scale 550ms ease;
     }
 
-    .a-gira {
-      animation: gira 4s linear infinite;
+    .levita {
+      transition: transform 550ms cubic-bezier(0.3, 1.4, 0.5, 1);
     }
 
-    .a-rapido {
-      animation-duration: 2.4s;
+    .chispa {
+      animation: gira 3.2s linear infinite;
+      animation-delay: calc(var(--orden, 0) * -350ms);
     }
 
-    .a-marca {
-      stroke-dasharray: 10;
-      animation: marca 1.6s ease infinite;
+    .chispa-rapida {
+      animation: gira 1.2s linear infinite paused;
     }
 
-    .a-late {
-      animation: late 1.6s ease infinite;
+    .franja {
+      animation: parpadea 2.6s ease-in-out infinite;
     }
 
-    .a-sacude {
-      animation: sacude 1.6s ease infinite;
+    .chispas > span {
+      animation: sube 4s linear infinite;
+
+      &:nth-child(2) {
+        animation-delay: -1.4s;
+      }
+
+      &:nth-child(3) {
+        animation-delay: -2.7s;
+      }
+
+      &:nth-child(4) {
+        animation-delay: -0.8s;
+      }
+
+      &:nth-child(5) {
+        animation-delay: -2.1s;
+      }
     }
 
-    .a-parpadeo {
-      animation: parpadeo 1.2s steps(2) infinite;
+    .a-g1 {
+      animation: gira 16s linear infinite;
     }
 
-    .a-cortina {
-      animation: cortina 2s ease-in-out infinite;
+    .a-g1r {
+      animation: gira 3s linear infinite paused;
     }
 
-    .a-barra {
-      animation: crece 1.6s ease infinite;
+    .a-g2 {
+      animation: gira 12s linear infinite reverse;
     }
 
-    .a-b2 {
-      animation-delay: 150ms;
+    .a-g2r {
+      animation: gira 2.25s linear infinite reverse paused;
     }
 
-    .a-b3 {
-      animation-delay: 300ms;
+    .a-flechas {
+      animation: gira 9s linear infinite;
     }
 
-    .a-flujo {
-      animation: flujo 1s linear infinite;
+    .a-flechasr {
+      animation: gira 1.4s linear infinite paused;
     }
 
-    .a-pista {
-      animation: pista 0.6s linear infinite;
+    .a-rueda {
+      animation: gira 400ms linear infinite paused;
     }
 
-    .a-rebote {
-      animation: rebote 0.45s ease-in-out infinite alternate;
+    .a-velocidad {
+      animation: fluye 500ms linear infinite paused;
+      transition: opacity 300ms;
+    }
+
+    .a-lampara,
+    .a-antena {
+      animation: parpadea 1.8s ease-in-out infinite;
+    }
+
+    .a-destello {
+      animation: barre 1.5s linear infinite;
+    }
+
+    .a-halo {
+      animation: halo 1.5s ease-in-out infinite;
+    }
+
+    .a-ruta {
+      animation: fluye 2.4s linear infinite;
+    }
+
+    .a-pulso {
+      animation: onda 2s ease-out infinite;
     }
 
     .a-ojo {
-      animation: ojo 2.6s ease infinite;
+      animation: parpado 4s ease infinite;
+    }
+
+    .a-tendencia {
+      stroke-dasharray: 1;
+      animation: dibuja 1.4s ease 300ms both;
+    }
+
+    .a-porton {
+      transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+
+    .a-asa {
+      transition: transform 550ms cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+
+    .a-cabeza {
+      transition: transform 500ms cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+
+    .a-led {
+      transition: fill 300ms;
+    }
+
+    .a-led-luz {
+      transition: stop-color 300ms;
+    }
+  }
+
+  /* Tarjeta con el mouse encima o enfocada con teclado: el objeto sube, la luz se enciende y
+     acelera, y cada panel hace su acción. */
+  :host-context(.panel-logo:hover:not(.panel-logo--locked)),
+  :host-context(.panel-logo:focus-visible:not(.panel-logo--locked)) {
+    .levita {
+      transform: translateY(-4.4cqi);
+    }
+
+    .haz,
+    .charco {
+      opacity: 1;
+    }
+
+    .sombra {
+      scale: 0.75;
+    }
+
+    .chispa-rapida,
+    .a-g1r,
+    .a-g2r,
+    .a-flechasr,
+    .a-rueda,
+    .a-velocidad {
+      animation-play-state: running;
+    }
+
+    .a-velocidad {
+      opacity: 0.9;
+    }
+
+    .a-porton {
+      transform: translateY(-23px);
+    }
+
+    .a-asa {
+      transform: translateY(-10px);
+    }
+
+    .a-led {
+      fill: #22c55e;
+    }
+
+    .a-led-luz {
+      stop-color: #22c55e;
+    }
+
+    .a-casco {
+      animation: salta 800ms ease;
+    }
+
+    .a-pin {
+      animation: salta 900ms ease;
+    }
+
+    .a-barra {
+      animation: crece 900ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+    }
+
+    .a-b2 {
+      animation-delay: 120ms;
+    }
+
+    .a-b1 {
+      animation-delay: 240ms;
+    }
+
+    .a-tendencia {
+      animation: redibuja 1.2s ease 350ms both;
+    }
+
+    .a-camion {
+      animation: vibra 160ms ease-in-out infinite alternate;
+    }
+
+    .a-cabeza {
+      transform: rotate(-7deg);
     }
   }
 }
@@ -222,6 +524,96 @@ svg {
 @keyframes gira {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes respira {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.75;
+  }
+}
+
+@keyframes flota {
+  50% {
+    transform: translateY(-2.5cqi);
+  }
+}
+
+@keyframes sombra {
+  50% {
+    transform: scale(0.82);
+    opacity: 0.6;
+  }
+}
+
+@keyframes parpadea {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes sube {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-40cqi);
+    opacity: 0;
+  }
+}
+
+@keyframes barre {
+  from {
+    transform: translateX(-10px);
+  }
+
+  to {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes halo {
+  50% {
+    transform: scale(1.25);
+    opacity: 0.4;
+  }
+}
+
+@keyframes fluye {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@keyframes onda {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes parpado {
+  0%,
+  44%,
+  52%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  48% {
+    transform: scaleY(0.1);
   }
 }
 
@@ -235,92 +627,43 @@ svg {
   }
 }
 
-@keyframes marca {
-  0% {
-    stroke-dashoffset: 10;
+/* Igual que «dibuja», con otro nombre para que vuelva a correr al pasar el mouse. */
+@keyframes redibuja {
+  from {
+    stroke-dashoffset: 1;
   }
 
-  45%,
-  100% {
+  to {
     stroke-dashoffset: 0;
   }
 }
 
-@keyframes late {
-  50% {
-    transform: scale(1.07);
-  }
-}
-
-@keyframes sacude {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
+@keyframes salta {
+  30% {
+    transform: translateY(-6px);
   }
 
-  10%,
-  30%,
-  50% {
-    transform: rotate(-7deg);
+  55% {
+    transform: translateY(0);
   }
 
-  20%,
-  40% {
-    transform: rotate(7deg);
-  }
-}
-
-@keyframes parpadeo {
-  50% {
-    opacity: 0.15;
-  }
-}
-
-@keyframes cortina {
-  50% {
-    transform: translateY(-2.2px);
+  75% {
+    transform: translateY(-2px);
   }
 }
 
 @keyframes crece {
-  0% {
-    transform: scaleY(0.35);
+  from {
+    transform: scaleY(0.2);
   }
 
-  50%,
-  100% {
+  to {
     transform: scaleY(1);
   }
 }
 
-@keyframes flujo {
+@keyframes vibra {
   to {
-    stroke-dashoffset: -5;
-  }
-}
-
-@keyframes pista {
-  to {
-    stroke-dashoffset: -6;
-  }
-}
-
-@keyframes rebote {
-  to {
-    transform: translateY(-0.8px);
-  }
-}
-
-@keyframes ojo {
-  0%,
-  42%,
-  50%,
-  100% {
-    transform: scaleY(1);
-  }
-
-  46% {
-    transform: scaleY(0.1);
+    transform: translateY(-0.6px);
   }
 }
