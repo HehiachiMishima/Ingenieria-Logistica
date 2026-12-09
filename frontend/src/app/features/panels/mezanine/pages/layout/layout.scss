@@ -1,0 +1,48 @@
+@use 'breakpoints' as bp;
+
+/* ---------- Estructura ---------- */
+
+/*
+ * El modelo ocupa el alto que queda bajo la barra superior y el título; el contenido del marco
+ * no tiene alto fijo, así que se calcula con el mismo relleno que usa `.shell__content`.
+ */
+:host {
+  --relleno: clamp(var(--space-4), 2.2vw, var(--space-8));
+
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-h) - 2 * var(--relleno));
+
+  @include bp.bajo {
+    --relleno: var(--space-3);
+  }
+}
+
+.layout {
+  position: relative;
+  flex: 1;
+  display: flex;
+  /* Bajo este alto el modelo ya no se lee; en ventanas más bajas la página se desplaza. */
+  min-height: 300px;
+}
+
+.layout__visor {
+  flex: 1;
+}
+
+/* Las cifras flotan sobre el modelo, arriba a la izquierda; el marco deja pasar el puntero
+   (la propia fila de cifras lo recibe para deslizarse). */
+.layout__cifras {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  pointer-events: none;
+
+  @include bp.down(sm) {
+    top: var(--space-2);
+    left: var(--space-2);
+    right: var(--space-2);
+  }
+}

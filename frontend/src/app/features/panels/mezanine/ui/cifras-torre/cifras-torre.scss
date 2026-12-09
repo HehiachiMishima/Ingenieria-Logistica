@@ -1,0 +1,90 @@
+@use 'breakpoints' as bp;
+
+/* ---------- Estructura ---------- */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/*
+ * Una sola fila sobre el modelo: si no cabe (ventana angosta, zoom alto, teléfono) se desliza de
+ * lado en vez de bajar a una segunda fila que taparía el modelo. Solo la fila recibe el mouse
+ * (para deslizarla); fuera de ella el puntero sigue orbitando el modelo.
+ */
+.cifras {
+  display: flex;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  pointer-events: auto;
+}
+
+.cifra {
+  flex: none;
+  min-width: 96px;
+  padding: 7px 11px;
+}
+
+.cifra__etiqueta {
+  display: block;
+}
+
+.cifra__valor {
+  margin: 0;
+}
+
+.cifra__detalle {
+  margin-left: 2px;
+}
+
+@include bp.down(sm) {
+  .cifra {
+    min-width: 0;
+    padding: 5px 9px;
+  }
+}
+
+/* ---------- Apariencia ---------- */
+.cifras {
+  scrollbar-width: thin;
+
+  /* En pantallas táctiles se desliza con el dedo: la barra sobra. */
+  @media (pointer: coarse) {
+    scrollbar-width: none;
+  }
+}
+
+.cifra {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-xs);
+}
+
+.cifra__etiqueta {
+  color: var(--text-3);
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cifra__valor {
+  color: var(--text);
+  font: 700 17px / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+
+  @include bp.down(sm) {
+    font-size: 15px;
+  }
+}
+
+.cifra__detalle {
+  color: var(--text-3);
+  font: 500 11.5px var(--font-sans);
+  letter-spacing: 0;
+}

@@ -88,7 +88,8 @@ public class AnaliticaAdminRepository {
                   AND p.nombre IN ('PANEL_ADMIN', 'PANEL_BITACORA', 'PANEL_SIMULACION',
                                    'PANEL_SIMULACION_SANTA', 'PANEL_ANALISIS',
                                    'PANEL_TRAZABILIDAD', 'PANEL_LOGISTICA',
-                                   'PANEL_AUTOMATIZACION', 'PANEL_SINCRONIZACION')
+                                   'PANEL_AUTOMATIZACION', 'PANEL_SINCRONIZACION',
+                                   'PANEL_MEZANINE')
                 GROUP BY p.nombre
                 ORDER BY p.nombre
                 """, CONTEO);

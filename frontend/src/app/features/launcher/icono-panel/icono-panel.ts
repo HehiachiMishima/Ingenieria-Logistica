@@ -24,6 +24,7 @@ const LUZ: Record<string, string> = {
   logistica: '#4ade80',
   automatizacion: '#818cf8',
   sincronizacion: '#fbbf24',
+  mezanine: '#fb923c',
 };
 
 /** Panel sin luz propia (uno nuevo que aún no tiene figura): gris. */

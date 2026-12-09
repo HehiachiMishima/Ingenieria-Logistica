@@ -1,0 +1,45 @@
+@use 'breakpoints' as bp;
+
+/* ---------- Estructura ---------- */
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* El lienzo y las etiquetas que agrega three.js se apilan aquí; nada se sale del visor. */
+  isolation: isolate;
+
+  /* Las etiquetas del modelo (nodos de three.js) heredan estas medidas: en teléfono, más chicas
+     para que las cotas no se pisen sobre un modelo pequeño. */
+  @include bp.down(sm) {
+    --cota-letra: 10px;
+    --cota-linea: 1.1;
+    --cota-relleno: 0 5px;
+    --fila-letra: 10.5px;
+    --fila-relleno: 2px 7px;
+  }
+}
+
+.visor__aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+/* ---------- Apariencia ---------- */
+:host {
+  /* Fondo de la escena: el mismo gris claro que dibuja WebGL, también mientras carga. */
+  background: #dde1e6; /* jus:ok color de la escena 3D, no del tema */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.visor__aviso {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}

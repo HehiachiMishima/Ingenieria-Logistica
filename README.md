@@ -30,6 +30,7 @@ cada usuario. Su nombre es un acróstico:
 | Logística | `/logistica` | Resumen | `PANEL_LOGISTICA` |
 | Automatización | `/automatizacion` | Resumen | `PANEL_AUTOMATIZACION` |
 | Sincronización | `/sincronizacion` | Resumen | `PANEL_SINCRONIZACION` |
+| Mezanine | `/mezanine` | Layout 3D (torre de picking con deslizante de 3 niveles, solo lectura) | `PANEL_MEZANINE` |
 
 Los paneles Análisis, Trazabilidad, Logística, Automatización y Sincronización
 exigen su permiso de entrada igual que el resto. Su módulo Resumen muestra un
@@ -215,6 +216,15 @@ aplicarla antes de arrancar el backend que la usa.
 
 ```bash
 psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/migracion_simulacion_santa.sql
+```
+
+Si la base ya estaba instalada antes del panel **Mezanine**, aplicar
+`backend/migracion_mezanine.sql`: crea el permiso `PANEL_MEZANINE` (el rol `ADMINISTRADOR`
+lo recibe por trigger). El panel no tiene tablas ni endpoints propios, así que puede
+aplicarse con el backend encendido; es re-ejecutable (`ON CONFLICT DO NOTHING`).
+
+```bash
+psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/migracion_mezanine.sql
 ```
 
 Instalación en una base nueva: la estructura, luego arrancar el backend una vez y

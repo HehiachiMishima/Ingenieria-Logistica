@@ -1,0 +1,11 @@
+<header class="page-head">
+  <div>
+    <h1 class="page-head__title">Layout 3D</h1>
+    <p class="page-head__sub">Torre de picking · deslizante de {{ resumen.niveles }} niveles</p>
+  </div>
+</header>
+
+<section class="layout" aria-label="Modelo de la torre de picking">
+  <app-visor-mezanine class="layout__visor" [geometria]="geometria" [descripcion]="descripcion" />
+  <app-cifras-torre class="layout__cifras" [resumen]="resumen" />
+</section>

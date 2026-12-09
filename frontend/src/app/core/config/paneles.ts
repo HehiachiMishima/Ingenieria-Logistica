@@ -282,6 +282,26 @@ export const PANEL_SINCRONIZACION: PanelDef = {
   ],
 };
 
+export const PANEL_MEZANINE: PanelDef = {
+  id: 'mezanine',
+  nombre: 'Mezanine',
+  descripcion: 'Layout 3D de la torre de picking con deslizante de 3 niveles.',
+  icono: 'mezanine',
+  ruta: '/mezanine',
+  permiso: PERMISOS.PANEL_MEZANINE,
+  acento: 'var(--warning)',
+  modulos: [
+    {
+      id: 'layout',
+      nombre: 'Layout 3D',
+      descripcion: 'Torre de picking: canales, losas y medidas.',
+      icono: 'mezanine',
+      ruta: 'layout',
+      permiso: PERMISOS.PANEL_MEZANINE,
+    },
+  ],
+};
+
 export const PANELES: PanelDef[] = [
   PANEL_ADMIN,
   PANEL_BITACORA,
@@ -292,6 +312,7 @@ export const PANELES: PanelDef[] = [
   PANEL_LOGISTICA,
   PANEL_AUTOMATIZACION,
   PANEL_SINCRONIZACION,
+  PANEL_MEZANINE,
 ];
 
 /** Módulos del panel que el usuario puede abrir. */

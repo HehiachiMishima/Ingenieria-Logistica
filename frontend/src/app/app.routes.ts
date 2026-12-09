@@ -92,5 +92,11 @@ export const routes: Routes = [
         (m) => m.SINCRONIZACION_ROUTES,
       ),
   },
+  {
+    path: 'mezanine',
+    canMatch: [permisoGuard(PERMISOS.PANEL_MEZANINE)],
+    loadChildren: () =>
+      import('./features/panels/mezanine/mezanine.routes').then((m) => m.MEZANINE_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];
