@@ -22,10 +22,8 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { GeometriaTorre } from '../data/torre';
 import { Torre, construirTorre } from './construccion';
-import { crearCotas } from './cotas';
 import { Materiales, crearMateriales } from './materiales';
 import { COMPARTIDAS, Pincel } from './pincel';
 import { Texturas, crearTexturas } from './texturas';
@@ -37,15 +35,13 @@ const DISTANCIA_SIN_NIEBLA = 45;
 const FOV = 36;
 
 /**
- * Visor 3D de la torre: escena, luces, sombras, cotas y cámara orbital. Dibuja solo cuando algo
+ * Visor 3D de la torre: escena, luces, sombras y cámara orbital, sin etiquetas. Dibuja solo cuando algo
  * cambia (al girar, acercar o cambiar de tamaño): quieto no consume CPU ni GPU. Al montarse
  * encuadra la torre entera y, mientras nadie mueva la cámara, la reencuadra al cambiar el tamaño.
  */
 export class VisorTorre {
   private readonly renderer: WebGLRenderer;
-  private readonly etiquetas = new CSS2DRenderer();
   private readonly escena = new Scene();
-  private readonly escenaCotas = new Scene();
   private readonly camara = new PerspectiveCamera(FOV, 1, 0.1, 500);
   private readonly controles: OrbitControls;
   private readonly niebla = new Fog(FONDO, 55, 130);
@@ -80,8 +76,7 @@ export class VisorTorre {
       'position:absolute;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none';
     lienzo.setAttribute('role', 'img');
     lienzo.setAttribute('aria-label', descripcion);
-    this.etiquetas.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
-    host.append(lienzo, this.etiquetas.domElement);
+    host.append(lienzo);
 
     this.escena.background = new Color(FONDO);
     this.escena.fog = this.niebla;
@@ -111,7 +106,6 @@ export class VisorTorre {
     this.escena.add(piso);
     this.torre = construirTorre(g, new Pincel(this.M, g.m.losa.baranda), this.tex);
     this.escena.add(this.torre.grupo);
-    this.escenaCotas.add(crearCotas(g, this.M.cota));
     r.shadowMap.needsUpdate = true;
 
     this.observador = new ResizeObserver(() => this.ajustar());
@@ -119,7 +113,7 @@ export class VisorTorre {
     this.ajustar();
   }
 
-  /** Libera la GPU y quita el lienzo y las etiquetas del DOM. */
+  /** Libera la GPU y quita el lienzo del DOM. */
   liberar(): void {
     cancelAnimationFrame(this.raf);
     this.observador.disconnect();
@@ -135,7 +129,6 @@ export class VisorTorre {
       else if (malla.material) materiales.add(malla.material);
     };
     this.escena.traverse(liberar);
-    this.escenaCotas.traverse(liberar);
     materiales.forEach((m) => m.dispose());
     this.M.liberar();
     this.tex.liberar();
@@ -144,7 +137,6 @@ export class VisorTorre {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
-    this.etiquetas.domElement.remove();
   }
 
   private readonly alMover = (): void => {
@@ -170,9 +162,6 @@ export class VisorTorre {
     this.escena.fog = c.position.distanceTo(this.controles.target) > DISTANCIA_SIN_NIEBLA ? null : this.niebla;
     this.renderer.clear();
     this.renderer.render(this.escena, c);
-    this.renderer.clearDepth();
-    this.renderer.render(this.escenaCotas, c);
-    this.etiquetas.render(this.escenaCotas, c);
   }
 
   private ajustar(): void {
@@ -181,7 +170,6 @@ export class VisorTorre {
     const height = this.host.clientHeight;
     if (width < 1 || height < 1) return;
     this.renderer.setSize(width, height, false);
-    this.etiquetas.setSize(width, height);
     this.camara.aspect = width / height;
     this.camara.updateProjectionMatrix();
     if (!this.movido) this.encuadrar();

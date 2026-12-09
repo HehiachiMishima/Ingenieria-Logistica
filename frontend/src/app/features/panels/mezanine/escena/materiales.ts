@@ -1,4 +1,4 @@
-import { DoubleSide, LineBasicMaterial, Material, MeshStandardMaterial } from 'three';
+import { DoubleSide, Material, MeshStandardMaterial } from 'three';
 import { Texturas, VARIANTES } from './texturas';
 
 const estandar = (p: ConstructorParameters<typeof MeshStandardMaterial>[0]): MeshStandardMaterial =>
@@ -50,7 +50,6 @@ export function crearMateriales(t: Texturas) {
     piso: estandar({ color: 0xffffff, map: t.piso, roughness: 0.34, metalness: 0, envMapIntensity: 1.3 }),
     obligatorio: estandar({ map: t.obligatorio, roughness: 0.5, side: DoubleSide }),
     salida: estandar({ map: t.salida, roughness: 0.5, side: DoubleSide }),
-    cota: new LineBasicMaterial({ color: 0x1d63ed, depthTest: false, transparent: true }),
     cargas: VARIANTES.map(
       ([, , tipo], i) =>
         new MeshStandardMaterial({ color: 0xffffff, map: t.cargas[i], roughness: tipo === 'caja' ? 0.85 : 0.5 }),
