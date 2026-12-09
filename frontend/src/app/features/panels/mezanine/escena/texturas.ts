@@ -50,60 +50,22 @@ export const VARIANTES: readonly (readonly [string, string, 'pack' | 'caja'])[] 
 ];
 export const PACKS = 6;
 
-/**
- * Code 128: anchos en módulos (barra, espacio, barra…) de los valores 0 a 105; cada uno suma 11.
- * El 104 es el inicio del juego B.
- */
-const CODE128 = (
-  '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 ' +
-  '122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 ' +
-  '322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 ' +
-  '112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 ' +
-  '331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
-  '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 ' +
-  '124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 ' +
-  '411311 113141 114131 311141 411131 211412 211214 211232'
-).split(' ');
-const INICIO_B = 104;
-const PARADA_128 = [2, 3, 3, 1, 1, 1, 2];
-
-/** Barras y espacios, en módulos, del código 128 (juego B) de un texto ASCII imprimible. */
-export function code128B(texto: string): number[] {
-  const valores = [...texto].map((c) => c.charCodeAt(0) - 32);
-  if (valores.some((v) => v < 0 || v > 94)) throw new Error(`«${texto}» lleva caracteres que el código 128 B no admite.`);
-  const control = valores.reduce((s, v, i) => s + v * (i + 1), INICIO_B) % 103;
-  return [INICIO_B, ...valores, control].flatMap((v) => [...CODE128[v]].map(Number)).concat(PARADA_128);
-}
-
-/** Celda de cada placa en su atlas, en píxeles (las proporciones de la placa): el código de barras va a 1 px por módulo. */
+/** Celda de cada placa en su atlas, en píxeles, con las proporciones de la placa (ver `MEDIDAS.etiqueta`). */
 const ETIQUETA_PX = { ancho: 200, alto: 125, columnas: 12 } as const;
 
-/**
- * Placa de ubicación, para leerse desde el montacargas: borde negro grueso, código de barras arriba
- * y el código en letra grande abajo.
- */
+/** Placa de ubicación, para leerse desde el montacargas: borde negro grueso y el código en una línea. */
 function pintarEtiqueta(g: CanvasRenderingContext2D, ox: number, oy: number, codigo: string): void {
   const { ancho: w, alto: h } = ETIQUETA_PX;
   g.fillStyle = '#111111';
   g.fillRect(ox + 1, oy + 1, w - 2, h - 2);
   g.fillStyle = '#fbfbf8';
   g.fillRect(ox + 6, oy + 6, w - 12, h - 12);
-  g.fillStyle = '#ffffff';
-  g.fillRect(ox + 10, oy + 10, w - 20, 56);
-  const barras = code128B(codigo);
-  const modulos = barras.reduce((s, b) => s + b, 0);
-  // Con 12 caracteres son 167 módulos y quedan 10 px mudos hasta el borde negro; uno más largo se angosta.
-  const px = Math.min(1, (w - 32) / modulos);
-  let x = ox + Math.round((w - modulos * px) / 2);
   g.fillStyle = '#111111';
-  barras.forEach((b, i) => {
-    if (i % 2 === 0) g.fillRect(x, oy + 14, b * px, 48);
-    x += b * px;
-  });
-  g.font = '800 31px Arial, Helvetica, sans-serif';
+  g.font = '800 42px Arial, Helvetica, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(codigo, ox + w / 2, oy + 93, w - 18);
+  // El ancho máximo angosta las letras sin bajarles la altura: quedan altas, como en las placas de rack.
+  g.fillText(codigo, ox + w / 2, oy + h / 2 + 2, w - 24);
 }
 
 /** Atlas de etiquetas: una celda por código, en el orden dado. */

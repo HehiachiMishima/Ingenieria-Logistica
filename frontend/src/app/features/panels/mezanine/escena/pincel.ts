@@ -9,7 +9,6 @@ import {
   Matrix4,
   PlaneGeometry,
   Quaternion,
-  SphereGeometry,
   Vector3,
 } from 'three';
 import { Materiales } from './materiales';
@@ -21,10 +20,8 @@ export const CIL8 = new CylinderGeometry(0.5, 0.5, 1, 8, 1);
 /** Rodillo: sin tapas, porque sus extremos quedan dentro de los rieles (la mitad de triángulos). */
 export const RODILLO = new CylinderGeometry(0.5, 0.5, 1, 8, 1, true);
 export const PLANO = new PlaneGeometry(1, 1);
-export const ESF = new SphereGeometry(0.5, 20, 14);
-export const SEMI = new SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 /** No se liberan al desmontar el visor: las comparten todas sus instancias. */
-export const COMPARTIDAS: ReadonlySet<BufferGeometry> = new Set([BOX, CIL, CIL8, RODILLO, PLANO, ESF, SEMI]);
+export const COMPARTIDAS: ReadonlySet<BufferGeometry> = new Set([BOX, CIL, CIL8, RODILLO, PLANO]);
 
 const UP = new Vector3(0, 1, 0);
 const EJE_X = new Vector3(1, 0, 0);
@@ -65,7 +62,7 @@ class Lote {
 
 /**
  * Dibuja piezas en un lote que se vuelca al final como un InstancedMesh por pieza y material.
- * `girado()` dibuja un conjunto en coordenadas locales (escaleras, personas) y lo lleva girado a su
+ * `girado()` dibuja un conjunto en coordenadas locales (escaleras) y lo lleva girado a su
  * lugar, en el mismo lote: no suma dibujos por cuadro.
  */
 export class Pincel {
@@ -106,12 +103,6 @@ export class Pincel {
   private poner(geo: BufferGeometry, mat: Material, sombra: boolean): void {
     if (this.conBase) this.m.premultiply(this.base);
     this.lote.agregar(geo, mat, this.m, sombra);
-  }
-
-  /** Pieza de una geometría unitaria escalada (sx, sy, sz), sin giro. */
-  pieza(geo: BufferGeometry, mat: Material, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, sombra = true): void {
-    this.m.compose(this.p.set(cx, cy, cz), this.q.identity(), this.s.set(sx, sy, sz));
-    this.poner(geo, mat, sombra);
   }
 
   /** Plano vertical de w × h que mira a +z, girado `ry` en y (carteles). */
@@ -227,30 +218,6 @@ export class Pincel {
     for (const dz of [-(d / 2 - 0.075), 0, d / 2 - 0.075]) this.caja(madera, cx, by + 0.011, cz + dz, w, 0.022, 0.15, tilt);
     this.caja(this.M.carga(variante), cx, by + st + alto / 2, cz, w - 0.02, alto, d - 0.02, tilt);
     this.caja(film, cx, by + st + alto / 2 + 0.01, cz, w + 0.01, alto + 0.03, d + 0.01, tilt, 0, 0, false);
-  }
-
-  /** Persona de referencia (escala humana), con chaleco y casco, mirando hacia `ry`. */
-  persona(x: number, y: number, z: number, ry: number): void {
-    this.girado(ry, x, y, z, () => this.cuerpo());
-  }
-
-  private cuerpo(): void {
-    const M = this.M;
-    const parte = this.pieza.bind(this);
-    for (const s of [-1, 1]) {
-      parte(BOX, M.negro, s * 0.1, 0.04, 0.03, 0.12, 0.08, 0.28);
-      parte(BOX, M.pantalon, s * 0.1, 0.49, 0, 0.15, 0.82, 0.17);
-      parte(BOX, M.chaleco, s * 0.29, 1.18, 0, 0.11, 0.6, 0.12);
-      parte(ESF, M.piel, s * 0.29, 0.86, 0, 0.1, 0.1, 0.1);
-    }
-    parte(BOX, M.pantalon, 0, 1.2, 0, 0.44, 0.62, 0.24);
-    parte(BOX, M.chaleco, 0, 1.22, 0, 0.46, 0.52, 0.26);
-    parte(BOX, M.reflect, 0, 1.08, 0, 0.47, 0.045, 0.27);
-    parte(BOX, M.reflect, 0, 1.3, 0, 0.47, 0.045, 0.27);
-    parte(CIL, M.piel, 0, 1.55, 0, 0.1, 0.08, 0.1);
-    parte(ESF, M.piel, 0, 1.66, 0, 0.21, 0.24, 0.22);
-    parte(SEMI, M.casco, 0, 1.7, 0, 0.25, 0.26, 0.27);
-    parte(CIL, M.casco, 0, 1.71, 0.03, 0.31, 0.012, 0.33);
   }
 }
 

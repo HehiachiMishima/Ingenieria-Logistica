@@ -44,7 +44,7 @@ export interface TorreDef {
 export const TORRE_BASE: TorreDef = {
   nombre: 'Preparación de pañales',
   niveles: 3,
-  pasillo: 3.0,
+  pasillo: 6.0,
   paletasPorCanal: 5,
   filaB: '13C K 15C K 10C E',
   filaH: 'E 11C K 15C K 12C',

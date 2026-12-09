@@ -4,7 +4,7 @@ import { Texturas, VARIANTES } from './texturas';
 const estandar = (p: ConstructorParameters<typeof MeshStandardMaterial>[0]): MeshStandardMaterial =>
   new MeshStandardMaterial(p);
 
-/** Materiales del modelo (acero, chapa, madera, cargas, señalética, personas). */
+/** Materiales del modelo (acero, chapa, madera, cargas y señalética). */
 export function crearMateriales(t: Texturas) {
   const m = {
     estructura: estandar({ color: 0x5a5f67, metalness: 0.55, roughness: 0.42 }),
@@ -40,11 +40,6 @@ export function crearMateriales(t: Texturas) {
     etiqueta: estandar({ color: 0xffffff, roughness: 0.6 }),
     lampCaja: estandar({ color: 0x3a3d42, metalness: 0.6, roughness: 0.4 }),
     lampLuz: estandar({ color: 0x222222, emissive: 0xfff8ee, emissiveIntensity: 3.2 }),
-    piel: estandar({ color: 0xc98f68, roughness: 0.7 }),
-    chaleco: estandar({ color: 0xff5a1e, roughness: 0.6 }),
-    reflect: estandar({ color: 0xe6eaee, metalness: 0.7, roughness: 0.2 }),
-    pantalon: estandar({ color: 0x1f2b45, roughness: 0.85 }),
-    casco: estandar({ color: 0xf6c400, roughness: 0.35 }),
     piso: estandar({ color: 0xffffff, map: t.piso, roughness: 0.34, metalness: 0, envMapIntensity: 1.3 }),
     obligatorio: estandar({ map: t.obligatorio, roughness: 0.5, side: DoubleSide }),
     salida: estandar({ map: t.salida, roughness: 0.5, side: DoubleSide }),

@@ -22,7 +22,6 @@ export function construirTorre(g: GeometriaTorre, pincel: Pincel, tex: Texturas)
   frentes(g, pincel);
   lineasPiso(g, pincel);
   if (g.def.ocupacion > 0) preparacion(g, pincel);
-  personas(g, pincel);
   letrero(g, pincel, tex);
   const ubicaciones = ubicacionesTorre(g);
   barrasDePlacas(ubicaciones, g, pincel);
@@ -452,14 +451,6 @@ function preparacion(g: GeometriaTorre, P: Pincel): void {
       P.paleta(x, l * h, z, 0.55 + hash(l, i, 32) * 0.6, v, 0, 1.2, 1.0);
     });
   }
-}
-
-/* ---------- Personas de referencia (escala humana, estáticas) ---------- */
-function personas(g: GeometriaTorre, P: Pincel): void {
-  const { Lt, A, h, N } = g;
-  P.persona(Lt * 0.36, 0, A - 0.75, 0);
-  P.persona(Lt * 0.3, h, 0.75, Math.PI);
-  if (N >= 2) P.persona(Lt * 0.66, 2 * h, A / 2, Math.PI / 2);
 }
 
 /* ---------- Letrero de la zona, colgado sobre la entrada del pasillo ---------- */
