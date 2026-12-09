@@ -23,7 +23,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GeometriaTorre } from '../data/torre';
-import { Torre, construirTorre } from './construccion';
+import { construirTorre } from './construccion';
 import { Materiales, crearMateriales } from './materiales';
 import { COMPARTIDAS, Pincel } from './pincel';
 import { Texturas, crearTexturas } from './texturas';
@@ -31,6 +31,10 @@ import { Texturas, crearTexturas } from './texturas';
 const FONDO = 0xdde1e6;
 /** Con la cámara más lejos que esto la neblina se apaga: solo da profundidad en vistas cercanas. */
 const DISTANCIA_SIN_NIEBLA = 45;
+/** Neblina de las vistas cercanas: empieza y se completa a estas distancias (m). */
+const NIEBLA = [55, 130] as const;
+/** Límites de la neblina "apagada": tan lejos que no toca nada. */
+const SIN_NIEBLA = [1e6, 2e6] as const;
 /** Campo de visión vertical de la vista inicial. */
 const FOV = 36;
 
@@ -44,10 +48,9 @@ export class VisorTorre {
   private readonly escena = new Scene();
   private readonly camara = new PerspectiveCamera(FOV, 1, 0.1, 500);
   private readonly controles: OrbitControls;
-  private readonly niebla = new Fog(FONDO, 55, 130);
+  private readonly niebla = new Fog(FONDO, ...NIEBLA);
   private readonly tex: Texturas;
   private readonly M: Materiales;
-  private readonly torre: Torre;
   private readonly entorno: PMREMGenerator;
   private readonly ambiente: WebGLRenderTarget;
   private readonly observador: ResizeObserver;
@@ -69,7 +72,6 @@ export class VisorTorre {
     r.shadowMap.enabled = true;
     r.shadowMap.type = PCFShadowMap; // en three 0.187 ya es la sombra suave (PCFSoft quedó retirado)
     r.shadowMap.autoUpdate = false;
-    r.autoClear = false;
     const lienzo = r.domElement;
     // Fuera del flujo: el tamaño del lienzo nunca empuja el alto del visor (evita el bucle del ResizeObserver).
     lienzo.style.cssText =
@@ -104,8 +106,7 @@ export class VisorTorre {
     piso.position.set(g.Lt / 2, 0, g.A / 2);
     piso.receiveShadow = true;
     this.escena.add(piso);
-    this.torre = construirTorre(g, new Pincel(this.M, g.m.losa.baranda), this.tex);
-    this.escena.add(this.torre.grupo);
+    this.escena.add(construirTorre(g, new Pincel(this.M, g.m.losa.baranda), this.tex));
     r.shadowMap.needsUpdate = true;
 
     this.observador = new ResizeObserver(() => this.ajustar());
@@ -158,9 +159,9 @@ export class VisorTorre {
   private dibujar(): void {
     const c = this.camara;
     if (c.position.y < 0.25) c.position.y = 0.25;
-    this.torre.nave.visible = c.position.y < this.torre.alturaNave - 0.3;
-    this.escena.fog = c.position.distanceTo(this.controles.target) > DISTANCIA_SIN_NIEBLA ? null : this.niebla;
-    this.renderer.clear();
+    // Se mueven los límites de la neblina (uniformes) en vez de quitarla: quitarla y ponerla
+    // recompila los materiales y la imagen se trababa al acercarse.
+    [this.niebla.near, this.niebla.far] = c.position.distanceTo(this.controles.target) > DISTANCIA_SIN_NIEBLA ? SIN_NIEBLA : NIEBLA;
     this.renderer.render(this.escena, c);
   }
 

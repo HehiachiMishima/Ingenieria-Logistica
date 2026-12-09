@@ -23,5 +23,7 @@ export class MezanineLayout {
     `Modelo 3D de la torre de picking: dos filas de rack deslizante con ${this.resumen.canalesPorPiso} ` +
     `canales por piso en ${this.resumen.niveles} niveles (${this.resumen.canalesTotales} canales), ` +
     `pasillo de ${TORRE_BASE.pasillo.toLocaleString('es-PE', { minimumFractionDigits: 1 })} m ` +
-    `y ${escaleras(this.geometria.huecos.length)} dentro de las filas, con su plataforma junto al pasillo.`;
+    `y ${escaleras(this.geometria.huecos.length)} dentro de las filas, con su plataforma junto al pasillo. ` +
+    `Cada canal lleva en cada nivel, por el lado de carga, una placa grande con su ubicación ` +
+    `(área, pasillo, bahía y nivel).`;
 }

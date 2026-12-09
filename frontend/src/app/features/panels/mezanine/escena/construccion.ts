@@ -1,36 +1,76 @@
-import { BoxGeometry, Group, Mesh, PlaneGeometry } from 'three';
-import { Bloque, FilaTorre, GeometriaTorre, HuecoEscalera, puertaEntra } from '../data/torre';
-import { CIL8, Pincel } from './pincel';
+import { BufferAttribute, BufferGeometry, Group, Material, Mesh } from 'three';
+import { Bloque, FilaTorre, GeometriaTorre, HuecoEscalera, alturaRodillos, puertaEntra } from '../data/torre';
+import { Ubicacion, ubicacionesTorre } from '../data/ubicaciones';
+import { CIL8, Pincel, RODILLO } from './pincel';
 import { PACKS, Texturas, VARIANTES, hash } from './texturas';
 
-export interface Torre {
-  /** Torre, filas, escaleras, personas y letrero. */
-  readonly grupo: Group;
-  /** Techo y muros de la nave: se ocultan cuando la cámara sube por encima. */
-  readonly nave: Group;
-  readonly alturaNave: number;
-}
+/** Losa horizontal: tramo [x0, x1] × [z0, z1] con su cara superior a la altura y. */
+type Losa = readonly [x0: number, x1: number, z0: number, z1: number, y: number];
 
-/** Construye la torre de picking completa a partir de su geometría. */
-export function construirTorre(g: GeometriaTorre, pincel: Pincel, tex: Texturas): Torre {
+/**
+ * Construye la torre de picking a partir de su geometría: solo la estructura, sin nave (techo ni
+ * muros). Casi todo se dibuja por instancias agrupadas por pieza y material; las caras de las losas,
+ * que llevan textura a escala, van en dos mallas para todas las losas.
+ */
+export function construirTorre(g: GeometriaTorre, pincel: Pincel, tex: Texturas): Group {
   const grupo = new Group();
-  mezanine(g, grupo, pincel, tex);
+  const losas: Losa[] = [];
+  mezanine(g, pincel, losas);
   for (const f of g.filas) filaDeslizante(g, f, f.nombre === 'B' ? 1 : 2, pincel);
-  for (const u of g.huecos) plataforma(g, u, grupo, pincel);
+  for (const u of g.huecos) plataforma(g, u, pincel, losas);
+  for (const u of g.huecos) pincel.girado(u.rot, u.ox, 0, u.oz, () => escalera(g, pincel));
   frentes(g, pincel);
   lineasPiso(g, pincel);
   if (g.def.ocupacion > 0) preparacion(g, pincel);
+  personas(g, pincel);
+  letrero(g, pincel, tex);
+  const ubicaciones = ubicacionesTorre(g);
+  barrasDePlacas(ubicaciones, g, pincel);
   pincel.volcar(grupo);
-  for (const u of g.huecos) pincel.grupo(grupo, u.rot, u.ox, u.oz, (sg) => escalera(g, sg, pincel));
-  const nave = new Group();
-  let alturaNave = 0;
-  pincel.grupo(nave, 0, 0, 0, (sg) => {
-    alturaNave = naveIndustrial(g, sg, pincel, tex);
+  const esp = g.m.losa.espesor;
+  grupo.add(carasLosas(losas, 0, pincel.M.losa, 0.7), carasLosas(losas, -esp, pincel.M.bajoLosa, 0.5));
+  grupo.add(placas(ubicaciones, g, pincel, tex));
+  return grupo;
+}
+
+/**
+ * Cuerpo de una losa (acero, entre sus dos caras) y su tramo para las caras. El cuerpo queda 2 mm
+ * por dentro de cada cara para que no se pisen al dibujarse.
+ */
+function losa(g: GeometriaTorre, P: Pincel, losas: Losa[], x0: number, x1: number, z0: number, z1: number, y: number): void {
+  const esp = g.m.losa.espesor;
+  P.caja(P.M.estructura, (x0 + x1) / 2, y - esp / 2, (z0 + z1) / 2, x1 - x0, esp - 0.004, z1 - z0);
+  losas.push([x0, x1, z0, z1, y]);
+}
+
+/**
+ * Una cara horizontal por losa (arriba con dy = 0, abajo con dy = −espesor), todas en una malla.
+ * La textura va en metros (`escala` m por repetición), así sigue continua entre losas vecinas.
+ */
+function carasLosas(losas: readonly Losa[], dy: number, mat: Material, escala: number): Mesh {
+  const arriba = dy === 0;
+  const pos = new Float32Array(losas.length * 12);
+  const uv = new Float32Array(losas.length * 8);
+  const nor = new Float32Array(losas.length * 12);
+  const idx: number[] = [];
+  losas.forEach(([x0, x1, z0, z1, y], i) => {
+    [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([x, z], k) => {
+      pos.set([x, y + dy, z], i * 12 + k * 3);
+      nor.set([0, arriba ? 1 : -1, 0], i * 12 + k * 3);
+      uv.set([x / escala, z / escala], i * 8 + k * 2);
+    });
+    // Sentido antihorario visto desde el lado al que mira la cara.
+    const b = i * 4;
+    idx.push(...(arriba ? [b, b + 3, b + 2, b, b + 2, b + 1] : [b, b + 1, b + 2, b, b + 2, b + 3]));
   });
-  personas(g, grupo, pincel);
-  letrero(g, grupo, pincel, tex);
-  grupo.add(nave);
-  return { grupo, nave, alturaNave };
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const malla = new Mesh(geo, mat);
+  malla.castShadow = malla.receiveShadow = true;
+  return malla;
 }
 
 /** Tramos (en x) de una fila con cortes o vacíos: ahí la losa queda abierta y lleva baranda. */
@@ -49,20 +89,12 @@ function tramosAbiertos(celdas: readonly Bloque[], pitch: number): [number, numb
   return out;
 }
 
-/** Losa de w × d con la textura a la misma escala que la del pasillo (Lt × A). */
-function geometriaLosa(g: GeometriaTorre, w: number, d: number): BoxGeometry {
-  const geo = new BoxGeometry(w, g.m.losa.espesor, d);
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / g.Lt, (uv.getY(i) * d) / g.A);
-  return geo;
-}
-
 /** Columna cuadrada con su placa base y pernos. */
 function columna(g: GeometriaTorre, P: Pincel, x: number, z: number, alto: number): void {
   const { columna: c, placa } = g.m.perfiles;
   const M = P.M;
   P.caja(M.estructura, x, alto / 2, z, c, alto, c);
-  P.caja(M.vigaTecho, x, 0.0125, z, placa, 0.025, placa);
+  P.caja(M.placa, x, 0.0125, z, placa, 0.025, placa);
   const s = placa / 2 - 0.06;
   for (const [dx, dz] of [[-s, -s], [s, -s], [-s, s], [s, s]]) {
     P.cil(M.negro, x + dx, 0.045, z + dz, 0.014, 0.05, 0, 0, false, CIL8);
@@ -88,8 +120,17 @@ function puertaPasillo(g: GeometriaTorre, ext: 'inicio' | 'fin'): [number, numbe
   return [[z0, z0 + ancho]];
 }
 
+/** Puerta de paletas de la plataforma de un hueco: centrada en su frente (tramo en z), si entra. */
+function puertaPlataforma(g: GeometriaTorre, u: HuecoEscalera): [number, number][] {
+  const { m } = g;
+  const a = Math.min(u.zLosa, u.zLlegada);
+  const b = Math.max(u.zLosa, u.zLlegada);
+  const c = (a + b) / 2;
+  return g.def.puertas && puertaEntra(b - a, m) ? [[c - m.puerta.ancho / 2, c + m.puerta.ancho / 2]] : [];
+}
+
 /* ---------- Mezanine: columnas, losas, vigas y barandas del pasillo ---------- */
-function mezanine(g: GeometriaTorre, destino: Group, P: Pincel, tex: Texturas): void {
+function mezanine(g: GeometriaTorre, P: Pincel, losas: Losa[]): void {
   const { N, h, A, Lt, pitch, m } = g;
   const M = P.M;
   const E = M.estructura;
@@ -104,15 +145,10 @@ function mezanine(g: GeometriaTorre, destino: Group, P: Pincel, tex: Texturas): 
     f.celdas.forEach((c, p) => c === 'K' && columnas.push([(p + 0.5) * pitch, z]));
   }
   for (const [x, z] of columnas) columna(g, P, x, z, Htop - esp);
-  tex.losa.repeat.set(Lt / 0.7, A / 0.7);
-  tex.bajoLosa.repeat.set(Lt / 0.5, 1);
   for (let i = 1; i <= N; i++) {
     const y = i * h;
     const yv = y - esp - vb.alto / 2;
-    const losa = new Mesh(geometriaLosa(g, Lt, A), [E, E, M.losa, M.bajoLosa, E, E]);
-    losa.position.set(Lt / 2, y - esp / 2, A / 2);
-    losa.castShadow = losa.receiveShadow = true;
-    destino.add(losa);
+    losa(g, P, losas, 0, Lt, 0, A, y);
     // Vigas de borde (x), cabezales (z) y una correa por módulo.
     P.vigaI(E, 'x', 0, Lt, 0.09, yv, vb.alto, vb.ancho);
     P.vigaI(E, 'x', 0, Lt, A - 0.09, yv, vb.alto, vb.ancho);
@@ -145,14 +181,13 @@ function mezanine(g: GeometriaTorre, destino: Group, P: Pincel, tex: Texturas): 
 }
 
 /* ---------- Plataforma de un hueco de escalera: la losa sigue entre el pasillo y la escalera ---------- */
-function plataforma(g: GeometriaTorre, u: HuecoEscalera, destino: Group, P: Pincel): void {
+function plataforma(g: GeometriaTorre, u: HuecoEscalera, P: Pincel, losas: Losa[]): void {
   const { N, h, pitch, m } = g;
   const M = P.M;
   const E = M.estructura;
   const esp = m.losa.espesor;
   const vb = m.perfiles.vigaBorde;
   const co = m.perfiles.correa;
-  const w = u.x1 - u.x0;
   const za = Math.min(u.zLosa, u.zLlegada);
   const zb = Math.max(u.zLosa, u.zLlegada);
   const d = zb - za;
@@ -161,15 +196,11 @@ function plataforma(g: GeometriaTorre, u: HuecoEscalera, destino: Group, P: Pinc
   const xRack = ini ? u.x1 : u.x0;
   const hacia = ini ? 1 : -1;
   const zc = (za + zb) / 2;
-  const puerta: [number, number][] =
-    g.def.puertas && puertaEntra(d, m) ? [[zc - m.puerta.ancho / 2, zc + m.puerta.ancho / 2]] : [];
+  const puerta = puertaPlataforma(g, u);
   for (let i = 1; i <= N; i++) {
     const y = i * h;
     const yv = y - esp - vb.alto / 2;
-    const losa = new Mesh(geometriaLosa(g, w, d), [E, E, M.losa, M.bajoLosa, E, E]);
-    losa.position.set((u.x0 + u.x1) / 2, y - esp / 2, zc);
-    losa.castShadow = losa.receiveShadow = true;
-    destino.add(losa);
+    losa(g, P, losas, u.x0, u.x1, za, zb, y);
     // Viga del borde de la escalera, vigas del frente y del lado del rack, y correas.
     P.vigaI(E, 'x', u.x0, u.x1, u.zLlegada - u.lado * 0.09, yv, vb.alto, vb.ancho);
     P.vigaI(E, 'z', za, zb, xFrente + hacia * 0.09, yv, vb.alto, vb.ancho);
@@ -190,13 +221,7 @@ function frentes(g: GeometriaTorre, P: Pincel): void {
     const xE = ini ? 0 : Lt;
     const huecos = g.huecos.filter((u) => u.ext === ext);
     // Puertas: la del pasillo y la de la plataforma de cada hueco de este extremo.
-    const puertas = [...puertaPasillo(g, ext)];
-    for (const u of huecos) {
-      const a = Math.min(u.zLosa, u.zLlegada);
-      const b = Math.max(u.zLosa, u.zLlegada);
-      const c = (a + b) / 2;
-      if (g.def.puertas && puertaEntra(b - a, m)) puertas.push([c - m.puerta.ancho / 2, c + m.puerta.ancho / 2]);
-    }
+    const puertas = [...puertaPasillo(g, ext), ...huecos.flatMap((u) => puertaPlataforma(g, u))];
     for (let i = 1; i <= N; i++) {
       const y = i * h;
       for (const [a, b] of puertas) puertaPaletas(P, xE, hacia, (a + b) / 2, y, m.puerta);
@@ -246,7 +271,7 @@ function puertaPaletas(P: Pincel, xE: number, hacia: number, zc: number, y: numb
 }
 
 /* ---------- Escalera en coordenadas locales: torre con descanso por piso, llegada en z = 0 ---------- */
-function escalera(g: GeometriaTorre, sg: Group, P: Pincel): void {
+function escalera(g: GeometriaTorre, P: Pincel): void {
   const { N, h } = g;
   const { sw, r, n1, t, Ut, zF, zP, zLf, zLb } = g.esc;
   const ce = g.m.perfiles.columnaEscalera;
@@ -258,7 +283,7 @@ function escalera(g: GeometriaTorre, sg: Group, P: Pincel): void {
   const Htop = N * h;
   for (const [u, z] of [[Ut, zP - 0.07], [0.1, zP - 0.07], [Ut, zLb], [0.1, zLb]]) {
     P.caja(E, X(u), Htop / 2, z, ce, Htop, ce);
-    P.caja(M.vigaTecho, X(u), 0.0125, z, ce + 0.16, 0.025, ce + 0.16);
+    P.caja(M.placa, X(u), 0.0125, z, ce + 0.16, 0.025, ce + 0.16);
   }
   const plataforma = (u0: number, u1: number, z0: number, z1: number, y: number): void => {
     const xa = X(u0);
@@ -307,13 +332,8 @@ function escalera(g: GeometriaTorre, sg: Group, P: Pincel): void {
     bz(Ut - 0.03, zF, zP, y1);
     if (i === N) bx(0.2 + sw, Ut, zF + 0.03, y1);
   }
-  const cartel = (mat: typeof M.salida, w: number, alto: number, x: number, y: number, z: number): void => {
-    const m = new Mesh(new PlaneGeometry(w, alto), mat);
-    m.position.set(x, y, z);
-    sg.add(m);
-  };
-  cartel(M.obligatorio, 0.3, 0.42, X(Ut), 1.6, zP + 0.01);
-  cartel(M.salida, 0.5, 0.2, X(Ut), 2.25, zP + 0.01);
+  P.plano(M.obligatorio, X(Ut), 1.6, zP + 0.01, 0.3, 0.42);
+  P.plano(M.salida, X(Ut), 2.25, zP + 0.01, 0.5, 0.2);
 }
 
 /* ---------- Fila de deslizante: parantes, largueros, canales y cortes ---------- */
@@ -324,7 +344,7 @@ function filaDeslizante(g: GeometriaTorre, f: FilaTorre, id: number, P: Pincel):
   const zF = f.zFrente;
   const zK = f.zFondo;
   const th = lado < 0 ? Math.atan(pend) : -Math.atan(pend);
-  const yL = (l: number, z: number): number => m.canal.nivelSuelo + l * h + pend * Math.abs(z - zF);
+  const yL = (l: number, z: number): number => alturaRodillos(g, l, Math.abs(z - zF));
   const nfz = Math.max(2, Math.ceil(Dr / 1.15) + 1);
   const zf = Array.from({ length: nfz }, (_, j) => zF + (lado * j * Dr) / (nfz - 1));
   const pa = m.perfiles.parante;
@@ -352,7 +372,7 @@ function filaDeslizante(g: GeometriaTorre, f: FilaTorre, id: number, P: Pincel):
   // Largueros azules por nivel.
   for (const [a, b] of f.bahias) {
     for (let l = 0; l <= N; l++) {
-      for (const z of zf) P.caja(M.azul, ((a + b) / 2) * pitch, yL(l, z) - 0.11, z, (b - a) * pitch - pa.ancho, lg.alto, lg.ancho);
+      for (const z of zf) P.caja(M.azul, ((a + b) / 2) * pitch, yL(l, z) - m.canal.bajoLarguero, z, (b - a) * pitch - pa.ancho, lg.alto, lg.ancho);
     }
   }
   // Canales: rieles, rodillos, guías de entrada, tope y paletas.
@@ -372,17 +392,17 @@ function filaDeslizante(g: GeometriaTorre, f: FilaTorre, id: number, P: Pincel):
       const nr = Math.floor(Dr / 0.16);
       for (let i = 0; i < nr; i++) {
         const z = zF + lado * (0.08 + i * 0.16);
-        P.cil(M.rodillo, xc, yL(l, z), z, 0.026, rodLen, 0, Math.PI / 2, false, CIL8);
+        P.cil(M.rodillo, xc, yL(l, z), z, m.canal.radioRodillo, rodLen, 0, Math.PI / 2, false, RODILLO);
       }
       P.caja(M.amarillo, xc, yL(l, zF) + 0.07, zF - lado * 0.02, rodLen + 0.02, 0.08, 0.04);
       let cuantas = 0;
       for (let j = 0; j < g.def.paletasPorCanal; j++) if (hash(canal, j, 7) < ocupacion) cuantas++;
       const variante = Math.floor(hash(canal, 1) * PACKS);
-      const alto = Math.min(1.2 + hash(canal, 2) * 0.45, h - 0.75);
+      const alto = Math.min(m.paleta.altoMin + hash(canal, 2) * (m.paleta.altoMax - m.paleta.altoMin), h - 0.75);
       // Las paletas bajan por la pendiente hasta el frente de picking.
       for (let j = 0; j < cuantas; j++) {
         const zc = zF + lado * (0.2 + pal.d / 2 + j * (pal.d + 0.1));
-        P.paleta(xc, yL(l, zc) + 0.026, zc, alto, variante, th, pal.w, pal.d);
+        P.paleta(xc, yL(l, zc) + m.canal.radioRodillo, zc, alto, variante, th, pal.w, pal.d);
       }
     }
   });
@@ -434,73 +454,16 @@ function preparacion(g: GeometriaTorre, P: Pincel): void {
   }
 }
 
-/* ---------- Nave: techo, cerchas, rociadores, luminarias y muros ---------- */
-function naveIndustrial(g: GeometriaTorre, sg: Group, P: Pincel, tex: Texturas): number {
-  const { Lt } = g;
-  const M = P.M;
-  const xMin = Math.floor(-14 / 9) * 9;
-  const xMax = Math.ceil((Lt + 14) / 9) * 9;
-  const zMin = Math.floor((g.zMin - 11) / 3) * 3;
-  const zMax = Math.ceil((g.zMax + 11) / 3) * 3;
-  const Hn = Math.max(13.5, g.Hr + 2.4, g.N * g.h + 4.6);
-  const cx = (xMin + xMax) / 2;
-  const cz = (zMin + zMax) / 2;
-  const lx = xMax - xMin;
-  const lz = zMax - zMin;
-  for (let x = xMin; x <= xMax; x += 9) {
-    P.vigaI(M.vigaTecho, 'z', zMin, zMax, x, Hn, 0.85, 0.26);
-    P.tubo(M.rojo, x + 0.45, Hn - 0.55, zMin, x + 0.45, Hn - 0.55, zMax, 0.07, false);
-  }
-  for (let z = zMin; z <= zMax; z += 1.8) P.caja(M.vigaTecho, cx, Hn + 0.53, z, lx, 0.2, 0.07, 0, 0, 0, false);
-  for (let z = zMin + 1.5; z < zMax; z += 4.5) P.tubo(M.rojo, xMin, Hn - 0.75, z, xMax, Hn - 0.75, z, 0.05, false);
-  for (let x = xMin; x < xMax; x += 9) {
-    for (let z = zMin; z < zMax; z += 9) {
-      P.tubo(M.negro, x, Hn + 0.4, z, x + 9, Hn + 0.4, z + 9, 0.01, false);
-      P.tubo(M.negro, x + 9, Hn + 0.4, z, x, Hn + 0.4, z + 9, 0.01, false);
-    }
-  }
-  for (let x = xMin + 4.5; x < xMax; x += 6) {
-    for (let z = zMin + 3; z < zMax; z += 6.5) {
-      P.cil(M.lampCaja, x, Hn - 1.6, z, 0.32, 0.18, 0, 0, false);
-      P.cil(M.lampLuz, x, Hn - 1.7, z, 0.27, 0.02, 0, 0, false);
-      P.tubo(M.negro, x, Hn - 1.5, z, x, Hn - 0.4, z, 0.006, false);
-    }
-  }
-  const techo = new Mesh(new PlaneGeometry(lx, lz), M.panel);
-  tex.panel.repeat.set(lx / 0.9, 1);
-  techo.rotation.x = Math.PI / 2;
-  techo.position.set(cx, Hn + 0.65, cz);
-  sg.add(techo);
-  // Muros perimetrales: planos de una cara, solo se ven desde dentro.
-  const muro = (w: number, x: number, z: number, ry: number): void => {
-    const m = new Mesh(new PlaneGeometry(w, Hn + 0.7), M.panel);
-    m.position.set(x, (Hn + 0.7) / 2, z);
-    m.rotation.y = ry;
-    m.receiveShadow = true;
-    sg.add(m);
-    const zocalo = new Mesh(new PlaneGeometry(w, 1.2), M.zocalo);
-    zocalo.position.set(x, 0.6, z);
-    zocalo.rotation.y = ry;
-    zocalo.translateZ(0.02);
-    sg.add(zocalo);
-  };
-  muro(lx, cx, zMin, 0);
-  muro(lx, cx, zMax, Math.PI);
-  muro(lz, xMin, cz, Math.PI / 2);
-  muro(lz, xMax, cz, -Math.PI / 2);
-  return Hn;
-}
-
 /* ---------- Personas de referencia (escala humana, estáticas) ---------- */
-function personas(g: GeometriaTorre, destino: Group, P: Pincel): void {
+function personas(g: GeometriaTorre, P: Pincel): void {
   const { Lt, A, h, N } = g;
-  P.persona(destino, Lt * 0.36, 0, A - 0.75, 0);
-  P.persona(destino, Lt * 0.3, h, 0.75, Math.PI);
-  if (N >= 2) P.persona(destino, Lt * 0.66, 2 * h, A / 2, Math.PI / 2);
+  P.persona(Lt * 0.36, 0, A - 0.75, 0);
+  P.persona(Lt * 0.3, h, 0.75, Math.PI);
+  if (N >= 2) P.persona(Lt * 0.66, 2 * h, A / 2, Math.PI / 2);
 }
 
 /* ---------- Letrero de la zona, colgado sobre la entrada del pasillo ---------- */
-function letrero(g: GeometriaTorre, destino: Group, P: Pincel, tex: Texturas): void {
+function letrero(g: GeometriaTorre, P: Pincel, tex: Texturas): void {
   const { A, h } = g;
   const M = P.M;
   const cara = M.letrero.clone();
@@ -510,15 +473,60 @@ function letrero(g: GeometriaTorre, destino: Group, P: Pincel, tex: Texturas): v
   const alto = w * 0.292;
   const x = 2.6;
   const yTop = h - 0.06 - 0.2 - 0.12;
-  const cartel = new Mesh(new BoxGeometry(w, alto, 0.04), [M.letrero, M.letrero, M.letrero, M.letrero, cara, M.letrero]);
-  cartel.position.set(x, yTop - alto / 2, A / 2);
-  cartel.rotation.y = -Math.PI / 2;
-  cartel.castShadow = true;
-  destino.add(cartel);
-  for (const dz of [-w * 0.35, w * 0.35]) {
-    const varilla = new Mesh(CIL8, M.negro);
-    varilla.scale.set(0.012, 0.14, 0.012);
-    varilla.position.set(x, yTop + 0.06, A / 2 + dz);
-    destino.add(varilla);
+  // Chapa roja de 4 cm y, en su cara hacia la entrada (−x), el texto; cuelga de dos varillas.
+  P.caja(M.letrero, x, yTop - alto / 2, A / 2, 0.04, alto, w);
+  P.plano(cara, x - 0.021, yTop - alto / 2, A / 2, w, alto, -Math.PI / 2);
+  for (const dz of [-w * 0.35, w * 0.35]) P.cil(M.negro, x, yTop + 0.06, A / 2 + dz, 0.006, 0.14, 0, 0, false, CIL8);
+}
+
+/** Barra de la que cuelga cada placa que va al medio del nivel: de parante a parante, tras la placa. */
+const BARRA_PLACA = { alto: 0.04, fondo: 0.03, tras: 0.01 };
+
+function barrasDePlacas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pincel): void {
+  const { alto, fondo, tras } = BARRA_PLACA;
+  for (const u of lista) {
+    if (!u.barra) continue;
+    const y = u.y + g.m.etiqueta.alto / 2 - alto / 2 - tras;
+    P.caja(P.M.galv, u.x, y, u.z - u.mira * (fondo / 2 + tras), u.barra, alto, fondo);
   }
+}
+
+/**
+ * Placas de ubicación (ver `ubicacionesTorre`): un rectángulo por bahía y nivel en la cara de
+ * carga, mirando afuera. Todas van en una malla con su atlas.
+ */
+function placas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pincel, tex: Texturas): Mesh {
+  const atlas = tex.etiquetas(lista.map((u) => u.codigo));
+  const { ancho, alto } = g.m.etiqueta;
+  const pos = new Float32Array(lista.length * 12);
+  const nor = new Float32Array(lista.length * 12);
+  const uv = new Float32Array(lista.length * 8);
+  const idx: number[] = [];
+  lista.forEach((u, i) => {
+    const [u0, v0, u1, v1] = atlas.celda(i);
+    // Vista de frente, la derecha está hacia `mira` en x; esquinas en sentido antihorario.
+    const esquinas = [
+      [-1, -1, u0, v0],
+      [1, -1, u1, v0],
+      [1, 1, u1, v1],
+      [-1, 1, u0, v1],
+    ];
+    esquinas.forEach(([sx, sy, s, t], k) => {
+      pos.set([u.x + (u.mira * sx * ancho) / 2, u.y + (sy * alto) / 2, u.z], i * 12 + k * 3);
+      nor.set([0, 0, u.mira], i * 12 + k * 3);
+      uv.set([s, t], i * 8 + k * 2);
+    });
+    const b = i * 4;
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  });
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mat = P.M.etiqueta.clone();
+  mat.map = atlas.textura;
+  const malla = new Mesh(geo, mat);
+  malla.receiveShadow = true;
+  return malla;
 }

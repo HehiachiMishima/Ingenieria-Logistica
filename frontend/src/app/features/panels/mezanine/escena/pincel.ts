@@ -7,7 +7,7 @@ import {
   InstancedMesh,
   Material,
   Matrix4,
-  Mesh,
+  PlaneGeometry,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -18,10 +18,13 @@ import { Materiales } from './materiales';
 export const BOX = new BoxGeometry(1, 1, 1);
 export const CIL = new CylinderGeometry(0.5, 0.5, 1, 16, 1);
 export const CIL8 = new CylinderGeometry(0.5, 0.5, 1, 8, 1);
+/** Rodillo: sin tapas, porque sus extremos quedan dentro de los rieles (la mitad de triángulos). */
+export const RODILLO = new CylinderGeometry(0.5, 0.5, 1, 8, 1, true);
+export const PLANO = new PlaneGeometry(1, 1);
 export const ESF = new SphereGeometry(0.5, 20, 14);
 export const SEMI = new SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 /** No se liberan al desmontar el visor: las comparten todas sus instancias. */
-export const COMPARTIDAS: ReadonlySet<BufferGeometry> = new Set([BOX, CIL, CIL8, ESF, SEMI]);
+export const COMPARTIDAS: ReadonlySet<BufferGeometry> = new Set([BOX, CIL, CIL8, RODILLO, PLANO, ESF, SEMI]);
 
 const UP = new Vector3(0, 1, 0);
 const EJE_X = new Vector3(1, 0, 0);
@@ -55,15 +58,15 @@ class Lote {
       im.castShadow = t.sombra;
       im.receiveShadow = true;
       im.computeBoundingSphere();
-      im.computeBoundingBox();
       destino.add(im);
     }
   }
 }
 
 /**
- * Dibuja piezas en el lote activo. `grupo()` abre un lote propio para un subconjunto que se
- * gira y se ubica entero (escaleras): sus piezas se dibujan en coordenadas locales.
+ * Dibuja piezas en un lote que se vuelca al final como un InstancedMesh por pieza y material.
+ * `girado()` dibuja un conjunto en coordenadas locales (escaleras, personas) y lo lleva girado a su
+ * lugar, en el mismo lote: no suma dibujos por cuadro.
  */
 export class Pincel {
   private lote = new Lote();
@@ -76,6 +79,8 @@ export class Pincel {
   private readonly mm = new Matrix4();
   private readonly a = new Vector3();
   private readonly b = new Vector3();
+  private readonly base = new Matrix4();
+  private conBase = false;
 
   /** `altoBaranda`: alto de las barandas sobre su losa (del catálogo de medidas). */
   constructor(
@@ -89,32 +94,45 @@ export class Pincel {
     this.lote = new Lote();
   }
 
-  /** Dibuja con `fn` en un grupo propio girado `rot` en y y ubicado en (ox, 0, oz). */
-  grupo(padre: Group, rot: number, ox: number, oz: number, fn: (g: Group) => void): Group {
-    const g = new Group();
-    const previo = this.lote;
-    this.lote = new Lote();
-    fn(g);
-    this.lote.volcar(g);
-    this.lote = previo;
-    g.rotation.y = rot;
-    g.position.set(ox, 0, oz);
-    padre.add(g);
-    return g;
+  /** Dibuja con `fn` en coordenadas locales, girado `rot` en y y llevado a (ox, oy, oz). */
+  girado(rot: number, ox: number, oy: number, oz: number, fn: () => void): void {
+    this.base.makeRotationY(rot).setPosition(ox, oy, oz);
+    this.conBase = true;
+    fn();
+    this.conBase = false;
+  }
+
+  /** Agrega la pieza de la matriz de trabajo (`m`), pasada a coordenadas del mundo si hay giro. */
+  private poner(geo: BufferGeometry, mat: Material, sombra: boolean): void {
+    if (this.conBase) this.m.premultiply(this.base);
+    this.lote.agregar(geo, mat, this.m, sombra);
+  }
+
+  /** Pieza de una geometría unitaria escalada (sx, sy, sz), sin giro. */
+  pieza(geo: BufferGeometry, mat: Material, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, sombra = true): void {
+    this.m.compose(this.p.set(cx, cy, cz), this.q.identity(), this.s.set(sx, sy, sz));
+    this.poner(geo, mat, sombra);
+  }
+
+  /** Plano vertical de w × h que mira a +z, girado `ry` en y (carteles). */
+  plano(mat: Material, cx: number, cy: number, cz: number, w: number, h: number, ry = 0): void {
+    this.e.set(0, ry, 0);
+    this.m.compose(this.p.set(cx, cy, cz), this.q.setFromEuler(this.e), this.s.set(w, h, 1));
+    this.poner(PLANO, mat, false);
   }
 
   caja(mat: Material, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rx = 0, ry = 0, rz = 0, sombra = true): void {
     this.e.set(rx, ry, rz, 'YXZ');
     this.q.setFromEuler(this.e);
     this.m.compose(this.p.set(cx, cy, cz), this.q, this.s.set(sx, sy, sz));
-    this.lote.agregar(BOX, mat, this.m, sombra);
+    this.poner(BOX, mat, sombra);
   }
 
   cil(mat: Material, cx: number, cy: number, cz: number, r: number, largo: number, rx = 0, rz = 0, sombra = true, geo: BufferGeometry = CIL): void {
     this.e.set(rx, 0, rz, 'XYZ');
     this.q.setFromEuler(this.e);
     this.m.compose(this.p.set(cx, cy, cz), this.q, this.s.set(2 * r, largo, 2 * r));
-    this.lote.agregar(geo, mat, this.m, sombra);
+    this.poner(geo, mat, sombra);
   }
 
   tubo(mat: Material, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, sombra = true, geo: BufferGeometry = CIL8): void {
@@ -123,7 +141,7 @@ export class Pincel {
     if (largo < 1e-4) return;
     this.q.setFromUnitVectors(UP, this.d.divideScalar(largo));
     this.m.compose(this.p.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s.set(2 * r, largo, 2 * r));
-    this.lote.agregar(geo, mat, this.m, sombra);
+    this.poner(geo, mat, sombra);
   }
 
   /** Perfil rectangular de a a b (ancho w, alto h). */
@@ -135,7 +153,7 @@ export class Pincel {
     this.mm.lookAt(this.a.set(ax, ay, az), this.b.set(bx, by, bz), Math.abs(this.d.y) > 0.98 ? EJE_X : UP);
     this.q.setFromRotationMatrix(this.mm);
     this.m.compose(this.p.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s.set(w, h, largo));
-    this.lote.agregar(BOX, mat, this.m, sombra);
+    this.poner(BOX, mat, sombra);
   }
 
   /** Viga I a lo largo de x o z, de a a b, con el centro a la altura yc. */
@@ -202,26 +220,23 @@ export class Pincel {
 
   /** Paleta de madera con su carga y film (w = frente en x, d = fondo en z, tilt = pendiente). */
   paleta(cx: number, by: number, cz: number, alto: number, variante: number, tilt = 0, w = 1.0, d = 1.2): void {
-    const { madera, cargas, film } = this.M;
+    const { madera, film } = this.M;
     const st = 0.144;
     this.caja(madera, cx, by + st - 0.0125, cz, w, 0.025, d, tilt);
     for (const dx of [-(w / 2 - 0.05), 0, w / 2 - 0.05]) this.caja(madera, cx + dx, by + 0.072, cz, 0.1, 0.095, d, tilt);
     for (const dz of [-(d / 2 - 0.075), 0, d / 2 - 0.075]) this.caja(madera, cx, by + 0.011, cz + dz, w, 0.022, 0.15, tilt);
-    this.caja(cargas[variante], cx, by + st + alto / 2, cz, w - 0.02, alto, d - 0.02, tilt);
+    this.caja(this.M.carga(variante), cx, by + st + alto / 2, cz, w - 0.02, alto, d - 0.02, tilt);
     this.caja(film, cx, by + st + alto / 2 + 0.01, cz, w + 0.01, alto + 0.03, d + 0.01, tilt, 0, 0, false);
   }
 
-  /** Persona de referencia (escala humana), con chaleco y casco. */
-  persona(g: Group, x: number, y: number, z: number, ry: number): void {
+  /** Persona de referencia (escala humana), con chaleco y casco, mirando hacia `ry`. */
+  persona(x: number, y: number, z: number, ry: number): void {
+    this.girado(ry, x, y, z, () => this.cuerpo());
+  }
+
+  private cuerpo(): void {
     const M = this.M;
-    const p = new Group();
-    const parte = (geo: BufferGeometry, mat: Material, px: number, py: number, pz: number, sx: number, sy: number, sz: number): void => {
-      const malla = new Mesh(geo, mat);
-      malla.position.set(px, py, pz);
-      malla.scale.set(sx, sy, sz);
-      malla.castShadow = true;
-      p.add(malla);
-    };
+    const parte = this.pieza.bind(this);
     for (const s of [-1, 1]) {
       parte(BOX, M.negro, s * 0.1, 0.04, 0.03, 0.12, 0.08, 0.28);
       parte(BOX, M.pantalon, s * 0.1, 0.49, 0, 0.15, 0.82, 0.17);
@@ -236,9 +251,6 @@ export class Pincel {
     parte(ESF, M.piel, 0, 1.66, 0, 0.21, 0.24, 0.22);
     parte(SEMI, M.casco, 0, 1.7, 0, 0.25, 0.26, 0.27);
     parte(CIL, M.casco, 0, 1.71, 0.03, 0.31, 0.012, 0.33);
-    p.position.set(x, y, z);
-    p.rotation.y = ry;
-    g.add(p);
   }
 }
 

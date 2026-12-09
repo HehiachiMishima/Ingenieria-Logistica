@@ -19,6 +19,9 @@ export interface Medidas {
     readonly holgura: number;
     /** Separación entre paletas a lo largo del canal. */
     readonly separacion: number;
+    /** Alto de la paleta cargada: cambia de un canal a otro entre estos dos. */
+    readonly altoMin: number;
+    readonly altoMax: number;
   };
   readonly canal: {
     readonly pendiente: number;
@@ -30,6 +33,10 @@ export interface Medidas {
     readonly remate: number;
     /** Separación entre el frente del rack y el borde de la losa. */
     readonly separacionLosa: number;
+    /** Radio de los rodillos: la paleta apoya sobre ellos. */
+    readonly radioRodillo: number;
+    /** Lo que el centro de cada larguero queda bajo el eje de los rodillos. */
+    readonly bajoLarguero: number;
   };
   readonly losa: {
     /** Altura entre losas (y del suelo a la primera). */
@@ -66,12 +73,25 @@ export interface Medidas {
   };
   /** Una luminaria bajo la losa cada tantos módulos. */
   readonly luminariaCada: number;
+  /**
+   * Placa de ubicación, por el lado de carga: centrada en su bahía y al medio del espacio libre
+   * entre la paleta más alta y el larguero de arriba; en el último nivel, bajo su larguero.
+   */
+  readonly etiqueta: Perfil;
 }
 
 /** Medidas de la torre de «Preparación de pañales» (fotos y Excel «deslizante»). */
 export const MEDIDAS: Medidas = {
-  paleta: { frente: 1.0, fondo: 1.2, holgura: 0.35, separacion: 0.1 },
-  canal: { pendiente: 0.045, margen: 0.3, nivelSuelo: 0.1, remate: 0.5, separacionLosa: 0.15 },
+  paleta: { frente: 1.0, fondo: 1.2, holgura: 0.35, separacion: 0.1, altoMin: 1.2, altoMax: 1.65 },
+  canal: {
+    pendiente: 0.045,
+    margen: 0.3,
+    nivelSuelo: 0.1,
+    remate: 0.5,
+    separacionLosa: 0.15,
+    radioRodillo: 0.026,
+    bajoLarguero: 0.11,
+  },
   losa: { altura: 3.6, espesor: 0.06, baranda: 1.1 },
   escalera: { anchoTramo: 1.1, huella: 0.27, contrahuellaMax: 0.185, llegada: 1.2 },
   puerta: { ancho: 1.8, fondo: 1.45, alto: 1.2 },
@@ -86,4 +106,5 @@ export const MEDIDAS: Medidas = {
     larguero: { alto: 0.12, ancho: 0.05 },
   },
   luminariaCada: 3,
+  etiqueta: { alto: 0.5, ancho: 0.8 },
 };

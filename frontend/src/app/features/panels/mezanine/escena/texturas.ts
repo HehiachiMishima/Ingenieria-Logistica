@@ -1,4 +1,4 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
+import { CanvasTexture, ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 
 /** Generador pseudoaleatorio con semilla: las texturas salen iguales en cada carga. */
 function rnd32(semilla: number): () => number {
@@ -50,6 +50,69 @@ export const VARIANTES: readonly (readonly [string, string, 'pack' | 'caja'])[] 
 ];
 export const PACKS = 6;
 
+/**
+ * Code 128: anchos en módulos (barra, espacio, barra…) de los valores 0 a 105; cada uno suma 11.
+ * El 104 es el inicio del juego B.
+ */
+const CODE128 = (
+  '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 ' +
+  '122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 ' +
+  '322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 ' +
+  '112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 ' +
+  '331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+  '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 ' +
+  '124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 ' +
+  '411311 113141 114131 311141 411131 211412 211214 211232'
+).split(' ');
+const INICIO_B = 104;
+const PARADA_128 = [2, 3, 3, 1, 1, 1, 2];
+
+/** Barras y espacios, en módulos, del código 128 (juego B) de un texto ASCII imprimible. */
+export function code128B(texto: string): number[] {
+  const valores = [...texto].map((c) => c.charCodeAt(0) - 32);
+  if (valores.some((v) => v < 0 || v > 94)) throw new Error(`«${texto}» lleva caracteres que el código 128 B no admite.`);
+  const control = valores.reduce((s, v, i) => s + v * (i + 1), INICIO_B) % 103;
+  return [INICIO_B, ...valores, control].flatMap((v) => [...CODE128[v]].map(Number)).concat(PARADA_128);
+}
+
+/** Celda de cada placa en su atlas, en píxeles (las proporciones de la placa): el código de barras va a 1 px por módulo. */
+const ETIQUETA_PX = { ancho: 200, alto: 125, columnas: 12 } as const;
+
+/**
+ * Placa de ubicación, para leerse desde el montacargas: borde negro grueso, código de barras arriba
+ * y el código en letra grande abajo.
+ */
+function pintarEtiqueta(g: CanvasRenderingContext2D, ox: number, oy: number, codigo: string): void {
+  const { ancho: w, alto: h } = ETIQUETA_PX;
+  g.fillStyle = '#111111';
+  g.fillRect(ox + 1, oy + 1, w - 2, h - 2);
+  g.fillStyle = '#fbfbf8';
+  g.fillRect(ox + 6, oy + 6, w - 12, h - 12);
+  g.fillStyle = '#ffffff';
+  g.fillRect(ox + 10, oy + 10, w - 20, 56);
+  const barras = code128B(codigo);
+  const modulos = barras.reduce((s, b) => s + b, 0);
+  // Con 12 caracteres son 167 módulos y quedan 10 px mudos hasta el borde negro; uno más largo se angosta.
+  const px = Math.min(1, (w - 32) / modulos);
+  let x = ox + Math.round((w - modulos * px) / 2);
+  g.fillStyle = '#111111';
+  barras.forEach((b, i) => {
+    if (i % 2 === 0) g.fillRect(x, oy + 14, b * px, 48);
+    x += b * px;
+  });
+  g.font = '800 31px Arial, Helvetica, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(codigo, ox + w / 2, oy + 93, w - 18);
+}
+
+/** Atlas de etiquetas: una celda por código, en el orden dado. */
+export interface AtlasEtiquetas {
+  readonly textura: Texture;
+  /** Rectángulo de la etiqueta `i` en la textura: [u0, v0, u1, v1], con v0 abajo. */
+  celda(i: number): readonly [number, number, number, number];
+}
+
 export interface Texturas {
   readonly piso: Texture;
   readonly chapa: Texture;
@@ -57,12 +120,14 @@ export interface Texturas {
   readonly losa: Texture;
   readonly bajoLosa: Texture;
   readonly madera: Texture;
-  readonly panel: Texture;
-  readonly cargas: readonly Texture[];
+  /** Carga de la variante `i` (ver VARIANTES). */
+  carga(i: number): Texture;
   readonly obligatorio: Texture;
   readonly salida: Texture;
   /** Letrero rojo de la zona con el texto dado. */
   letrero(texto: string): Texture;
+  /** Todas las etiquetas de ubicación en una textura: una sola llamada de dibujo para todas. */
+  etiquetas(codigos: readonly string[]): AtlasEtiquetas;
   liberar(): void;
 }
 
@@ -91,9 +156,20 @@ export function crearTexturas(anisotropia: number): Texturas {
   };
 
   const piso = lienzo(1024, 1024, (g, w, h) => {
+    // Grano del concreto (#a7abae con ruido): se escribe directo en una imagen nueva. Leerlo del
+    // lienzo con getImageData obligaba al navegador a devolver la imagen y era lo más lento al abrir.
+    const ruido = rnd32(12);
+    const img = g.createImageData(w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = 167 + (ruido() - 0.5) * 22;
+      d[i] = v;
+      d[i + 1] = v + 4;
+      d[i + 2] = v + 7;
+      d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
     const r = rnd32(11);
-    g.fillStyle = '#a7abae';
-    g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) {
       const x = r() * w;
       const y = r() * h;
@@ -123,15 +199,6 @@ export function crearTexturas(anisotropia: number): Texturas {
       );
       g.stroke();
     }
-    const img = g.getImageData(0, 0, w, h);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const ruido = (r() - 0.5) * 22;
-      d[i] += ruido;
-      d[i + 1] += ruido;
-      d[i + 2] += ruido;
-    }
-    g.putImageData(img, 0, 0);
     g.fillStyle = 'rgba(70,72,76,.55)';
     g.fillRect(0, 0, w, 3);
     g.fillRect(0, 0, 3, h);
@@ -190,16 +257,7 @@ export function crearTexturas(anisotropia: number): Texturas {
     }
   });
 
-  const panel = lienzo(64, 64, (g, w, h) => {
-    g.fillStyle = '#e9ecef';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#cdd2d8';
-    g.fillRect(0, 0, 4, h);
-    g.fillStyle = '#f6f7f8';
-    g.fillRect(4, 0, 3, h);
-  });
-
-  const carga = (base: string, claro: string, tipo: 'pack' | 'caja', semilla: number): Texture =>
+  const pintarCarga = (base: string, claro: string, tipo: 'pack' | 'caja', semilla: number): Texture =>
     lienzo(512, 512, (g, w, h) => {
       const r = rnd32(semilla);
       if (tipo === 'caja') {
@@ -264,7 +322,17 @@ export function crearTexturas(anisotropia: number): Texturas {
         }
       }
     });
-  const cargas = VARIANTES.map(([base, claro, tipo], i) => carga(base, claro, tipo, 50 + i));
+  // Se pintan solo si hay paletas, la primera vez que se piden.
+  const cargas = new Map<number, Texture>();
+  const carga = (i: number): Texture => {
+    let t = cargas.get(i);
+    if (!t) {
+      const [base, claro, tipo] = VARIANTES[i];
+      t = pintarCarga(base, claro, tipo, 50 + i);
+      cargas.set(i, t);
+    }
+    return t;
+  };
 
   const obligatorio = lienzo(256, 360, (g, w, h) => {
     g.fillStyle = '#fff';
@@ -373,6 +441,25 @@ export function crearTexturas(anisotropia: number): Texturas {
     return t;
   };
 
+  const etiquetas = (codigos: readonly string[]): AtlasEtiquetas => {
+    const { ancho: w, alto: h, columnas } = ETIQUETA_PX;
+    const W = columnas * w;
+    const H = Math.max(1, Math.ceil(codigos.length / columnas)) * h;
+    const t = lienzo(W, H, (g) =>
+      codigos.forEach((c, i) => pintarEtiqueta(g, (i % columnas) * w, Math.floor(i / columnas) * h, c)),
+    );
+    t.wrapS = t.wrapT = ClampToEdgeWrapping;
+    return {
+      textura: t,
+      // Un píxel adentro de cada borde, para que al alejarse no se mezcle con la etiqueta vecina.
+      celda: (i) => {
+        const x = (i % columnas) * w;
+        const y = Math.floor(i / columnas) * h;
+        return [(x + 1) / W, 1 - (y + h - 1) / H, (x + w - 1) / W, 1 - (y + 1) / H];
+      },
+    };
+  };
+
   return {
     piso,
     chapa,
@@ -380,11 +467,11 @@ export function crearTexturas(anisotropia: number): Texturas {
     losa,
     bajoLosa,
     madera,
-    panel,
-    cargas,
+    carga,
     obligatorio,
     salida,
     letrero,
+    etiquetas,
     liberar: () => todas.forEach((t) => t.dispose()),
   };
 }

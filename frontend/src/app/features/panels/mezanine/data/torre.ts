@@ -36,6 +36,8 @@ export interface TorreDef {
   readonly puertas: boolean;
   /** Fracción de posiciones con paleta, solo visual: 0 deja solo la estructura. */
   readonly ocupacion: number;
+  /** Código de las etiquetas de ubicación (área-pasillo-bahía-nivel): el área y el pasillo de cada fila. */
+  readonly ubicacion: { readonly area: string; readonly pasilloB: number; readonly pasilloH: number };
 }
 
 /** Estado base: el Excel «deslizante». 76 canales por piso, 3 niveles, 5 paletas por canal. */
@@ -48,9 +50,14 @@ export const TORRE_BASE: TorreDef = {
   filaH: 'E 11C K 15C K 12C',
   puertas: true,
   ocupacion: 0,
+  ubicacion: { area: 'MZ', pasilloB: 32, pasilloH: 27 },
 };
 
-/** Líneas de parantes y bahías (de a 2 canales) de una fila, en número de módulo. */
+/**
+ * Líneas de marcos (parantes) y bahías de una fila, en número de módulo. Cada canal es su propia
+ * bahía, con un marco a cada lado, como en el lado de carga real; los marcos se comparten entre
+ * canales vecinos.
+ */
 export interface LineasFila {
   readonly lineas: readonly number[];
   readonly bahias: readonly (readonly [number, number])[];
@@ -237,7 +244,7 @@ const metros = (n: number): string =>
 /**
  * Reglas de la torre. Devuelve lo que está mal, en palabras; vacío si la torre se puede armar:
  * B y H miden lo mismo, sus cortes caen en el mismo módulo, cada escalera va en un extremo y
- * cabe en su hueco, y las puertas entran en sus vanos.
+ * cabe en su hueco, las puertas entran en sus vanos y la placa de ubicación cabe sobre la paleta.
  */
 export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   const errores: string[] = [];
@@ -245,6 +252,13 @@ export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   if (!(def.pasillo > 0)) errores.push('El pasillo tiene que medir más de 0 m.');
   if (!Number.isInteger(def.paletasPorCanal) || def.paletasPorCanal < 1) {
     errores.push('Las paletas por canal tienen que ser un número entero desde 1.');
+  }
+  const u = def.ubicacion;
+  if (!/^[A-Z0-9]{1,4}$/.test(u.area)) errores.push(`El área «${u.area}» tiene que ser de 1 a 4 letras o números (por ejemplo MZ).`);
+  for (const [fila, p] of [['B', u.pasilloB], ['H', u.pasilloH]] as const) {
+    if (!Number.isInteger(p) || p < 0 || p > 99) {
+      errores.push(`El pasillo de la fila ${fila} tiene que ser un número entero de 0 a 99: va con 2 cifras en la etiqueta.`);
+    }
   }
   const modE = modulosEscalera(m);
   const B = leerFila('B', def.filaB, modE);
@@ -261,6 +275,10 @@ export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   }
   if (B.celdas.length !== H.celdas.length) {
     errores.push(`La fila B mide ${B.celdas.length} módulos y la H ${H.celdas.length}: tienen que medir lo mismo.`);
+  }
+  // La bahía más alta es 2 × los módulos sin cortes (ver ubicacionesTorre) y va con 3 cifras.
+  if (2 * B.celdas.filter((c) => c !== 'K').length > 999) {
+    errores.push('La torre es tan larga que sus bahías pasan de 999: no caben en las 3 cifras de la etiqueta.');
   }
   const cortes = (celdas: readonly Bloque[]): string =>
     celdas.flatMap((c, i) => (c === 'K' ? [i + 1] : [])).join(', ') || 'ninguno';
@@ -290,6 +308,11 @@ export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   if (def.puertas && !puertaEntra(def.pasillo, m)) {
     errores.push(`La puerta de paletas (${metros(m.puerta.ancho)} m) no entra en el pasillo de ${metros(def.pasillo)} m.`);
   }
+  // Bajo el último nivel, la placa va entre la paleta y el larguero de arriba.
+  const libre = libreSobreCarga(m);
+  if (def.niveles > 1 && libre < m.etiqueta.alto) {
+    errores.push(`La placa de ubicación mide ${metros(m.etiqueta.alto)} m de alto y sobre la paleta quedan ${metros(libre)} m: no cabe.`);
+  }
   return errores;
 }
 
@@ -298,20 +321,31 @@ export function puertaEntra(vano: number, m: Medidas): boolean {
   return m.puerta.ancho + 0.2 <= vano;
 }
 
+/**
+ * Lo que queda libre en cada nivel entre lo alto de la paleta más alta y lo bajo del larguero de
+ * arriba. Ahí va la placa de ubicación, para no tapar la entrada de las paletas.
+ */
+export function libreSobreCarga(m: Medidas): number {
+  const { canal, perfiles, paleta } = m;
+  return m.losa.altura - canal.bajoLarguero - perfiles.larguero.alto / 2 - canal.radioRodillo - paleta.altoMax;
+}
+
 /* ---------- Geometría ---------- */
+
+/** Alto del eje de los rodillos del nivel `l` (0 = suelo) a `dz` del frente: el canal sube hacia la carga. */
+export function alturaRodillos(g: GeometriaTorre, l: number, dz: number): number {
+  return g.m.canal.nivelSuelo + l * g.h + g.pend * dz;
+}
 
 function lineasFila(celdas: readonly Bloque[]): LineasFila {
   const lineas = new Set<number>();
   const bahias: [number, number][] = [];
-  for (const [p, q] of tramosDe(celdas, 'C')) {
-    for (let a = p; a < q; a += 2) {
-      const b = Math.min(a + 2, q);
-      bahias.push([a, b]);
-      lineas.add(a);
-      lineas.add(b);
-    }
-  }
-  return { lineas: [...lineas].sort((a, b) => a - b), bahias };
+  celdas.forEach((c, p) => {
+    if (c !== 'C') return;
+    bahias.push([p, p + 1]);
+    lineas.add(p).add(p + 1);
+  });
+  return { lineas: [...lineas], bahias }; // ya en orden: se recorren de inicio a fin
 }
 
 /** Geometría de la torre a partir de su definición y del catálogo de medidas. */

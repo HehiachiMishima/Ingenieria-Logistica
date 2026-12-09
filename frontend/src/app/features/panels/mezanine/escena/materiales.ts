@@ -8,6 +8,7 @@ const estandar = (p: ConstructorParameters<typeof MeshStandardMaterial>[0]): Mes
 export function crearMateriales(t: Texturas) {
   const m = {
     estructura: estandar({ color: 0x5a5f67, metalness: 0.55, roughness: 0.42 }),
+    placa: estandar({ color: 0x70757d, metalness: 0.45, roughness: 0.5 }),
     chapa: estandar({ color: 0xffffff, map: t.chapa, metalness: 0.6, roughness: 0.5 }),
     peldano: estandar({ color: 0xffffff, map: t.peldano, metalness: 0.6, roughness: 0.5 }),
     losa: estandar({ color: 0xffffff, map: t.losa, metalness: 0.6, roughness: 0.5 }),
@@ -35,13 +36,10 @@ export function crearMateriales(t: Texturas) {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }),
-    rojo: estandar({ color: 0xc42a2f, metalness: 0.2, roughness: 0.45 }),
     letrero: estandar({ color: 0xd61f2a, roughness: 0.5 }),
-    vigaTecho: estandar({ color: 0x70757d, metalness: 0.45, roughness: 0.5 }),
-    panel: estandar({ color: 0xffffff, map: t.panel, roughness: 0.7, metalness: 0.1 }),
+    etiqueta: estandar({ color: 0xffffff, roughness: 0.6 }),
     lampCaja: estandar({ color: 0x3a3d42, metalness: 0.6, roughness: 0.4 }),
     lampLuz: estandar({ color: 0x222222, emissive: 0xfff8ee, emissiveIntensity: 3.2 }),
-    zocalo: estandar({ color: 0x9aa0a7, roughness: 0.8 }),
     piel: estandar({ color: 0xc98f68, roughness: 0.7 }),
     chaleco: estandar({ color: 0xff5a1e, roughness: 0.6 }),
     reflect: estandar({ color: 0xe6eaee, metalness: 0.7, roughness: 0.2 }),
@@ -50,18 +48,23 @@ export function crearMateriales(t: Texturas) {
     piso: estandar({ color: 0xffffff, map: t.piso, roughness: 0.34, metalness: 0, envMapIntensity: 1.3 }),
     obligatorio: estandar({ map: t.obligatorio, roughness: 0.5, side: DoubleSide }),
     salida: estandar({ map: t.salida, roughness: 0.5, side: DoubleSide }),
-    cargas: VARIANTES.map(
-      ([, , tipo], i) =>
-        new MeshStandardMaterial({ color: 0xffffff, map: t.cargas[i], roughness: tipo === 'caja' ? 0.85 : 0.5 }),
-    ),
   };
+  // Las cargas solo existen si hay paletas: su material (y su textura) se crea al pedirlo.
+  const cargas = new Map<number, MeshStandardMaterial>();
   return {
     ...m,
-    liberar: (): void => {
-      for (const v of Object.values(m)) {
-        if (Array.isArray(v)) v.forEach((x: Material) => x.dispose());
-        else v.dispose();
+    /** Material de la carga de la variante `i` (ver VARIANTES). */
+    carga: (i: number): Material => {
+      let c = cargas.get(i);
+      if (!c) {
+        c = estandar({ color: 0xffffff, map: t.carga(i), roughness: VARIANTES[i][2] === 'caja' ? 0.85 : 0.5 });
+        cargas.set(i, c);
       }
+      return c;
+    },
+    liberar: (): void => {
+      Object.values(m).forEach((x) => x.dispose());
+      cargas.forEach((x) => x.dispose());
     },
   };
 }
