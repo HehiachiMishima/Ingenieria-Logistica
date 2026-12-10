@@ -54,12 +54,12 @@ export interface OpcionSeleccion {
           [attr.aria-expanded]="abierto()"
           [attr.aria-controls]="listaId"
           [attr.aria-activedescendant]="
-            abierto() && filtradas().length > 0 ? listaId + '-' + resaltado() : null
+            abierto() ? idResaltado() : null
           "
           [attr.id]="campoId()"
           [attr.aria-label]="campoId() ? null : placeholder()"
           [value]="abierto() ? consulta() : (seleccion()?.etiqueta ?? '')"
-          (focus)="abrir()"
+          (focus)="alEnfocar()"
           (beforeinput)="antesDeEscribir($event)"
           (input)="escribir($any($event.target).value)"
           (keydown)="tecla($event)"
@@ -80,6 +80,7 @@ export interface OpcionSeleccion {
 
       @if (abierto()) {
         <ul
+          #lista
           class="ui-selbusc__lista"
           role="listbox"
           [attr.id]="listaId"
@@ -102,7 +103,26 @@ export interface OpcionSeleccion {
               }
             </li>
           } @empty {
-            <li class="ui-selbusc__vacio">Sin coincidencias</li>
+            <li class="ui-selbusc__vacio">
+              Sin coincidencias
+              @if (avisoSinCoincidencias() && !accionCrear()) {
+                <span class="ui-selbusc__aviso">{{ avisoSinCoincidencias() }}</span>
+              }
+            </li>
+          }
+          @if (accionCrear(); as texto) {
+            <li
+              role="option"
+              aria-selected="false"
+              [attr.id]="listaId + '-crear'"
+              class="ui-selbusc__op ui-selbusc__crear"
+              [class.ui-selbusc__op--activo]="resaltado() === filtradas().length"
+              (click)="$event.stopPropagation(); pedirCrear()"
+              (mouseenter)="resaltado.set(filtradas().length)"
+            >
+              <ui-icon name="plus" [size]="14" />
+              <span class="ui-selbusc__op-texto">{{ texto }}</span>
+            </li>
           }
         </ul>
       }
@@ -112,6 +132,7 @@ export interface OpcionSeleccion {
 export class SelectBuscable {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
+  private readonly lista = viewChild<ElementRef<HTMLUListElement>>('lista');
 
   readonly opciones = input.required<readonly OpcionSeleccion[]>();
   readonly valor = input<number | null>(null);
@@ -122,10 +143,22 @@ export class SelectBuscable {
   readonly campoId = input<string | null>(null);
   /** Muestra un botón para quitar la selección (emite null), p. ej. «Todos los clusters». */
   readonly limpiable = input(false);
+  /**
+   * Permite crear lo que no se encuentra: con texto escrito y sin una opción
+   * idéntica (sin mayúsculas ni tildes), la lista termina en «Agregar «texto»…»
+   * y al elegirlo emite `crear` con el texto. Quien la usa confirma y crea.
+   */
+  readonly permiteCrear = input(false);
+  /** Dónde se crearía, para la etiqueta de la acción: « a WMS». */
+  readonly destinoCrear = input('');
+  /** Aviso bajo «Sin coincidencias» cuando no se puede crear (p. ej. falta permiso). */
+  readonly avisoSinCoincidencias = input<string | null>(null);
 
   readonly listaId = `ui-selbusc-${++siguienteId}`;
 
   readonly valorCambia = output<number | null>();
+  /** Texto escrito (sin espacios a los lados) cuando se elige «Agregar…». */
+  readonly crear = output<string>();
 
   readonly abierto = signal(false);
   readonly consulta = signal('');
@@ -133,11 +166,50 @@ export class SelectBuscable {
 
   readonly seleccion = computed(() => this.opciones().find((o) => o.id === this.valor()) ?? null);
 
+  /** Etiquetas ya normalizadas (sin tildes ni mayúsculas): se calculan una vez por lista, no en cada tecla. */
+  private readonly indice = computed(() =>
+    this.opciones().map((o) => ({ o, texto: normalizarTexto(o.etiqueta) })),
+  );
+
+  /**
+   * Búsqueda por palabras: cada palabra escrita debe aparecer en la etiqueta, en
+   * cualquier parte y orden («perdida secuencia» encuentra «Pérdida de secuencia AFRAME»).
+   */
   readonly filtradas = computed(() => {
-    const q = normalizarTexto(this.consulta());
-    if (!q) return this.opciones();
-    return this.opciones().filter((o) => normalizarTexto(o.etiqueta).includes(q));
+    const palabras = normalizarTexto(this.consulta()).split(/\s+/).filter(Boolean);
+    if (palabras.length === 0) return this.opciones();
+    return this.indice()
+      .filter(({ texto }) => palabras.every((p) => texto.includes(p)))
+      .map(({ o }) => o);
   });
+
+  /** Etiqueta de la acción «Agregar…», o null si no corresponde mostrarla. */
+  readonly accionCrear = computed(() => {
+    const texto = this.consulta().trim();
+    if (!this.permiteCrear() || texto.length < 2) {
+      return null;
+    }
+    const q = normalizarTexto(texto);
+    const existe = this.opciones().some((o) => normalizarTexto(o.etiqueta).trim() === q);
+    return existe ? null : `Agregar «${texto}»${this.destinoCrear()}`;
+  });
+
+  /** Opciones + la acción «Agregar…» (la última posición del teclado). */
+  private readonly totalElegibles = computed(() => this.filtradas().length + (this.accionCrear() ? 1 : 0));
+
+  readonly idResaltado = computed(() => {
+    const i = this.resaltado();
+    if (i < this.filtradas().length) {
+      return this.listaId + '-' + i;
+    }
+    return this.accionCrear() ? this.listaId + '-crear' : null;
+  });
+
+  /**
+   * Tras «Agregar…» el diálogo de confirmación devuelve el foco a este campo al
+   * cerrarse: ese foco no debe volver a abrir la lista (taparía el siguiente campo).
+   */
+  private ignorarProximoFoco = false;
 
   private ultimoValor: number | null = this.valor();
 
@@ -146,6 +218,21 @@ export class SelectBuscable {
       if (this.abierto()) {
         queueMicrotask(() => this.campo()?.nativeElement?.focus());
       }
+    });
+
+    // Lista y opción marcada a la vista: dentro de un diálogo o panel con scroll
+    // (ventanas bajas, zoom alto) la lista podía quedar tapada por su pie.
+    effect(() => {
+      const lista = this.lista()?.nativeElement;
+      this.resaltado();
+      this.filtradas();
+      if (!lista) {
+        return;
+      }
+      requestAnimationFrame(() => {
+        lista.scrollIntoView({ block: 'nearest' });
+        lista.querySelector('.ui-selbusc__op--activo')?.scrollIntoView({ block: 'nearest' });
+      });
     });
 
     // Si el valor cambia desde fuera (p.ej. "Limpiar filtros"), resetea el texto.
@@ -157,6 +244,15 @@ export class SelectBuscable {
         this.resaltado.set(0);
       }
     });
+  }
+
+  /** Al recibir el foco (Tab o clic) se abre, salvo el foco que devuelve la confirmación de «Agregar…». */
+  alEnfocar(): void {
+    if (this.ignorarProximoFoco) {
+      this.ignorarProximoFoco = false;
+      return;
+    }
+    this.abrir();
   }
 
   abrir(): void {
@@ -188,6 +284,7 @@ export class SelectBuscable {
 
   /** Un clic sobre el campo cerrado vuelve a abrir la lista. */
   alHacerClic(): void {
+    this.ignorarProximoFoco = false;
     if (!this.abierto()) {
       this.abrir();
     }
@@ -207,6 +304,16 @@ export class SelectBuscable {
     this.cerrar();
   }
 
+  pedirCrear(): void {
+    const texto = this.consulta().trim();
+    if (!texto) {
+      return;
+    }
+    this.cerrar();
+    this.ignorarProximoFoco = true;
+    this.crear.emit(texto);
+  }
+
   elegir(op: OpcionSeleccion): void {
     this.valorCambia.emit(op.id);
     // Mantiene el foco para poder escribir de nuevo sin volver a hacer clic.
@@ -216,6 +323,7 @@ export class SelectBuscable {
 
   tecla(evento: KeyboardEvent): void {
     const opciones = this.filtradas();
+    const total = this.totalElegibles();
     switch (evento.key) {
       case 'Escape':
         this.cerrar();
@@ -225,7 +333,7 @@ export class SelectBuscable {
         const estabaAbierto = this.abierto();
         this.abrir();
         if (estabaAbierto) {
-          this.resaltado.update((i) => Math.min(i + 1, Math.max(opciones.length - 1, 0)));
+          this.resaltado.update((i) => Math.min(i + 1, Math.max(total - 1, 0)));
         }
         break;
       }
@@ -240,7 +348,11 @@ export class SelectBuscable {
           break;
         }
         const op = opciones[this.resaltado()];
-        if (op) this.elegir(op);
+        if (op) {
+          this.elegir(op);
+        } else if (this.accionCrear() && this.resaltado() === opciones.length) {
+          this.pedirCrear();
+        }
         break;
       }
       case 'Tab':

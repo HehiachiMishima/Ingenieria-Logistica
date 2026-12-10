@@ -27,47 +27,31 @@
   <section class="filtro-seccion">
     <h3 class="filtro-seccion__titulo"><ui-icon name="sistema" [size]="15" /> Operación</h3>
     <div class="ui-field">
-      <label class="ui-label">Centro</label>
-      <select class="ui-select" [value]="filtroCentro() ?? ''" (change)="setFiltroCentro($event)">
-        <option value="">Todos los centros</option>
-        @for (centro of centros(); track centro.id) {
-        <option [value]="centro.id">{{ centro.centro }}</option>
-        }
-      </select>
+      <label class="ui-label" for="dash-f-centro">Centro</label>
+      <ui-select-buscable campoId="dash-f-centro" [opciones]="opcionesCentros()" [valor]="filtroCentro()"
+        placeholder="Todos los centros" [limpiable]="true" (valorCambia)="setFiltroCentro($event)" />
     </div>
     <div class="ui-field">
-      <label class="ui-label">Sistema</label>
-      <select class="ui-select" [value]="filtroSistema() ?? ''" (change)="setFiltroSistema($event)">
-        <option value="">Todos los sistemas</option>
-        @for (sistema of sistemas(); track sistema.id) {
-        <option [value]="sistema.id">{{ sistema.sistema }}</option>
-        }
-      </select>
+      <label class="ui-label" for="dash-f-sistema">Sistema</label>
+      <ui-select-buscable campoId="dash-f-sistema" [opciones]="opcionesSistemas()" [valor]="filtroSistema()"
+        placeholder="Todos los sistemas" [limpiable]="true" (valorCambia)="setFiltroSistema($event)" />
     </div>
   </section>
 
   <section class="filtro-seccion">
     <h3 class="filtro-seccion__titulo"><ui-icon name="responsable" [size]="15" /> Responsabilidad</h3>
     <div class="ui-field">
-      <label class="ui-label">Área</label>
-      <select class="ui-select" [value]="filtroArea() ?? ''" (change)="setFiltroArea($event)">
-        <option value="">Todas las áreas</option>
-        @for (area of areas(); track area.id) {
-        <option [value]="area.id">{{ area.area }}</option>
-        }
-      </select>
+      <label class="ui-label" for="dash-f-area">Área</label>
+      <ui-select-buscable campoId="dash-f-area" [opciones]="opcionesAreas()" [valor]="filtroArea()"
+        placeholder="Todas las áreas" [limpiable]="true" (valorCambia)="setFiltroArea($event)" />
     </div>
     <div class="ui-field">
-      <label class="ui-label">Responsable</label>
-      <select class="ui-select" [value]="filtroResponsable() ?? ''" (change)="setFiltroResponsable($event)"
-        [disabled]="filtroArea() === null || cargandoResponsablesFiltro()">
-        <option value="">
-          {{ filtroArea() === null ? 'Elige un área primero' : (cargandoResponsablesFiltro() ? 'Cargando…' : 'Todos') }}
-        </option>
-        @for (responsable of responsablesFiltro(); track responsable.id) {
-        <option [value]="responsable.id">{{ responsable.responsable }}</option>
-        }
-      </select>
+      <label class="ui-label" for="dash-f-responsable">Responsable</label>
+      <ui-select-buscable campoId="dash-f-responsable" [opciones]="opcionesResponsablesFiltro()"
+        [valor]="filtroResponsable()"
+        [placeholder]="filtroArea() === null ? 'Elige un área primero' : (cargandoResponsablesFiltro() ? 'Cargando…' : 'Todos')"
+        [deshabilitado]="filtroArea() === null || cargandoResponsablesFiltro()" [limpiable]="true"
+        (valorCambia)="setFiltroResponsable($event)" />
     </div>
   </section>
 

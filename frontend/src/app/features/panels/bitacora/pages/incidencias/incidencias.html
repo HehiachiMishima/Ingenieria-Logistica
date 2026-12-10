@@ -63,51 +63,53 @@
   <section class="filtro-seccion">
     <h3 class="filtro-seccion__titulo"><ui-icon name="sistema" [size]="15" /> Operación</h3>
     <div class="ui-field">
-      <label class="ui-label">Centro</label>
-      <select class="ui-select" [value]="filtroCentro() ?? ''" (change)="setFiltroCentro($event)">
-        <option value="">Todos los centros</option>
-        @for (centro of centros(); track centro.id) {
-          <option [value]="centro.id">{{ centro.centro }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-f-centro">Centro</label>
+      <ui-select-buscable
+        campoId="inc-f-centro"
+        [opciones]="opcionesCentros()"
+        [valor]="filtroCentro()"
+        placeholder="Todos los centros"
+        [limpiable]="true"
+        (valorCambia)="setFiltroCentro($event)"
+      />
     </div>
     <div class="ui-field">
-      <label class="ui-label">Sistema</label>
-      <select class="ui-select" [value]="filtroSistema() ?? ''" (change)="setFiltroSistema($event)">
-        <option value="">Todos los sistemas</option>
-        @for (sistema of sistemas(); track sistema.id) {
-          <option [value]="sistema.id">{{ sistema.sistema }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-f-sistema">Sistema</label>
+      <ui-select-buscable
+        campoId="inc-f-sistema"
+        [opciones]="opcionesSistemas()"
+        [valor]="filtroSistema()"
+        placeholder="Todos los sistemas"
+        [limpiable]="true"
+        (valorCambia)="setFiltroSistema($event)"
+      />
     </div>
   </section>
 
   <section class="filtro-seccion">
     <h3 class="filtro-seccion__titulo"><ui-icon name="responsable" [size]="15" /> Responsabilidad</h3>
     <div class="ui-field">
-      <label class="ui-label">Área</label>
-      <select class="ui-select" [value]="filtroArea() ?? ''" (change)="setFiltroArea($event)">
-        <option value="">Todas las áreas</option>
-        @for (area of areas(); track area.id) {
-          <option [value]="area.id">{{ area.area }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-f-area">Área</label>
+      <ui-select-buscable
+        campoId="inc-f-area"
+        [opciones]="opcionesAreas()"
+        [valor]="filtroArea()"
+        placeholder="Todas las áreas"
+        [limpiable]="true"
+        (valorCambia)="setFiltroArea($event)"
+      />
     </div>
     <div class="ui-field">
-      <label class="ui-label">Responsable</label>
-      <select
-        class="ui-select"
-        [value]="filtroResponsable() ?? ''"
-        (change)="setFiltroResponsable($event)"
-        [disabled]="filtroArea() === null || cargandoResponsablesFiltro()"
-      >
-        <option value="">
-          {{ filtroArea() === null ? 'Elige un área primero' : (cargandoResponsablesFiltro() ? 'Cargando…' : 'Todos') }}
-        </option>
-        @for (responsable of responsablesFiltro(); track responsable.id) {
-          <option [value]="responsable.id">{{ responsable.responsable }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-f-responsable">Responsable</label>
+      <ui-select-buscable
+        campoId="inc-f-responsable"
+        [opciones]="opcionesResponsablesFiltro()"
+        [valor]="filtroResponsable()"
+        [placeholder]="filtroArea() === null ? 'Elige un área primero' : (cargandoResponsablesFiltro() ? 'Cargando…' : 'Todos')"
+        [deshabilitado]="filtroArea() === null || cargandoResponsablesFiltro()"
+        [limpiable]="true"
+        (valorCambia)="setFiltroResponsable($event)"
+      />
     </div>
   </section>
 
@@ -275,51 +277,56 @@
 >
   <form class="grid-form" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
     <div class="ui-field">
-      <label class="ui-label">Centro <span class="ui-required">*</span></label>
-      <select
-        class="ui-select"
-        [class.ui-input--invalid]="campoInvalido('idDataCentro')"
-        formControlName="idDataCentro"
-      >
-        <option [ngValue]="null">— Selecciona un centro —</option>
-        @for (centro of centros(); track centro.id) {
-          <option [ngValue]="centro.id">{{ centro.centro }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-centro">Centro <span class="ui-required">*</span></label>
+      <ui-select-buscable
+        campoId="inc-centro"
+        [opciones]="opcionesCentros()"
+        [valor]="formulario.controls.idDataCentro.value"
+        placeholder="Buscar centro…"
+        [invalido]="campoInvalido('idDataCentro')"
+        [permiteCrear]="puedeAgregarCatalogo()"
+        destinoCrear=" como centro"
+        [avisoSinCoincidencias]="avisoSinPermiso()"
+        (valorCambia)="elegirCampo('idDataCentro', $event)"
+        (crear)="pedirAlta('centro', $event)"
+      />
       @if (campoInvalido('idDataCentro')) { <span class="ui-error">El centro es obligatorio.</span> }
     </div>
 
     <div class="ui-field">
-      <label class="ui-label">Sistema <span class="ui-required">*</span></label>
-      <select
-        class="ui-select"
-        [class.ui-input--invalid]="campoInvalido('idDataSistema')"
-        formControlName="idDataSistema"
-      >
-        <option [ngValue]="null">— Selecciona un sistema —</option>
-        @for (sistema of sistemas(); track sistema.id) {
-          <option [ngValue]="sistema.id">{{ sistema.sistema }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-sistema">Sistema <span class="ui-required">*</span></label>
+      <ui-select-buscable
+        campoId="inc-sistema"
+        [opciones]="opcionesSistemas()"
+        [valor]="formulario.controls.idDataSistema.value"
+        placeholder="Buscar sistema…"
+        [invalido]="campoInvalido('idDataSistema')"
+        [permiteCrear]="puedeAgregarCatalogo()"
+        destinoCrear=" como sistema"
+        [avisoSinCoincidencias]="avisoSinPermiso()"
+        (valorCambia)="elegirCampo('idDataSistema', $event)"
+        (crear)="pedirAlta('sistema', $event)"
+      />
       @if (campoInvalido('idDataSistema')) { <span class="ui-error">El sistema es obligatorio.</span> }
     </div>
 
     <div class="ui-field">
-      <label class="ui-label">Tipo de incidencia <span class="ui-required">*</span></label>
-      <select
-        class="ui-select"
-        [class.ui-input--invalid]="campoInvalido('idDataIncidencia')"
-        formControlName="idDataIncidencia"
-      >
-        <option [ngValue]="null">
-          {{ formulario.controls.idDataSistema.value === null
-            ? '— Elige un sistema primero —'
-            : (cargandoFormTipos() ? 'Cargando…' : '— Selecciona un tipo —') }}
-        </option>
-        @for (tipo of formTipos(); track tipo.id) {
-          <option [ngValue]="tipo.id">{{ tipo.incidencia }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-tipo">Tipo de incidencia <span class="ui-required">*</span></label>
+      <ui-select-buscable
+        campoId="inc-tipo"
+        [opciones]="opcionesTipos()"
+        [valor]="formulario.controls.idDataIncidencia.value"
+        [placeholder]="formulario.controls.idDataSistema.value === null
+          ? 'Elige un sistema primero'
+          : (cargandoFormTipos() ? 'Cargando…' : 'Buscar tipo…')"
+        [deshabilitado]="formulario.controls.idDataSistema.value === null || cargandoFormTipos()"
+        [invalido]="campoInvalido('idDataIncidencia')"
+        [permiteCrear]="puedeAgregarCatalogo() && sistemaElegido() !== null"
+        [destinoCrear]="' a ' + (sistemaElegido()?.nombre ?? '')"
+        [avisoSinCoincidencias]="avisoSinPermiso()"
+        (valorCambia)="elegirCampo('idDataIncidencia', $event)"
+        (crear)="pedirAlta('tipo', $event)"
+      />
       @if (campoInvalido('idDataIncidencia')) {
         <span class="ui-error">El tipo de incidencia es obligatorio.</span>
       }
@@ -337,36 +344,39 @@
     </div>
 
     <div class="ui-field">
-      <label class="ui-label">Área <span class="ui-required">*</span></label>
-      <select
-        class="ui-select"
-        [class.ui-input--invalid]="campoInvalido('idDataArea')"
-        formControlName="idDataArea"
-      >
-        <option [ngValue]="null">— Selecciona un área —</option>
-        @for (area of areas(); track area.id) {
-          <option [ngValue]="area.id">{{ area.area }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-area">Área <span class="ui-required">*</span></label>
+      <ui-select-buscable
+        campoId="inc-area"
+        [opciones]="opcionesAreas()"
+        [valor]="formulario.controls.idDataArea.value"
+        placeholder="Buscar área…"
+        [invalido]="campoInvalido('idDataArea')"
+        [permiteCrear]="puedeAgregarCatalogo()"
+        destinoCrear=" como área"
+        [avisoSinCoincidencias]="avisoSinPermiso()"
+        (valorCambia)="elegirCampo('idDataArea', $event)"
+        (crear)="pedirAlta('area', $event)"
+      />
       @if (campoInvalido('idDataArea')) { <span class="ui-error">El área es obligatoria.</span> }
     </div>
 
     <div class="ui-field">
-      <label class="ui-label">Responsable <span class="ui-required">*</span></label>
-      <select
-        class="ui-select"
-        [class.ui-input--invalid]="campoInvalido('idDataResponsable')"
-        formControlName="idDataResponsable"
-      >
-        <option [ngValue]="null">
-          {{ formulario.controls.idDataArea.value === null
-            ? '— Elige un área primero —'
-            : (cargandoFormResponsables() ? 'Cargando…' : '— Selecciona un responsable —') }}
-        </option>
-        @for (responsable of formResponsables(); track responsable.id) {
-          <option [ngValue]="responsable.id">{{ responsable.responsable }}</option>
-        }
-      </select>
+      <label class="ui-label" for="inc-responsable">Responsable <span class="ui-required">*</span></label>
+      <ui-select-buscable
+        campoId="inc-responsable"
+        [opciones]="opcionesResponsables()"
+        [valor]="formulario.controls.idDataResponsable.value"
+        [placeholder]="formulario.controls.idDataArea.value === null
+          ? 'Elige un área primero'
+          : (cargandoFormResponsables() ? 'Cargando…' : 'Buscar responsable…')"
+        [deshabilitado]="formulario.controls.idDataArea.value === null || cargandoFormResponsables()"
+        [invalido]="campoInvalido('idDataResponsable')"
+        [permiteCrear]="puedeAgregarCatalogo() && areaElegida() !== null"
+        [destinoCrear]="' a ' + (areaElegida()?.nombre ?? '')"
+        [avisoSinCoincidencias]="avisoSinPermiso()"
+        (valorCambia)="elegirCampo('idDataResponsable', $event)"
+        (crear)="pedirAlta('responsable', $event)"
+      />
       @if (campoInvalido('idDataResponsable')) {
         <span class="ui-error">El responsable es obligatorio.</span>
       }
@@ -622,3 +632,6 @@
     </button>
   </div>
 </ui-modal>
+
+<!-- Alta rápida de un catálogo desde los buscadores del registro (sin salir del formulario). -->
+<app-agregar-catalogo [pedido]="pedidoAlta()" (creado)="alAgregar($event)" (cerrado)="pedidoAlta.set(null)" />

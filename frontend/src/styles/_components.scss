@@ -1824,6 +1824,32 @@ $pf-entrada: cubic-bezier(0.7, 0, 0.84, 0);
   text-align: center;
 }
 
+/* «Agregar «texto»…»: última fila de la lista cuando lo escrito no existe ([permiteCrear]). */
+.ui-selbusc__crear {
+  justify-content: flex-start;
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--border);
+  color: var(--accent);
+  font-weight: 600;
+
+  > ui-icon {
+    flex: none;
+  }
+
+  /* Se lee entero: el nombre y dónde se agregará («… a WMS»), en varias líneas si hace falta. */
+  .ui-selbusc__op-texto {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Aviso bajo «Sin coincidencias» cuando no se puede agregar (p. ej. sin permiso). */
+.ui-selbusc__aviso {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-xs);
+}
+
 /* ===== Atlas: piezas compartidas ===== */
 
 /* Estado «en vivo» (topbar, cabeceras): ficha con pestaña verde y un cuadro blanco que late. */

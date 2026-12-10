@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, concatMap, debounceTime, finalize, from, map, merge } from 'rxjs';
@@ -14,7 +14,7 @@ import { CONFIG } from '../../../../../core/config/configuracion';
 import { PERMISOS } from '../../../../../core/config/permisos';
 import { mensajeDeError } from '../../../../../core/errors/error.util';
 import { exportarCsv } from '../../../../../core/utils/csv.util';
-import { valorNumero, valorTexto } from '../../../../../core/utils/evento.util';
+import { valorTexto } from '../../../../../core/utils/evento.util';
 import { diaDeInstante, duracionHhmm, hoy } from '../../../../../core/utils/fecha.util';
 import { ListadoRemoto } from '../../../../../core/utils/listado-remoto';
 import { OpcionesDependientes } from '../../../../../core/utils/opciones-dependientes';
@@ -29,6 +29,14 @@ import { AreasApi } from '../../data/areas.api';
 import { BitacoraCatalogos } from '../../state/bitacora-catalogos';
 import { PieCampo, textoRequerido } from '../../ui/pie-campo';
 import { EntradaCompleta } from '../../ui/entrada-completa';
+import { AgregarCatalogo } from './agregar-catalogo/agregar-catalogo';
+import {
+  AltaCatalogo,
+  CatalogoBitacora,
+  PedidoAlta,
+} from './agregar-catalogo/agregar-catalogo.logica';
+import { SesionStore } from '../../../../../core/services/sesion';
+import { OpcionSeleccion, SelectBuscable } from '../../../../../shared/ui/select-buscable/select-buscable';
 import { DirectorioUsuarios } from '../../../../../core/services/directorio-usuarios';
 import { IncidenciasApi } from '../../data/incidencias.api';
 import { Notificaciones } from '../../../../../core/services/notificaciones';
@@ -74,6 +82,9 @@ import {
 const MAX_TICKET = 59;
 const MAX_DESCRIPCION = 255;
 
+/** Campos del registro que se eligen de un catálogo (con buscador). */
+type CampoCatalogo = 'idDataCentro' | 'idDataSistema' | 'idDataIncidencia' | 'idDataArea' | 'idDataResponsable';
+
 type CampoFormulario =
   | 'idDataCentro'
   | 'idDataSistema'
@@ -104,6 +115,8 @@ type CampoFormulario =
     RangoRapido,
     PieCampo,
     EntradaCompleta,
+    SelectBuscable,
+    AgregarCatalogo,
   ],
   templateUrl: './incidencias.html',
   styleUrl: './incidencias.scss',
@@ -117,6 +130,7 @@ export class Incidencias {
   private readonly notificaciones = inject(Notificaciones);
   private readonly directorio = inject(DirectorioUsuarios);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly sesion = inject(SesionStore);
 
   readonly permisos = PERMISOS;
   readonly maxTicket = MAX_TICKET;
@@ -485,27 +499,152 @@ export class Incidencias {
     this.panelFiltros.alternar();
   }
 
-  setFiltroCentro(evento: Event): void {
-    this.filtroCentro.set(valorNumero(evento));
-    this.cargarDesde(1);
+  // Filtros con buscador: reciben el id elegido (null = todos). Elegir el mismo no recarga.
+  setFiltroCentro(id: number | null): void {
+    if (id !== this.filtroCentro()) {
+      this.filtroCentro.set(id);
+      this.cargarDesde(1);
+    }
   }
 
-  setFiltroSistema(evento: Event): void {
-    this.filtroSistema.set(valorNumero(evento));
-    this.cargarDesde(1);
+  setFiltroSistema(id: number | null): void {
+    if (id !== this.filtroSistema()) {
+      this.filtroSistema.set(id);
+      this.cargarDesde(1);
+    }
   }
 
-  setFiltroArea(evento: Event): void {
-    const areaId = valorNumero(evento);
+  setFiltroArea(areaId: number | null): void {
+    if (areaId === this.filtroArea()) {
+      return;
+    }
     this.filtroArea.set(areaId);
     this.filtroResponsable.set(null);
     this.responsablesDelFiltro.elegir(areaId);
     this.cargarDesde(1);
   }
 
-  setFiltroResponsable(evento: Event): void {
-    this.filtroResponsable.set(valorNumero(evento));
-    this.cargarDesde(1);
+  setFiltroResponsable(id: number | null): void {
+    if (id !== this.filtroResponsable()) {
+      this.filtroResponsable.set(id);
+      this.cargarDesde(1);
+    }
+  }
+
+  // ---------------- Campos del registro con buscador ----------------
+
+  /** Elegir en un buscador del registro: fija el valor y lo marca tocado (como un select). */
+  elegirCampo(campo: CampoCatalogo, id: number | null): void {
+    const control = this.formulario.controls[campo];
+    control.setValue(id);
+    control.markAsTouched();
+    control.markAsDirty();
+  }
+
+  /** Solo quien puede crear en Control ve «Agregar…» en los buscadores del registro. */
+  readonly puedeAgregarCatalogo = computed(() =>
+    this.sesion.permisos().includes(PERMISOS.CREAR_CONTROL),
+  );
+  readonly avisoSinPermiso = computed(() =>
+    this.puedeAgregarCatalogo() ? null : 'No existe. Pide que lo agreguen en Control.',
+  );
+
+  /** Sistema y área elegidos en el registro: destino de «Agregar tipo/responsable a …». */
+  private readonly sistemaIdForm = toSignal(this.formulario.controls.idDataSistema.valueChanges, {
+    initialValue: null,
+  });
+  private readonly areaIdForm = toSignal(this.formulario.controls.idDataArea.valueChanges, {
+    initialValue: null,
+  });
+  readonly sistemaElegido = computed(() => {
+    const s = this.sistemas().find((x) => x.id === this.sistemaIdForm());
+    return s ? { id: s.id, nombre: s.sistema } : null;
+  });
+  readonly areaElegida = computed(() => {
+    const a = this.areas().find((x) => x.id === this.areaIdForm());
+    return a ? { id: a.id, nombre: a.area } : null;
+  });
+
+  /** Opciones de los buscadores (registro y filtros). */
+  readonly opcionesCentros = computed<OpcionSeleccion[]>(() =>
+    this.centros().map((c) => ({ id: c.id, etiqueta: c.centro })),
+  );
+  readonly opcionesSistemas = computed<OpcionSeleccion[]>(() =>
+    this.sistemas().map((s) => ({ id: s.id, etiqueta: s.sistema })),
+  );
+  readonly opcionesAreas = computed<OpcionSeleccion[]>(() =>
+    this.areas().map((a) => ({ id: a.id, etiqueta: a.area })),
+  );
+  readonly opcionesTipos = computed<OpcionSeleccion[]>(() =>
+    this.formTipos().map((t) => ({ id: t.id, etiqueta: t.incidencia })),
+  );
+  readonly opcionesResponsables = computed<OpcionSeleccion[]>(() =>
+    this.formResponsables().map((r) => ({ id: r.id, etiqueta: r.responsable })),
+  );
+  readonly opcionesResponsablesFiltro = computed<OpcionSeleccion[]>(() =>
+    this.responsablesFiltro().map((r) => ({ id: r.id, etiqueta: r.responsable })),
+  );
+
+  /** Pedido de alta en curso (abre la confirmación); null = cerrada. */
+  readonly pedidoAlta = signal<PedidoAlta | null>(null);
+
+  pedirAlta(catalogo: CatalogoBitacora, nombre: string): void {
+    const nombres = <T>(lista: readonly T[], f: (x: T) => string) => lista.map(f);
+    switch (catalogo) {
+      case 'centro':
+        this.pedidoAlta.set({ catalogo, nombre, padre: null, existentes: nombres(this.centros(), (c) => c.centro) });
+        break;
+      case 'sistema':
+        this.pedidoAlta.set({ catalogo, nombre, padre: null, existentes: nombres(this.sistemas(), (s) => s.sistema) });
+        break;
+      case 'area':
+        this.pedidoAlta.set({ catalogo, nombre, padre: null, existentes: nombres(this.areas(), (a) => a.area) });
+        break;
+      case 'tipo': {
+        const sistema = this.sistemaElegido();
+        if (sistema) {
+          this.pedidoAlta.set({ catalogo, nombre, padre: sistema, existentes: nombres(this.formTipos(), (t) => t.incidencia) });
+        }
+        break;
+      }
+      case 'responsable': {
+        const area = this.areaElegida();
+        if (area) {
+          this.pedidoAlta.set({
+            catalogo,
+            nombre,
+            padre: area,
+            existentes: nombres(this.formResponsables(), (r) => r.responsable),
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  /** Lo agregado queda elegido en su campo; la lista correspondiente se recarga. */
+  alAgregar(alta: AltaCatalogo): void {
+    this.pedidoAlta.set(null);
+    const c = this.formulario.controls;
+    switch (alta.catalogo) {
+      case 'centro':
+      case 'sistema':
+      case 'area':
+        // Recarga centros, sistemas y áreas (el diálogo ya los marcó obsoletos).
+        this.catalogos.cargar();
+        this.elegirCampo(alta.catalogo === 'centro' ? 'idDataCentro' : alta.catalogo === 'sistema' ? 'idDataSistema' : 'idDataArea', alta.id);
+        break;
+      case 'tipo': {
+        const sistemaId = c.idDataSistema.value;
+        this.tiposDelForm.elegir(sistemaId, () => this.elegirCampo('idDataIncidencia', alta.id));
+        break;
+      }
+      case 'responsable': {
+        const areaId = c.idDataArea.value;
+        this.responsablesDelForm.elegir(areaId, () => this.elegirCampo('idDataResponsable', alta.id));
+        break;
+      }
+    }
   }
 
   setFiltroDesde(evento: Event): void {

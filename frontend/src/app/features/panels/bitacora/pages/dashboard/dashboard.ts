@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
-import { valorNumero, valorTexto } from '../../../../../core/utils/evento.util';
+import { valorTexto } from '../../../../../core/utils/evento.util';
 import { RecursoRemoto } from '../../../../../core/utils/listado-remoto';
 import { OpcionesDependientes } from '../../../../../core/utils/opciones-dependientes';
 import { AnaliticaBitacora } from '../../data/analitica.model';
@@ -30,6 +30,7 @@ import { bulletMttr, gruposConMttr, rankingTipos, tarjetasBitacora } from './das
 import { CuadroEjecutivo } from './cuadro-ejecutivo/cuadro-ejecutivo';
 import { Reincidencias } from './reincidencias/reincidencias';
 import { KpiAbiertas } from './kpi-abiertas/kpi-abiertas';
+import { OpcionSeleccion, SelectBuscable } from '../../../../../shared/ui/select-buscable/select-buscable';
 import { estadoDeEvento, filtroEstado } from '../../data/estado-incidencia';
 
 /**
@@ -46,6 +47,7 @@ import { estadoDeEvento, filtroEstado } from '../../data/estado-incidencia';
     BulletChart,
     CuadroEjecutivo,
     KpiAbiertas,
+    SelectBuscable,
     Reincidencias,
     EmptyState,
     Heatmap,
@@ -186,28 +188,51 @@ export class DashboardBitacora {
     this.panelFiltros.alternar();
   }
 
-  setFiltroCentro(evento: Event): void {
-    this.filtroCentro.set(valorNumero(evento));
-    this.cargar();
+  // Filtros con buscador: reciben el id elegido (null = todos). Elegir el mismo no recarga.
+  setFiltroCentro(id: number | null): void {
+    if (id !== this.filtroCentro()) {
+      this.filtroCentro.set(id);
+      this.cargar();
+    }
   }
 
-  setFiltroSistema(evento: Event): void {
-    this.filtroSistema.set(valorNumero(evento));
-    this.cargar();
+  setFiltroSistema(id: number | null): void {
+    if (id !== this.filtroSistema()) {
+      this.filtroSistema.set(id);
+      this.cargar();
+    }
   }
 
-  setFiltroArea(evento: Event): void {
-    const areaId = valorNumero(evento);
+  setFiltroArea(areaId: number | null): void {
+    if (areaId === this.filtroArea()) {
+      return;
+    }
     this.filtroArea.set(areaId);
     this.filtroResponsable.set(null);
     this.responsablesDelFiltro.elegir(areaId);
     this.cargar();
   }
 
-  setFiltroResponsable(evento: Event): void {
-    this.filtroResponsable.set(valorNumero(evento));
-    this.cargar();
+  setFiltroResponsable(id: number | null): void {
+    if (id !== this.filtroResponsable()) {
+      this.filtroResponsable.set(id);
+      this.cargar();
+    }
   }
+
+  /** Opciones de los buscadores de filtros. */
+  readonly opcionesCentros = computed<OpcionSeleccion[]>(() =>
+    this.centros().map((c) => ({ id: c.id, etiqueta: c.centro })),
+  );
+  readonly opcionesSistemas = computed<OpcionSeleccion[]>(() =>
+    this.sistemas().map((s) => ({ id: s.id, etiqueta: s.sistema })),
+  );
+  readonly opcionesAreas = computed<OpcionSeleccion[]>(() =>
+    this.areas().map((a) => ({ id: a.id, etiqueta: a.area })),
+  );
+  readonly opcionesResponsablesFiltro = computed<OpcionSeleccion[]>(() =>
+    this.responsablesFiltro().map((r) => ({ id: r.id, etiqueta: r.responsable })),
+  );
 
   setFiltroDesde(evento: Event): void {
     this.filtroDesde.set(valorTexto(evento));

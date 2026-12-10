@@ -1,0 +1,64 @@
+{
+  "//": "angular-responsive-guard. Sin backend: compila (npx ng build --configuration development) y el simulador responde la API con datos de prueba (e2e/simulador-api.mjs).",
+  "baseUrl": "http://app.local",
+  "servirDesde": "dist/frontend/browser",
+  "simulador": { "modulo": "e2e/simulador-api.mjs", "origenes": ["http://localhost:2003"] },
+  "almacenamientoInicial": {
+    "localStorage": { "oracle.sesion": "1" },
+    "sessionStorage": { "oracle.intro": "1" }
+  },
+  "sesion": null,
+  "rutas": [
+    {
+      "path": "/bitacora/incidencias",
+      "esperar": "table.ui-table",
+      "archivos": ["src/app/features/panels/bitacora/pages/incidencias/**", "src/app/features/panels/bitacora/ui/**", "src/app/features/panels/bitacora/data/**"],
+      "principal": ".table-card",
+      "contenedor": "main",
+      "estados": [
+        { "nombre": "registro", "pasos": [ { "click": "button:has-text('Nueva incidencia')" }, { "waitFor": "#inc-centro" }, { "wait": 300 } ] },
+        { "nombre": "registro-buscando", "pasos": [
+          { "click": "button:has-text('Nueva incidencia')" }, { "waitFor": "#inc-sistema" },
+          { "click": "#inc-sistema" }, { "fill": ["#inc-sistema", "Sistema que todavía no existe en el catálogo"] }, { "wait": 300 } ] },
+        { "nombre": "registro-lista", "pasos": [
+          { "click": "button:has-text('Nueva incidencia')" }, { "waitFor": "#inc-sistema" }, { "click": "#inc-sistema" }, { "wait": 300 } ] },
+        { "nombre": "registro-agregar", "pasos": [
+          { "click": "button:has-text('Nueva incidencia')" }, { "waitFor": "#inc-sistema" },
+          { "click": "#inc-sistema" }, { "fill": ["#inc-sistema", "Sistema que todavía no existe en el catálogo"] },
+          { "click": ".ui-selbusc__crear" }, { "waitFor": "#ac-nombre" }, { "wait": 300 } ] },
+        { "nombre": "filtros", "pasos": [
+          { "click": "[aria-controls='incidencias-filtros']" }, { "waitFor": "#inc-f-sistema" }, { "click": "#inc-f-sistema" }, { "wait": 300 } ] }
+      ]
+    },
+    {
+      "path": "/bitacora/dashboard",
+      "esperar": ".dash-grid",
+      "archivos": ["src/app/features/panels/bitacora/pages/dashboard/**"],
+      "principal": ".dash-grid",
+      "contenedor": "main",
+      "estados": [
+        { "nombre": "filtros", "pasos": [
+          { "click": "[aria-controls='dashboard-filtros']" }, { "waitFor": "#dash-f-centro" }, { "click": "#dash-f-centro" }, { "wait": 300 } ] }
+      ]
+    }
+  ],
+  "rutasExcluidas": [],
+  "archivosGlobales": ["src/styles/**", "src/styles.scss", "src/index.html", "src/app/core/**", "src/app/shared/**", "src/app/app.*"],
+  "ignorarSelectores": [".cdk-visually-hidden", "[data-responsive-ignore]"],
+  "areaTactil": 44,
+  "fuenteMinima": 12,
+  "clsMaximo": 0.1,
+  "lineaMaximaEm": 45,
+  "esperaMs": 500,
+  "zoom": { "base": [1366, 657], "niveles": [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2], "rangoEstable": [1, 1.25] },
+  "ventanas": ["windows-1366", "windows-150", "windows-125", "mac-1440"],
+  "letra": ["raiz-125", "raiz-150", "solo-texto-133", "safari-63"],
+  "modoAncho": "tope",
+  "islaMinima": 0.66,
+  "pliegueMaximo": 0.6,
+  "anchoMinimoContenido": 900,
+  "barrasMaximo": 0.25,
+  "anchoMaximoContenido": 1600,
+  "cajaMinima": 0.4,
+  "salida": "responsive-report"
+}
