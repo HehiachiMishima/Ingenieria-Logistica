@@ -69,11 +69,13 @@ import {
   CABECERAS_EXPORT,
   fechaCorta,
   fechaFin,
+  fechaHora,
   fechaInicio,
   filaExportacion,
   finCoherente,
   hhmm,
   normalizarHora,
+  retrasoRegistro,
   segundosEntre,
   sugerirFechaFin,
 } from './incidencias.logica';
@@ -253,6 +255,8 @@ export class Incidencias {
   readonly ahora = relojPorMinuto();
   readonly etiquetaEstado = ETIQUETA_ESTADO;
   readonly fechaCorta = fechaCorta;
+  readonly fechaHora = fechaHora;
+  readonly retrasoRegistro = retrasoRegistro;
   readonly fechaInicio = fechaInicio;
   readonly fechaFin = fechaFin;
 
@@ -470,7 +474,7 @@ export class Incidencias {
         // Nombres de quien creó o editó: se piden los que falten antes de armar el CSV.
         concatMap((lista) =>
           from(
-            this.directorio.resolver(new Set(lista.map((i) => i.creadoPor))),
+            this.directorio.resolver(new Set(lista.flatMap((i) => [i.creadoPor, i.modificadoPor]))),
           ).pipe(map(() => lista)),
         ),
         finalize(() => this.exportando.set(false)),

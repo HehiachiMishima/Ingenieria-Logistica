@@ -1,4 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { formatDate } from '@angular/common';
+import { CONFIG } from '../../../../../core/config/configuracion';
 import { diaDeInstante, duracionHhmm } from '../../../../../core/utils/fecha.util';
 import { Incidencia } from '../../data/bitacora.model';
 import { ETIQUETA_ESTADO } from '../../data/estado-incidencia';
@@ -20,7 +22,35 @@ export const CABECERAS_EXPORT = [
   'Duración',
   'Estado',
   'Registrado por',
+  'Registrado el',
+  'Modificado por',
+  'Modificado el',
 ];
+
+/** Instante → «13/11/2026 15:20» en la zona del negocio (— si no hay). */
+export function fechaHora(instante: string | null): string {
+  return instante ? formatDate(instante, 'dd/MM/yyyy HH:mm', 'en-US', CONFIG.zonaHoraria) : '—';
+}
+
+/** Desde cuánto después del inicio un registro cuenta como tardío (incidencia pasada). */
+export const REGISTRO_TARDIO_SEG = 24 * 3600;
+
+/**
+ * «3 d después» si se registró más de 24 h después de que empezó (se cargó una
+ * incidencia pasada); null si se registró a tiempo o no se sabe cuándo.
+ */
+export function retrasoRegistro(incidencia: Incidencia): string | null {
+  if (!incidencia.registradoEn) {
+    return null;
+  }
+  const seg = Math.floor((Date.parse(incidencia.registradoEn) - Date.parse(incidencia.creadoEn)) / 1000);
+  if (!Number.isFinite(seg) || seg <= REGISTRO_TARDIO_SEG) {
+    return null;
+  }
+  const dias = Math.floor(seg / 86400);
+  const horas = Math.floor((seg % 86400) / 3600);
+  return `${dias} d${horas > 0 ? ` ${horas} h` : ''} después`;
+}
 
 /** «08:30:00» → «08:30» (— si no hay). */
 export function hhmm(valor: string | null): string {
@@ -117,5 +147,8 @@ export function filaExportacion(
     duracionHhmm(incidencia.tiempoSolucionSeg),
     ETIQUETA_ESTADO[incidencia.estado],
     actor(incidencia.creadoPor),
+    fechaHora(incidencia.registradoEn),
+    incidencia.modificadoPor === null ? '—' : actor(incidencia.modificadoPor),
+    fechaHora(incidencia.modificadoEn),
   ];
 }

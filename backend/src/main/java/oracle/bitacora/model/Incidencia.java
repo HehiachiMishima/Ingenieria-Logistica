@@ -69,4 +69,12 @@ public class Incidencia extends Auditable {
     /** Fecha + hora de fin (instante UTC); null = abierta. */
     @Column(name = "cerrado_en")
     private Instant cerradoEn;
+
+    /**
+     * Cuándo se registró en el sistema (no cuándo ocurrió: eso es creado_en).
+     * Lo pone el servidor al registrar y no cambia al editar. Null = registrada
+     * antes de que existiera la auditoría.
+     */
+    @Column(name = "registrado_en", updatable = false)
+    private Instant registradoEn;
 }

@@ -166,11 +166,13 @@ export class ColumnasRedimensionables implements AfterViewInit, OnDestroy {
     // ampliarla para que los botones siempre se vean.
     this.marcoAcciones = requestAnimationFrame(() => {
       this.marcoAcciones = null;
-      const celda = tabla.tBodies[0]?.rows[0]?.cells[anchos.length - 1] as HTMLElement | undefined;
-      if (!celda) {
-        return;
-      }
-      const deficit = celda.scrollWidth - celda.clientWidth;
+      // Se revisan TODAS las filas: los botones varían por fila (p. ej. «Cerrar»
+      // solo en las incidencias abiertas), y la primera puede no tener el más ancho.
+      const filas = Array.from(tabla.tBodies[0]?.rows ?? []);
+      const deficit = filas.reduce((maximo, fila) => {
+        const celda = fila.cells[anchos.length - 1] as HTMLElement | undefined;
+        return celda ? Math.max(maximo, celda.scrollWidth - celda.clientWidth) : maximo;
+      }, 0);
       if (deficit > 1) {
         const indice = anchos.length - 1;
         anchos[indice] += deficit;

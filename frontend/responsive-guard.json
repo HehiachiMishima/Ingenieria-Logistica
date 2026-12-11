@@ -26,6 +26,7 @@
           { "click": "button:has-text('Nueva incidencia')" }, { "waitFor": "#inc-sistema" },
           { "click": "#inc-sistema" }, { "fill": ["#inc-sistema", "Sistema que todavía no existe en el catálogo"] },
           { "click": ".ui-selbusc__crear" }, { "waitFor": "#ac-nombre" }, { "wait": 300 } ] },
+        { "nombre": "detalle", "pasos": [ { "click": "button[title='Ver'] >> nth=4" }, { "waitFor": ".ver__datos" }, { "wait": 300 } ] },
         { "nombre": "filtros", "pasos": [
           { "click": "[aria-controls='incidencias-filtros']" }, { "waitFor": "#inc-f-sistema" }, { "click": "#inc-f-sistema" }, { "wait": 300 } ] }
       ]

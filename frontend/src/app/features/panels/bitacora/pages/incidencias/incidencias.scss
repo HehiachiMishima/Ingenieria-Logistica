@@ -237,3 +237,27 @@
 .cierre-hint {
   margin-bottom: var(--space-3);
 }
+
+// ---------------- Trazabilidad ----------------
+
+// Registro tardío: la incidencia se cargó más de 24 h después de que empezó.
+.tardio {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
+}
+
+// Registro y modificación en el detalle: se leen enteros (fecha + «3 d después»,
+// o «Sin cambios desde su registro»); las demás cajas siguen en una línea.
+.ver__traza dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

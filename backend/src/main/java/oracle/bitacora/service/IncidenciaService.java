@@ -235,6 +235,8 @@ public class IncidenciaService {
                     peticion.ticket(), peticion.idDataArea(), peticion.idDataResponsable(), peticion.descripcion());
             Auditoria.alCrear(incidencia, actor);
             fijarVersion(incidencia);
+            // Mismo instante que la versión: «sin modificar» mientras nadie la edite.
+            incidencia.setRegistradoEn(incidencia.getActualizadoEn());
             aplicarFechas(incidencia, peticion.fecha(), peticion.horaInicio(), peticion.fechaFin(), peticion.horaFin());
             incidenciaRepository.save(incidencia);
             invalidarCacheAlConfirmar();

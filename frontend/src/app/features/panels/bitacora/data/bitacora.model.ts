@@ -107,10 +107,15 @@ export interface Incidencia {
   /** Fecha + hora de fin (instante UTC); null = abierta. */
   cerradoEn: string | null;
   estado: EstadoIncidencia;
-  /** Fecha + hora de inicio (instante UTC). */
+  /** Fecha + hora de inicio (instante UTC): cuándo OCURRIÓ, no cuándo se registró. */
   creadoEn: string;
   /** Quién la registró. */
   creadoPor: number | null;
+  /** Cuándo se REGISTRÓ en el sistema (instante UTC); null si fue antes de la auditoría. */
+  registradoEn: string | null;
+  /** Última modificación posterior al registro; null si nunca se modificó. */
+  modificadoPor: number | null;
+  modificadoEn: string | null;
   /** Ficha de concurrencia: se devuelve al editar; si otra persona guardó antes, el servidor responde 409. */
   version: string;
 }

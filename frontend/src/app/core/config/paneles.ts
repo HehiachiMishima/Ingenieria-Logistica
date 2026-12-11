@@ -18,6 +18,12 @@ export interface PanelDef {
   permiso: string;
   /** Color de señal del panel (CSS): tarjeta del launcher y detalles del panel. */
   acento: string;
+  /**
+   * El panel abre una página ya levantada en una pestaña nueva. La URL la da el
+   * backend (`GET /api/enlaces/{id}`, variable de entorno); si no está
+   * configurada, el launcher abre `ruta` como siempre.
+   */
+  enlaceExterno?: boolean;
   modulos: ModuloPanel[];
 }
 
@@ -184,12 +190,13 @@ export const PANEL_SIMULACION_SANTA: PanelDef = {
  */
 export const PANEL_ANALISIS: PanelDef = {
   id: 'analisis',
-  nombre: 'Análisis',
+  nombre: 'Daily Operativo',
   descripcion: 'Indicadores, Fill Rate, incidencias y desempeño operativo.',
   icono: 'analisis',
   ruta: '/analisis',
   permiso: PERMISOS.PANEL_ANALISIS,
   acento: 'var(--brand)',
+  enlaceExterno: true,
   modulos: [
     {
       id: 'resumen',
@@ -204,12 +211,13 @@ export const PANEL_ANALISIS: PanelDef = {
 
 export const PANEL_TRAZABILIDAD: PanelDef = {
   id: 'trazabilidad',
-  nombre: 'Trazabilidad',
+  nombre: 'Productividad',
   descripcion: 'Seguimiento de pedidos, rutas, procesos e incidencias.',
   icono: 'trazabilidad',
   ruta: '/trazabilidad',
   permiso: PERMISOS.PANEL_TRAZABILIDAD,
   acento: 'var(--accent)',
+  enlaceExterno: true,
   modulos: [
     {
       id: 'resumen',

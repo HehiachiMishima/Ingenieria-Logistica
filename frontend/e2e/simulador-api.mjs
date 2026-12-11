@@ -9,6 +9,7 @@ export const origenes = ['http://localhost:2003'];
 const AHORA = Date.now();
 const iso = (msAtras) => new Date(AHORA - msAtras).toISOString();
 const H = 3_600_000;
+const LIMA = 5 * H;
 
 const USUARIO = {
   id: 1, usuario: '@demo', nombre: 'Usuario', apellido: 'De Pruebas', email: 'demo@ejemplo.test',
@@ -53,7 +54,8 @@ const responsablesDe = (areaId) =>
   RESPONSABLES.map((responsable, i) => ({ id: areaId * 100 + i + 1, idDataArea: areaId, responsable, ...auditoria(i) }));
 
 function incidencia(i, abierta) {
-  const inicio = AHORA - (i * 5 + 1) * H;
+  // La 4 es una incidencia pasada: ocurrió hace 4 días y se registró hace media hora.
+  const inicio = AHORA - (i === 4 ? 96 : i * 5 + 1) * H;
   const segundos = abierta ? null : 3600 + i * 900;
   return {
     id: 1000 + i,
@@ -67,13 +69,18 @@ function incidencia(i, abierta) {
     descripcion: i === 2
       ? 'Descripción extensa: no hay comunicación entre el WMS y el sorter, las cubetas no se mueven y se acumulan en el decanting.'
       : 'Pedidos no migran a WMS',
-    horaInicio: new Date(inicio).toISOString().slice(11, 19),
-    horaFin: abierta ? null : new Date(inicio + segundos * 1000).toISOString().slice(11, 19),
+    // Horas de negocio (Lima, UTC−5), como las guarda el backend.
+    horaInicio: new Date(inicio - LIMA).toISOString().slice(11, 19),
+    horaFin: abierta ? null : new Date(inicio + segundos * 1000 - LIMA).toISOString().slice(11, 19),
     tiempoSolucionSeg: segundos,
     cerradoEn: abierta ? null : new Date(inicio + segundos * 1000).toISOString(),
     estado: abierta ? 'ABIERTA' : 'CERRADA',
     creadoEn: new Date(inicio).toISOString(),
     creadoPor: 1,
+    // Registro: a tiempo (10 min después), tardío (incidencia pasada, 3 días) o desconocido (antes de la auditoría).
+    registradoEn: i === 5 ? null : new Date(i === 4 ? AHORA - 30 * 60_000 : inicio + 10 * 60_000).toISOString(),
+    modificadoPor: i % 3 === 0 ? 1 : null,
+    modificadoEn: i % 3 === 0 ? new Date(inicio + 2 * H).toISOString() : null,
     version: new Date(inicio).toISOString(),
   };
 }

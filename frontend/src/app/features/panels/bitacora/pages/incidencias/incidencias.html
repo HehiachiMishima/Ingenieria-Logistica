@@ -176,7 +176,11 @@
             <th>Hora fin</th>
             <th>Duración</th>
             <th>Estado</th>
-            <th>Creado por</th>
+            <!-- Trazabilidad: quién y cuándo se cargó / modificó en el sistema (no cuándo ocurrió). -->
+            <th title="Quién registró la incidencia en el sistema">Registrado por</th>
+            <th title="Cuándo se registró en el sistema (puede ser días después del inicio)">Registrado el</th>
+            <th title="Quién la modificó por última vez después de registrarla">Modificado por</th>
+            <th title="Cuándo se modificó por última vez">Modificado el</th>
             <th class="col-actions">Acciones</th>
           </tr>
         </thead>
@@ -211,6 +215,18 @@
                 }
               </td>
               <td class="u-muted">{{ incidencia.creadoPor | actorLabel }}</td>
+              <td class="u-mono">
+                @if (incidencia.registradoEn) {
+                  {{ fechaHora(incidencia.registradoEn) }}
+                  @if (retrasoRegistro(incidencia); as retraso) {
+                    <span class="tardio" title="Se registró después de que ocurrió (incidencia pasada)">{{ retraso }}</span>
+                  }
+                } @else {
+                  <span class="u-muted" title="Registrada antes de que existiera la auditoría">—</span>
+                }
+              </td>
+              <td class="u-muted">{{ incidencia.modificadoPor === null ? '—' : (incidencia.modificadoPor | actorLabel) }}</td>
+              <td class="u-mono" [class.u-muted]="incidencia.modificadoEn === null">{{ fechaHora(incidencia.modificadoEn) }}</td>
               <td>
                 <div class="row-actions">
                   @if (incidencia.estado === 'ABIERTA') {
@@ -521,6 +537,25 @@
         <div class="ft-dato">
           <dt>Registrada por</dt>
           <dd [title]="registro">{{ registro }}</dd>
+        </div>
+        <div class="ft-dato ver__traza">
+          <dt>Registrada el</dt>
+          <dd class="u-mono">
+            {{ fechaHora(incidencia.registradoEn) }}
+            @if (retrasoRegistro(incidencia); as retraso) {
+              <span class="tardio" title="Se registró después de que ocurrió (incidencia pasada)">{{ retraso }}</span>
+            }
+          </dd>
+        </div>
+        <div class="ft-dato ver__traza">
+          <dt>Modificada</dt>
+          <dd>
+            @if (incidencia.modificadoPor !== null) {
+              {{ incidencia.modificadoPor | actorLabel }} · <span class="u-mono">{{ fechaHora(incidencia.modificadoEn) }}</span>
+            } @else {
+              <span class="u-muted">Sin cambios desde su registro</span>
+            }
+          </dd>
         </div>
       </dl>
     </div>
