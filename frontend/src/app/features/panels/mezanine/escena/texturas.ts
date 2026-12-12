@@ -51,9 +51,9 @@ export const VARIANTES: readonly (readonly [string, string, 'pack' | 'caja'])[] 
 export const PACKS = 6;
 
 /** Celda de cada placa en su atlas, en píxeles, con las proporciones de la placa (ver `MEDIDAS.etiqueta`). */
-const ETIQUETA_PX = { ancho: 200, alto: 125, columnas: 12 } as const;
+const ETIQUETA_PX = { ancho: 200, alto: 125, columnas: 16 } as const;
 
-/** Placa de ubicación, para leerse desde el montacargas: borde negro grueso y el código en una línea. */
+/** Placa de ubicación, para leerse desde el montacargas o el corredor: borde negro grueso y el código en una línea. */
 function pintarEtiqueta(g: CanvasRenderingContext2D, ox: number, oy: number, codigo: string): void {
   const { ancho: w, alto: h } = ETIQUETA_PX;
   g.fillStyle = '#111111';

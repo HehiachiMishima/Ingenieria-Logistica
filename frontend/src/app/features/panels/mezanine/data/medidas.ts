@@ -71,16 +71,19 @@ export interface Medidas {
     readonly parante: Perfil;
     readonly larguero: Perfil;
   };
-  /** Una luminaria bajo la losa cada tantos módulos. */
-  readonly luminariaCada: number;
+  /** Las columnas de la losa van en tres líneas (los dos bordes y el centro), una cada tantos módulos. */
+  readonly columnasCada: number;
+  /** Ancho de la franja amarilla del piso que encierra las paletas del centro del pasillo. */
+  readonly franja: number;
   /**
-   * Placa de ubicación, por el lado de carga: centrada en su bahía y al medio del espacio libre
-   * entre la paleta más alta y el larguero de arriba; en el último nivel, bajo su larguero.
+   * Placa de ubicación. En el deslizante va por el lado de carga: centrada en su bahía y al medio
+   * del espacio libre entre la paleta más alta y el larguero de arriba; en el último nivel, bajo su
+   * larguero. En el pasillo va echada en el piso, junto a la franja.
    */
   readonly etiqueta: Perfil;
 }
 
-/** Medidas de la torre de «Preparación de pañales» (fotos y Excel «deslizante»). */
+/** Medidas de la torre de «Preparación de pañales» (fotos y Excel «plantilla mezanine»). */
 export const MEDIDAS: Medidas = {
   paleta: { frente: 1.0, fondo: 1.2, holgura: 0.35, separacion: 0.1, altoMin: 1.2, altoMax: 1.65 },
   canal: {
@@ -105,6 +108,7 @@ export const MEDIDAS: Medidas = {
     parante: { alto: 0.075, ancho: 0.09 },
     larguero: { alto: 0.12, ancho: 0.05 },
   },
-  luminariaCada: 3,
+  columnasCada: 3,
+  franja: 0.08,
   etiqueta: { alto: 0.5, ancho: 0.8 },
 };

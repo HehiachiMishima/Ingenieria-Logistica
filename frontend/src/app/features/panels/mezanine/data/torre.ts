@@ -4,14 +4,17 @@ import { MEDIDAS, Medidas } from './medidas';
  * Torre de picking del Mezanine: su definición (datos), sus reglas y su geometría.
  *
  * Dos filas de rack deslizante (B y H) enfrentadas; entre ellas, el pasillo de picking, que es
- * la losa del mezanine. Cada fila se escribe como en el Excel «deslizante», un módulo por fila
- * del Excel, con bloques:
+ * la losa del mezanine. Cada fila se escribe como en el Excel «plantilla mezanine», un módulo por
+ * fila del Excel, con bloques:
  *   C  canal (1 módulo)
  *   K  corte entre bloques: columna de la estructura (1 módulo)
- *   E  hueco de escalera: plataforma junto al pasillo y escalera hacia afuera (los módulos que
- *      pida la escalera; 2 con el catálogo base)
+ *   E  hueco de escalera: arranca junto al pasillo y crece hacia afuera (los módulos que pida la
+ *      escalera; 2 con el catálogo base)
  *   V  vacío (1 módulo)
  * Un número delante repite el bloque: «13C K 15C» son 13 canales, un corte y 15 canales.
+ *
+ * Por el centro del pasillo corre una línea de columnas con una fila de paletas en el piso a cada
+ * lado. Una franja amarilla las encierra y separa los dos corredores, uno junto a cada fila.
  *
  * Ejes: x = largo (del inicio al fin), y = alto, z = ancho (pasillo en 0…A). Como en el Excel
  * mirado desde fuera del inicio: la fila H queda a la izquierda (z < 0) y la B a la derecha
@@ -22,17 +25,26 @@ export type Bloque = 'C' | 'K' | 'E' | 'V';
 export type Extremo = 'inicio' | 'fin';
 export type NombreFila = 'B' | 'H';
 
+/** Módulos que cubre la franja del piso en un nivel, contados desde el inicio: del 1 al último, ambos incluidos. */
+export interface TramoFranja {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
 export interface TorreDef {
   /** Nombre de la zona: va en el letrero que cuelga sobre la entrada del pasillo. */
   readonly nombre: string;
   /** Niveles de canal: el suelo más las losas. */
   readonly niveles: number;
+  /** Ancho de la losa, de borde a borde. */
   readonly pasillo: number;
   readonly paletasPorCanal: number;
   /** Bloques de cada fila, del inicio al fin (por ejemplo «13C K 15C K 10C E»). */
   readonly filaB: string;
   readonly filaH: string;
-  /** Una puerta de paletas en cada vano de los frentes, en cada losa. */
+  /** Franja de ubicaciones en el piso del pasillo, una por nivel (del suelo al último). */
+  readonly franjas: readonly TramoFranja[];
+  /** Dos puertas de paletas en cada frente y losa, una a cada lado de la columna del centro. */
   readonly puertas: boolean;
   /** Fracción de posiciones con paleta, solo visual: 0 deja solo la estructura. */
   readonly ocupacion: number;
@@ -40,14 +52,22 @@ export interface TorreDef {
   readonly ubicacion: { readonly area: string; readonly pasilloB: number; readonly pasilloH: number };
 }
 
-/** Estado base: el Excel «deslizante». 76 canales por piso, 3 niveles, 5 paletas por canal. */
+/**
+ * Estado base: el Excel «plantilla mezanine». 76 canales por piso, 3 niveles, 5 paletas por canal y
+ * 218 ubicaciones en la franja del piso. En las losas la franja empieza pasadas las puertas.
+ */
 export const TORRE_BASE: TorreDef = {
   nombre: 'Preparación de pañales',
   niveles: 3,
-  pasillo: 6.0,
+  pasillo: 8.0,
   paletasPorCanal: 5,
   filaB: '13C K 15C K 10C E',
   filaH: 'E 11C K 15C K 12C',
+  franjas: [
+    { desde: 1, hasta: 42 },
+    { desde: 4, hasta: 39 },
+    { desde: 3, hasta: 39 },
+  ],
   puertas: true,
   ocupacion: 0,
   ubicacion: { area: 'MZ', pasilloB: 32, pasilloH: 27 },
@@ -97,19 +117,13 @@ export interface DatosEscalera {
   readonly largo: number;
 }
 
-/**
- * Hueco de escalera (bloque E) en un extremo de una fila: la plataforma va junto al pasillo, de
- * `zLosa` a `zLlegada`, y la escalera más afuera, hasta la cara de carga.
- */
+/** Hueco de escalera (bloque E) en un extremo de una fila: la escalera llega al borde de la losa. */
 export interface HuecoEscalera {
   readonly ext: Extremo;
   readonly fila: NombreFila;
-  readonly lado: -1 | 1;
   /** Tramo del hueco a lo largo de x. */
   readonly x0: number;
   readonly x1: number;
-  readonly zLosa: number;
-  readonly zLlegada: number;
   /** Grupo de la escalera: giro en y y origen, donde cae su llegada local (z = 0). */
   readonly rot: number;
   readonly ox: number;
@@ -135,6 +149,10 @@ export interface GeometriaTorre {
   readonly pend: number;
   readonly Hr: number;
   readonly esc: DatosEscalera;
+  /** Ejes de las columnas de la losa a lo largo de x; en cada uno va una por línea (bordes y centro). */
+  readonly ejes: readonly number[];
+  /** Del centro del pasillo al eje de la franja del piso, a cada lado. */
+  readonly zFranja: number;
   /** Fila B y fila H. */
   readonly filas: readonly FilaTorre[];
   readonly huecos: readonly HuecoEscalera[];
@@ -150,9 +168,10 @@ export interface ResumenTorre {
   readonly niveles: number;
   readonly canalesTotales: number;
   readonly posiciones: number;
+  /** Ubicaciones en la franja del piso del pasillo, en todos los niveles. */
+  readonly ubicacionesFranja: number;
   readonly largo: number;
   readonly ancho: number;
-  /** Pasillo más las plataformas de los huecos de escalera. */
   readonly losaPorPiso: number;
   readonly alturaTotal: number;
 }
@@ -161,6 +180,9 @@ export interface ResumenTorre {
 
 /** Holgura de la escalera dentro de su hueco, a lo largo de x. */
 const HOLGURA_HUECO = 0.2;
+/** Del borde de la losa al eje de sus columnas: en las líneas de los bordes (z) y en los frentes (x). */
+export const RETIRO_COLUMNA = 0.16;
+const RETIRO_FRENTE = 0.12;
 
 /** Ancho de cada canal (módulo). */
 export function modulo(m: Medidas): number {
@@ -187,6 +209,11 @@ export function datosEscalera(m: Medidas): DatosEscalera {
   const zLf = zF - (n1 - 1) * t;
   const zLb = zLf - (sw + 0.1);
   return { sw, n, r, n1, t, Ut, zP, zF, zLf, zLb, largo: -zLb };
+}
+
+/** Paso libre de cada medio pasillo: entre la columna del centro y la del borde. */
+function medioPasillo(pasillo: number, m: Medidas): number {
+  return pasillo / 2 - RETIRO_COLUMNA - m.perfiles.columna;
 }
 
 /** Módulos que ocupa un hueco de escalera (bloque E). */
@@ -244,7 +271,8 @@ const metros = (n: number): string =>
 /**
  * Reglas de la torre. Devuelve lo que está mal, en palabras; vacío si la torre se puede armar:
  * B y H miden lo mismo, sus cortes caen en el mismo módulo, cada escalera va en un extremo y
- * cabe en su hueco, las puertas entran en sus vanos y la placa de ubicación cabe sobre la paleta.
+ * cabe en su hueco, las puertas y los corredores entran en el pasillo, cada nivel tiene su franja y
+ * la placa de ubicación cabe sobre la paleta.
  */
 export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   const errores: string[] = [];
@@ -304,10 +332,28 @@ export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   else if (esc.largo > Dr) {
     errores.push(`La escalera mide ${metros(esc.largo)} m de fondo y el canal ${metros(Dr)} m: no cabe en el hueco.`);
   }
-  // En las plataformas angostas la puerta se omite; en el pasillo tiene que entrar.
-  if (def.puertas && !puertaEntra(def.pasillo, m)) {
-    errores.push(`La puerta de paletas (${metros(m.puerta.ancho)} m) no entra en el pasillo de ${metros(def.pasillo)} m.`);
+  // Cada medio pasillo lleva una puerta en el frente y, a lo largo, una fila de paletas y un corredor.
+  const medio = medioPasillo(def.pasillo, m);
+  if (def.puertas && m.puerta.ancho + 2 * HOLGURA_PUERTA > medio) {
+    errores.push(
+      `Las dos puertas de paletas (${metros(m.puerta.ancho)} m cada una) no entran en el pasillo de ${metros(def.pasillo)} m.`,
+    );
   }
+  const corredor = medio - m.paleta.fondo;
+  if (corredor < m.paleta.fondo) {
+    errores.push(
+      `Junto a la franja del piso quedan ${metros(Math.max(0, corredor))} m de corredor: no pasa una paleta de ${metros(m.paleta.fondo)} m.`,
+    );
+  }
+  if (def.franjas.length !== def.niveles) {
+    errores.push(`Hay ${def.franjas.length} franjas de piso y ${def.niveles} niveles: va una por nivel.`);
+  }
+  const n = B.celdas.length;
+  def.franjas.forEach(({ desde, hasta }, i) => {
+    if (!Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 1 || hasta > n || desde > hasta) {
+      errores.push(`La franja del nivel ${i + 1} va del módulo ${desde} al ${hasta}: tiene que quedar entre el 1 y el ${n}.`);
+    }
+  });
   // Bajo el último nivel, la placa va entre la paleta y el larguero de arriba.
   const libre = libreSobreCarga(m);
   if (def.niveles > 1 && libre < m.etiqueta.alto) {
@@ -316,10 +362,8 @@ export function validarTorre(def: TorreDef, m: Medidas = MEDIDAS): string[] {
   return errores;
 }
 
-/** Si la puerta de paletas entra en un vano de ese ancho, con 10 cm a cada lado. */
-export function puertaEntra(vano: number, m: Medidas): boolean {
-  return m.puerta.ancho + 0.2 <= vano;
-}
+/** Espacio libre a cada lado de una puerta de paletas. */
+export const HOLGURA_PUERTA = 0.1;
 
 /**
  * Lo que queda libre en cada nivel entre lo alto de la paleta más alta y lo bajo del larguero de
@@ -335,6 +379,21 @@ export function libreSobreCarga(m: Medidas): number {
 /** Alto del eje de los rodillos del nivel `l` (0 = suelo) a `dz` del frente: el canal sube hacia la carga. */
 export function alturaRodillos(g: GeometriaTorre, l: number, dz: number): number {
   return g.m.canal.nivelSuelo + l * g.h + g.pend * dz;
+}
+
+/** Módulos (desde 0) con ubicación en la franja del piso del nivel `l`: los que cubre, menos los cortes. */
+export function modulosFranja(g: GeometriaTorre, l: number): number[] {
+  const { desde, hasta } = g.def.franjas[l];
+  // Los cortes caen en el mismo módulo en las dos filas (ver validarTorre).
+  return g.filas[0].celdas.flatMap((c, p) => (c !== 'K' && p >= desde - 1 && p < hasta ? [p] : []));
+}
+
+/** Ejes de columnas: uno en cada frente y, entre ellos, uno cada `columnasCada` módulos. */
+function ejesColumnas(n: number, pitch: number, cada: number): number[] {
+  const ejes = [RETIRO_FRENTE];
+  for (let p = cada; p < n; p += cada) ejes.push(p * pitch);
+  ejes.push(n * pitch - RETIRO_FRENTE);
+  return ejes;
 }
 
 function lineasFila(celdas: readonly Bloque[]): LineasFila {
@@ -388,9 +447,7 @@ export function calcularTorre(def: TorreDef, m: Medidas = MEDIDAS): GeometriaTor
       const ini = ext === 'inicio';
       if (f.celdas[ini ? 0 : n - 1] !== 'E') continue;
       const x0 = ini ? 0 : Lt - w;
-      // La escalera llega hasta la cara de carga; entre ella y el pasillo queda la plataforma.
-      const zLlegada = f.zFondo - f.lado * esc.largo;
-      const base = { ext, fila: f.nombre, lado: f.lado, x0, x1: x0 + w, zLosa: f.zLosa, zLlegada, oz: zLlegada };
+      const base = { ext, fila: f.nombre, x0, x1: x0 + w, oz: f.zLosa };
       huecos.push(
         f.lado < 0 ? { ...base, rot: 0, ox: x0 + (w + esc.Ut) / 2 } : { ...base, rot: Math.PI, ox: x0 + (w - esc.Ut) / 2 },
       );
@@ -411,6 +468,9 @@ export function calcularTorre(def: TorreDef, m: Medidas = MEDIDAS): GeometriaTor
     pend,
     Hr,
     esc,
+    ejes: ejesColumnas(n, pitch, m.columnasCada),
+    // Las paletas van de la columna del centro a la franja.
+    zFranja: m.perfiles.columna / 2 + m.paleta.fondo,
     filas,
     huecos,
     zMin: Math.min(...filas.map((f) => f.zFondo)),
@@ -425,7 +485,6 @@ export function resumenTorre(g: GeometriaTorre): ResumenTorre {
   const canalesH = canales('H');
   const canalesPorPiso = canalesB + canalesH;
   const niveles = g.N + 1;
-  const plataformas = g.huecos.reduce((s, u) => s + (u.x1 - u.x0) * Math.abs(u.zLlegada - u.zLosa), 0);
   return {
     canalesB,
     canalesH,
@@ -433,9 +492,10 @@ export function resumenTorre(g: GeometriaTorre): ResumenTorre {
     niveles,
     canalesTotales: canalesPorPiso * niveles,
     posiciones: canalesPorPiso * niveles * g.def.paletasPorCanal,
+    ubicacionesFranja: g.def.franjas.reduce((s, _, l) => s + 2 * modulosFranja(g, l).length, 0),
     largo: g.Lt,
     ancho: g.zMax - g.zMin,
-    losaPorPiso: g.Lt * g.A + plataformas,
+    losaPorPiso: g.Lt * g.A,
     alturaTotal: g.N * g.h + g.m.losa.baranda,
   };
 }

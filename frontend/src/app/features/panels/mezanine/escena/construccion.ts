@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Material, Mesh } from 'three';
-import { Bloque, FilaTorre, GeometriaTorre, HuecoEscalera, alturaRodillos, puertaEntra } from '../data/torre';
+import { Bloque, FilaTorre, GeometriaTorre, HOLGURA_PUERTA, RETIRO_COLUMNA, alturaRodillos, modulosFranja } from '../data/torre';
 import { Ubicacion, ubicacionesTorre } from '../data/ubicaciones';
 import { CIL8, Pincel, RODILLO } from './pincel';
 import { PACKS, Texturas, VARIANTES, hash } from './texturas';
@@ -17,10 +17,10 @@ export function construirTorre(g: GeometriaTorre, pincel: Pincel, tex: Texturas)
   const losas: Losa[] = [];
   mezanine(g, pincel, losas);
   for (const f of g.filas) filaDeslizante(g, f, f.nombre === 'B' ? 1 : 2, pincel);
-  for (const u of g.huecos) plataforma(g, u, pincel, losas);
   for (const u of g.huecos) pincel.girado(u.rot, u.ox, 0, u.oz, () => escalera(g, pincel));
-  frentes(g, pincel);
+  puertas(g, pincel);
   lineasPiso(g, pincel);
+  franjas(g, pincel);
   if (g.def.ocupacion > 0) preparacion(g, pincel);
   letrero(g, pincel, tex);
   const ubicaciones = ubicacionesTorre(g);
@@ -106,133 +106,83 @@ function cartela(g: GeometriaTorre, P: Pincel, x: number, z: number, y: number, 
   P.barra(P.M.estructura, x + dx * 0.1, yb - 0.7, z + dz * 0.1, x + dx * 0.8, yb, z + dz * 0.8, 0.07, 0.07);
 }
 
-/**
- * Puerta de paletas del pasillo en un extremo (tramo en z), o ninguna. Como en las fotos, va pegada
- * a la columna del lado de la plataforma, junto a la puerta de esta; sin plataforma, al centro.
- */
-function puertaPasillo(g: GeometriaTorre, ext: 'inicio' | 'fin'): [number, number][] {
-  const { A, m } = g;
-  const ancho = m.puerta.ancho;
-  if (!g.def.puertas || !puertaEntra(A, m)) return [];
-  const lado = g.huecos.find((u) => u.ext === ext)?.lado;
-  const z0 = lado === undefined ? (A - ancho) / 2 : lado < 0 ? 0.31 : A - 0.31 - ancho;
-  return [[z0, z0 + ancho]];
-}
-
-/** Puerta de paletas de la plataforma de un hueco: centrada en su frente (tramo en z), si entra. */
-function puertaPlataforma(g: GeometriaTorre, u: HuecoEscalera): [number, number][] {
-  const { m } = g;
-  const a = Math.min(u.zLosa, u.zLlegada);
-  const b = Math.max(u.zLosa, u.zLlegada);
-  const c = (a + b) / 2;
-  return g.def.puertas && puertaEntra(b - a, m) ? [[c - m.puerta.ancho / 2, c + m.puerta.ancho / 2]] : [];
+/** Del centro del pasillo a los costados de las puertas de paletas de un frente: van a los dos lados de su columna. */
+function costadosPuerta(g: GeometriaTorre): readonly [cerca: number, lejos: number] {
+  const cerca = g.m.perfiles.columna / 2 + HOLGURA_PUERTA;
+  return [cerca, cerca + g.m.puerta.ancho];
 }
 
 /* ---------- Mezanine: columnas, losas, vigas y barandas del pasillo ---------- */
 function mezanine(g: GeometriaTorre, P: Pincel, losas: Losa[]): void {
-  const { N, h, A, Lt, pitch, m } = g;
+  const { N, h, A, Lt, pitch, m, ejes } = g;
   const M = P.M;
   const E = M.estructura;
   const esp = m.losa.espesor;
   const vb = m.perfiles.vigaBorde;
   const co = m.perfiles.correa;
   const Htop = N * h;
-  const columnas: [number, number][] = [];
-  for (const f of g.filas) {
-    const z = f.zLosa - f.lado * 0.16;
-    columnas.push([0.12, z], [Lt - 0.12, z]);
-    f.celdas.forEach((c, p) => c === 'K' && columnas.push([(p + 0.5) * pitch, z]));
-  }
-  for (const [x, z] of columnas) columna(g, P, x, z, Htop - esp);
+  const zc = A / 2;
+  // Tres líneas de columnas, en los mismos ejes: los dos bordes y el centro. Los bordes suman una en
+  // cada corte, donde se amarra su marco. `dz`: hacia dónde salen las vigas transversales.
+  const cortes = g.filas[0].celdas.flatMap((c, p) => (c === 'K' ? [(p + 0.5) * pitch] : []));
+  const lineas = [
+    ...g.filas.map((f) => ({ z: f.zLosa - f.lado * RETIRO_COLUMNA, xs: [...ejes, ...cortes], dz: [-f.lado] })),
+    { z: zc, xs: ejes, dz: [-1, 1] },
+  ];
+  for (const { z, xs } of lineas) for (const x of xs) columna(g, P, x, z, Htop - esp);
+  const interiores = ejes.slice(1, -1);
+  const correas = Array.from({ length: g.n - 1 }, (_, i) => (i + 1) * pitch).filter((x) => interiores.every((e) => Math.abs(e - x) > co.ancho));
+  const [cerca, lejos] = costadosPuerta(g);
   for (let i = 1; i <= N; i++) {
     const y = i * h;
     const yv = y - esp - vb.alto / 2;
     losa(g, P, losas, 0, Lt, 0, A, y);
-    // Vigas de borde (x), cabezales (z) y una correa por módulo.
-    P.vigaI(E, 'x', 0, Lt, 0.09, yv, vb.alto, vb.ancho);
-    P.vigaI(E, 'x', 0, Lt, A - 0.09, yv, vb.alto, vb.ancho);
-    P.vigaI(E, 'z', 0.18, A - 0.18, 0.09, yv, vb.alto, vb.ancho);
-    P.vigaI(E, 'z', 0.18, A - 0.18, Lt - 0.09, yv, vb.alto, vb.ancho);
-    for (let p = 1; p < g.n; p++) P.caja(E, p * pitch, y - esp - co.alto / 2, A / 2, co.ancho, co.alto, A - 0.34);
+    // Vigas a lo largo (bordes y centro), una transversal por eje de columnas y, entre ellas, una correa por módulo.
+    for (const z of [0.09, zc, A - 0.09]) P.vigaI(E, 'x', 0, Lt, z, yv, vb.alto, vb.ancho);
+    for (const x of [0.09, ...interiores, Lt - 0.09]) P.vigaI(E, 'z', 0.18, A - 0.18, x, yv, vb.alto, vb.ancho);
+    for (const x of correas) P.caja(E, x, y - esp - co.alto / 2, zc, co.ancho, co.alto, A - 0.34);
     // Ménsulas: la losa también se apoya en los parantes del deslizante.
     for (const f of g.filas) {
       const za = f.zFrente;
       const zb = f.zLosa - f.lado * 0.09;
       for (const p of f.lineas) P.caja(E, p * pitch, yv - 0.04, (za + zb) / 2, 0.08, 0.14, Math.abs(za - zb));
     }
-    // Cartelas a lo largo de la fila (las del frente van con el frente).
-    for (const [x, z] of columnas) {
-      if (x > 0.6) cartela(g, P, x, z, y, -1, 0);
-      if (x < Lt - 0.6) cartela(g, P, x, z, y, 1, 0);
+    // Cartelas de cada columna bajo sus vigas, a lo largo y a lo ancho.
+    for (const { z, xs, dz } of lineas) {
+      for (const x of xs) {
+        if (x > 0.6) cartela(g, P, x, z, y, -1, 0);
+        if (x < Lt - 0.6) cartela(g, P, x, z, y, 1, 0);
+      }
+      for (const x of ejes) for (const d of dz) cartela(g, P, x, z, y, 0, d);
     }
-    // Luminarias bajo la losa.
-    for (let x = 2; x < Lt - 1; x += m.luminariaCada * pitch) {
-      P.cil(M.lampCaja, x, y - 0.42, A / 2, 0.23, 0.1, 0, 0, false);
-      P.cil(M.lampLuz, x, y - 0.476, A / 2, 0.2, 0.014, 0, 0, false);
+    // Luminarias bajo la losa: una línea en cada medio pasillo, entre ejes de columnas.
+    for (let k = 1; k < ejes.length; k++) {
+      const x = (ejes[k - 1] + ejes[k]) / 2;
+      for (const z of [A / 4, (3 * A) / 4]) {
+        P.cil(M.lampCaja, x, y - 0.42, z, 0.23, 0.1, 0, 0, false);
+        P.cil(M.lampLuz, x, y - 0.476, z, 0.2, 0.014, 0, 0, false);
+      }
     }
     // Barandas en los cortes y vacíos de cada fila y en los extremos, salvo en las puertas.
     for (const f of g.filas) {
       for (const [a, b] of tramosAbiertos(f.celdas, pitch)) P.barandaConHuecos('x', f.zLosa - f.lado * 0.03, a, b, y, []);
     }
-    P.barandaConHuecos('z', 0.03, 0, A, y, puertaPasillo(g, 'inicio'));
-    P.barandaConHuecos('z', Lt - 0.03, 0, A, y, puertaPasillo(g, 'fin'));
+    // Entre las dos puertas cierra la columna del centro; la última losa no la tiene y lleva baranda.
+    const medio = i < N ? 0 : cerca;
+    const huecos: [number, number][] = g.def.puertas ? [[zc - lejos, zc - medio], [zc + medio, zc + lejos]] : [];
+    for (const x of [0.03, Lt - 0.03]) P.barandaConHuecos('z', x, 0, A, y, huecos);
   }
 }
 
-/* ---------- Plataforma de un hueco de escalera: la losa sigue entre el pasillo y la escalera ---------- */
-function plataforma(g: GeometriaTorre, u: HuecoEscalera, P: Pincel, losas: Losa[]): void {
-  const { N, h, pitch, m } = g;
-  const M = P.M;
-  const E = M.estructura;
-  const esp = m.losa.espesor;
-  const vb = m.perfiles.vigaBorde;
-  const co = m.perfiles.correa;
-  const za = Math.min(u.zLosa, u.zLlegada);
-  const zb = Math.max(u.zLosa, u.zLlegada);
-  const d = zb - za;
-  const ini = u.ext === 'inicio';
-  const xFrente = ini ? u.x0 : u.x1;
-  const xRack = ini ? u.x1 : u.x0;
-  const hacia = ini ? 1 : -1;
-  const zc = (za + zb) / 2;
-  const puerta = puertaPlataforma(g, u);
-  for (let i = 1; i <= N; i++) {
-    const y = i * h;
-    const yv = y - esp - vb.alto / 2;
-    losa(g, P, losas, u.x0, u.x1, za, zb, y);
-    // Viga del borde de la escalera, vigas del frente y del lado del rack, y correas.
-    P.vigaI(E, 'x', u.x0, u.x1, u.zLlegada - u.lado * 0.09, yv, vb.alto, vb.ancho);
-    P.vigaI(E, 'z', za, zb, xFrente + hacia * 0.09, yv, vb.alto, vb.ancho);
-    P.vigaI(E, 'z', za, zb, xRack - hacia * 0.15, yv, vb.alto, vb.ancho);
-    for (let x = u.x0 + pitch; x < u.x1 - 0.01; x += pitch) P.caja(E, x, y - esp - co.alto / 2, zc, co.ancho, co.alto, d - 0.2);
-    // Baranda junto al rack y en el frente, salvo la puerta; hacia el pasillo y la escalera queda abierta.
-    P.barandaConHuecos('z', xRack - hacia * 0.1, za, zb, y, []);
-    P.barandaConHuecos('z', xFrente + hacia * 0.03, za, zb, y, puerta);
-  }
-}
-
-/* ---------- Frentes: puertas de paletas en cada vano y cartelas en el plano del frente ---------- */
-function frentes(g: GeometriaTorre, P: Pincel): void {
-  const { N, h, Lt, m } = g;
-  for (const ext of ['inicio', 'fin'] as const) {
-    const ini = ext === 'inicio';
-    const hacia = ini ? 1 : -1;
-    const xE = ini ? 0 : Lt;
-    const huecos = g.huecos.filter((u) => u.ext === ext);
-    // Puertas: la del pasillo y la de la plataforma de cada hueco de este extremo.
-    const puertas = [...puertaPasillo(g, ext), ...huecos.flatMap((u) => puertaPlataforma(g, u))];
-    for (let i = 1; i <= N; i++) {
-      const y = i * h;
-      for (const [a, b] of puertas) puertaPaletas(P, xE, hacia, (a + b) / 2, y, m.puerta);
-      // Columnas del pasillo: hacia el pasillo y, si hay plataforma de ese lado, hacia ella.
-      const xc = xE + hacia * 0.12;
-      for (const f of g.filas) {
-        const z = f.zLosa - f.lado * 0.16;
-        cartela(g, P, xc, z, y, 0, -f.lado);
-        if (huecos.some((u) => u.lado === f.lado)) cartela(g, P, xc, z, y, 0, f.lado);
-      }
-      // Columna de la escalera en el frente: hacia la plataforma.
-      for (const u of huecos) cartela(g, P, xE + hacia * 0.1, u.zLlegada + u.lado * 0.07, y, 0, -u.lado);
+/* ---------- Frentes: en cada losa, dos puertas de paletas, una a cada lado de la columna del centro ---------- */
+function puertas(g: GeometriaTorre, P: Pincel): void {
+  if (!g.def.puertas) return;
+  const [cerca, lejos] = costadosPuerta(g);
+  for (let i = 1; i <= g.N; i++) {
+    for (const lado of [-1, 1]) {
+      const z = g.A / 2 + (lado * (cerca + lejos)) / 2;
+      puertaPaletas(P, 0, 1, z, i * g.h, g.m.puerta);
+      puertaPaletas(P, g.Lt, -1, z, i * g.h, g.m.puerta);
     }
   }
 }
@@ -326,13 +276,15 @@ function escalera(g: GeometriaTorre, P: Pincel): void {
     bx(0.1, Ut, zLb + 0.03, yL);
     bz(Ut - 0.03, zLb, zLf, yL);
     bz(0.13, zLb, zLf, yL);
-    // La llegada se abre hacia la plataforma (z = 0) y queda cerrada a los costados.
+    // La llegada se abre hacia la losa (z = 0) y queda cerrada a los costados.
     bz(0.03, zF, zP, y1);
     bz(Ut - 0.03, zF, zP, y1);
     if (i === N) bx(0.2 + sw, Ut, zF + 0.03, y1);
   }
-  P.plano(M.obligatorio, X(Ut), 1.6, zP + 0.01, 0.3, 0.42);
-  P.plano(M.salida, X(Ut), 2.25, zP + 0.01, 0.5, 0.2);
+  // Carteles en la columna de la losa que queda junto a la escalera, mirando al pasillo.
+  const zCartel = RETIRO_COLUMNA + g.m.perfiles.columna / 2 + 0.01;
+  P.plano(M.obligatorio, X(Ut), 1.6, zCartel, 0.3, 0.42);
+  P.plano(M.salida, X(Ut), 2.25, zCartel, 0.5, 0.2);
 }
 
 /* ---------- Fila de deslizante: parantes, largueros, canales y cortes ---------- */
@@ -408,7 +360,7 @@ function filaDeslizante(g: GeometriaTorre, f: FilaTorre, id: number, P: Pincel):
   // Cortes entre bloques: marco arriostrado con columna de la estructura.
   const E = M.estructura;
   const vc = m.perfiles.vigaCorte;
-  const zCol = f.zLosa - lado * 0.16;
+  const zCol = f.zLosa - lado * RETIRO_COLUMNA;
   f.celdas.forEach((c, p) => {
     if (c !== 'K') return;
     const x = (p + 0.5) * pitch;
@@ -426,11 +378,9 @@ function filaDeslizante(g: GeometriaTorre, f: FilaTorre, id: number, P: Pincel):
   });
 }
 
-/* ---------- Piso: líneas del pasillo de picking y de los pasillos de carga ---------- */
+/* ---------- Piso: líneas de los pasillos de carga ---------- */
 function lineasPiso(g: GeometriaTorre, P: Pincel): void {
-  const { Lt, A, zMin, zMax } = g;
-  P.discontinua(-0.6, Lt + 0.6, 0.35);
-  P.discontinua(-0.6, Lt + 0.6, A - 0.35);
+  const { Lt, zMin, zMax } = g;
   const zc0 = zMin - 0.6;
   const zc1 = zMax + 0.6;
   P.discontinua(-8, Lt + 8, zc0);
@@ -439,35 +389,59 @@ function lineasPiso(g: GeometriaTorre, P: Pincel): void {
   P.discontinua(-8, Lt + 8, zc1 + 3.8);
 }
 
-/* ---------- Paletas en preparación sobre cada nivel del pasillo ---------- */
+/** Grosor de la franja pintada y su alto sobre la losa. */
+const FRANJA = { grosor: 0.006, sobre: 0.004 };
+
+/* ---------- Franja amarilla de cada nivel: encierra las dos filas de paletas del centro del pasillo ---------- */
+function franjas(g: GeometriaTorre, P: Pincel): void {
+  const { A, h, pitch, zFranja, m } = g;
+  const ancho = m.franja;
+  g.def.franjas.forEach(({ desde, hasta }, l) => {
+    const y = l * h + FRANJA.sobre;
+    const x0 = (desde - 1) * pitch;
+    const x1 = hasta * pitch;
+    const linea = (x: number, z: number, largo: number, fondo: number): void =>
+      P.caja(P.M.linea, x, y, z, largo, FRANJA.grosor, fondo, 0, 0, 0, false);
+    for (const lado of [-1, 1]) linea((x0 + x1) / 2, A / 2 + lado * zFranja, x1 - x0, ancho);
+    // Las puntas cierran entre las dos líneas largas, sin pisarlas.
+    for (const x of [x0 + ancho / 2, x1 - ancho / 2]) linea(x, A / 2, ancho, 2 * zFranja - ancho);
+  });
+}
+
+/* ---------- Paletas en el piso, en las ubicaciones de la franja ---------- */
 function preparacion(g: GeometriaTorre, P: Pincel): void {
-  const { Lt, A, N, h } = g;
+  const { A, N, h, pitch, pal, m } = g;
   for (let l = 0; l <= N; l++) {
-    [0.2, 0.52, 0.84].forEach((f, i) => {
-      const x = Lt * (f + l * 0.05);
-      const z = A / 2 + (i % 2 ? 0.3 : -0.3);
-      if (x > Lt - 1.5) return;
-      const v = Math.floor(hash(l, i, 31) * VARIANTES.length);
-      P.paleta(x, l * h, z, 0.55 + hash(l, i, 32) * 0.6, v, 0, 1.2, 1.0);
-    });
+    for (const p of modulosFranja(g, l)) {
+      for (const lado of [-1, 1]) {
+        const id = 300000 + p * 10 + l;
+        if (hash(id, lado, 7) >= g.def.ocupacion) continue;
+        const alto = m.paleta.altoMin + hash(id, lado, 2) * (m.paleta.altoMax - m.paleta.altoMin);
+        const z = A / 2 + lado * (m.perfiles.columna / 2 + pal.d / 2);
+        P.paleta((p + 0.5) * pitch, l * h, z, alto, Math.floor(hash(id, lado, 1) * VARIANTES.length), 0, pal.w, pal.d);
+      }
+    }
   }
 }
 
-/* ---------- Letrero de la zona, colgado sobre la entrada del pasillo ---------- */
+/* ---------- Letrero de la zona, en el canto de la primera losa, entre una puerta y la columna del borde ---------- */
 function letrero(g: GeometriaTorre, P: Pincel, tex: Texturas): void {
+  if (g.N < 1) return;
   const { A, h } = g;
   const M = P.M;
   const cara = M.letrero.clone();
   cara.color.set(0xffffff);
   cara.map = tex.letrero(g.def.nombre.trim() || 'Mezanine');
-  const w = Math.min(2.5, A - 0.3);
+  const desde = A / 2 + costadosPuerta(g)[1];
+  const hasta = A - RETIRO_COLUMNA - g.m.perfiles.columna / 2;
+  const w = Math.min(2.5, hasta - desde - 0.1);
   const alto = w * 0.292;
-  const x = 2.6;
-  const yTop = h - 0.06 - 0.2 - 0.12;
-  // Chapa roja de 4 cm y, en su cara hacia la entrada (−x), el texto; cuelga de dos varillas.
-  P.caja(M.letrero, x, yTop - alto / 2, A / 2, 0.04, alto, w);
-  P.plano(cara, x - 0.021, yTop - alto / 2, A / 2, w, alto, -Math.PI / 2);
-  for (const dz of [-w * 0.35, w * 0.35]) P.cil(M.negro, x, yTop + 0.06, A / 2 + dz, 0.006, 0.14, 0, 0, false, CIL8);
+  const z = (desde + hasta) / 2;
+  // Apoya en el canto de la losa y su viga: tapa la viga y asoma un poco sobre el piso.
+  const y = h + 0.08 - alto / 2;
+  // Chapa roja de 4 cm y, en su cara hacia afuera (−x), el texto.
+  P.caja(M.letrero, -0.025, y, z, 0.04, alto, w);
+  P.plano(cara, -0.046, y, z, w, alto, -Math.PI / 2);
 }
 
 /** Barra de la que cuelga cada placa que va al medio del nivel: de parante a parante, tras la placa. */
@@ -483,8 +457,8 @@ function barrasDePlacas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pince
 }
 
 /**
- * Placas de ubicación (ver `ubicacionesTorre`): un rectángulo por bahía y nivel en la cara de
- * carga, mirando afuera. Todas van en una malla con su atlas.
+ * Placas de ubicación (ver `ubicacionesTorre`): un rectángulo por ubicación, de pie en la cara de
+ * carga del deslizante o echado en el piso junto a la franja. Todas van en una malla con su atlas.
  */
 function placas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pincel, tex: Texturas): Mesh {
   const atlas = tex.etiquetas(lista.map((u) => u.codigo));
@@ -495,6 +469,7 @@ function placas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pincel, tex: 
   const idx: number[] = [];
   lista.forEach((u, i) => {
     const [u0, v0, u1, v1] = atlas.celda(i);
+    const echada = u.sitio === 'franja';
     // Vista de frente, la derecha está hacia `mira` en x; esquinas en sentido antihorario.
     const esquinas = [
       [-1, -1, u0, v0],
@@ -503,8 +478,11 @@ function placas(lista: readonly Ubicacion[], g: GeometriaTorre, P: Pincel, tex: 
       [-1, 1, u0, v1],
     ];
     esquinas.forEach(([sx, sy, s, t], k) => {
-      pos.set([u.x + (u.mira * sx * ancho) / 2, u.y + (sy * alto) / 2, u.z], i * 12 + k * 3);
-      nor.set([0, 0, u.mira], i * 12 + k * 3);
+      const x = u.x + (u.mira * sx * ancho) / 2;
+      const sube = (sy * alto) / 2;
+      // Echada, lo alto del texto se aleja de quien la lee desde el corredor.
+      pos.set(echada ? [x, u.y, u.z - u.mira * sube] : [x, u.y + sube, u.z], i * 12 + k * 3);
+      nor.set(echada ? [0, 1, 0] : [0, 0, u.mira], i * 12 + k * 3);
       uv.set([s, t], i * 8 + k * 2);
     });
     const b = i * 4;

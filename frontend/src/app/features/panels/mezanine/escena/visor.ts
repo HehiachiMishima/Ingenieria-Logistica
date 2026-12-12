@@ -236,11 +236,12 @@ export class VisorTorre {
     sc.far = 90;
     sc.updateProjectionMatrix();
     this.escena.add(sol, sol.target);
-    // Dos luces cálidas bajo cada losa: el pasillo de abajo no queda en sombra plana.
+    // Dos luces cálidas bajo cada losa: el pasillo de abajo no queda en sombra plana. Van a un cuarto
+    // de cada punta, una en cada corredor: más cerca de las columnas del centro las quemarían.
     for (let piso = 1; piso <= g.N; piso++) {
-      for (const f of [0.28, 0.72]) {
+      for (const f of [0.25, 0.75]) {
         const l = new PointLight(0xfff6e8, 16, 16, 1.6);
-        l.position.set(g.Lt * f, piso * g.h - 0.7, g.A / 2);
+        l.position.set(g.Lt * f, piso * g.h - 0.7, g.A * f);
         this.escena.add(l);
       }
     }

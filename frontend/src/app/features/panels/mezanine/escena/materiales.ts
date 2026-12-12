@@ -37,7 +37,14 @@ export function crearMateriales(t: Texturas) {
       polygonOffsetUnits: -2,
     }),
     letrero: estandar({ color: 0xd61f2a, roughness: 0.5 }),
-    etiqueta: estandar({ color: 0xffffff, roughness: 0.6 }),
+    etiqueta: estandar({
+      color: 0xffffff,
+      roughness: 0.6,
+      // Las echadas en el piso no se mezclan con él al alejarse.
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
     lampCaja: estandar({ color: 0x3a3d42, metalness: 0.6, roughness: 0.4 }),
     lampLuz: estandar({ color: 0x222222, emissive: 0xfff8ee, emissiveIntensity: 3.2 }),
     piso: estandar({ color: 0xffffff, map: t.piso, roughness: 0.34, metalness: 0, envMapIntensity: 1.3 }),
