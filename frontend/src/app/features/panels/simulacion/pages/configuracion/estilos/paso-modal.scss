@@ -1,0 +1,267 @@
+/* Modal «Chutes para balancear»: rango desde-hasta y vista previa del paso 1. */
+.rango__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rango__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rango__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+
+  &--alerta {
+    padding: var(--space-2) var(--space-3);
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* ---------- Modales ejecutivos: rango de diarias y operarios ---------- */
+
+.eje__lead {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+/* Tres cifras grandes para decidir de un vistazo. */
+.eje__kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  dt {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--fs-xl, 1.25rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 380px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Barra de tramos: un segmento por grupo, del ancho de sus chutes. */
+.eje__tramos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.eje__rotulo {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.eje__barra {
+  display: flex;
+  gap: 2px;
+  min-height: 32px;
+}
+
+.eje__segmento {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  color: #fff;
+  white-space: nowrap;
+  background: var(--grupo-color, var(--accent));
+  border-radius: var(--radius-xs, 4px);
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    opacity: 0.85;
+  }
+
+  &--libre {
+    color: var(--text-3);
+    background: repeating-linear-gradient(
+      45deg,
+      var(--surface-2) 0 4px,
+      var(--surface) 4px 8px
+    );
+    border: 1px dashed var(--border);
+  }
+}
+
+.eje__nota {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+
+  .mz-buff {
+    margin-left: 0;
+  }
+
+  /* Con el texto en dos líneas, el ícono no se encoge. */
+  ui-icon {
+    flex: none;
+  }
+}
+
+/* Operarios: un número grande con − / +. */
+.eje__cantidad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.eje__stepper {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.eje__paso {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.eje__numero {
+  width: 7.5rem;
+  min-height: 44px;
+  font-size: 1.375rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.eje__sugerido {
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* Por día: chutes con carga y cuántos cumplen el límite. */
+.eje__dias {
+  width: 100%;
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 6px var(--space-2);
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-3);
+  }
+
+  tbody th {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  td {
+    font-weight: 700;
+    color: var(--text);
+  }
+}
+
+.eje__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+
+  &--ok {
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 12%, var(--surface));
+  }
+
+  &--alerta {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+}

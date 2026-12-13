@@ -1,0 +1,162 @@
+@let plegado = matriz.minimizado();
+@let abierto = resumen.totalesAbiertos().has(bloque().cluster.id);
+@if (bloque().data) {
+<!-- DATA: rutas que no se balancean. Ahí se crean y reciben tipo, frecuencia y grupo. -->
+<aside class="mz-panel mz-panel--data">
+  <div class="mz-panel__cabeza">
+    <span class="mz-panel__nombre" title="Rutas que no se balancean">
+      <ui-icon name="layers" [size]="13" />
+      <span>DATA</span>
+    </span>
+  </div>
+  <p class="mz-data__cuenta">{{ bloque().cluster.rutas | entero }} {{ bloque().cluster.rutas === 1 ? 'ruta' : 'rutas' }}</p>
+  @if (!plegado) {
+  <p class="mz-data__ayuda">Sin balancear. Con tipo, frecuencia y grupo, arrástralas a un cluster.</p>
+  }
+  @if (datos.puedeModificar()) {
+  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm mz-data__nueva" [disabled]="datos.ocupado()"
+    (click)="rutasData.nuevaRuta()" title="Nueva ruta en DATA">
+    <ui-icon name="plus" [size]="14" />
+    @if (!plegado) { Nueva ruta }
+  </button>
+  }
+  @if (datos.puedeModificar() && bloque().cluster.rutas > 0) {
+  <!-- Elige de una vez todas las rutas de DATA que se ven (búsqueda y filtro de chutes incluidos). -->
+  @let todas = seleccion.todasDataElegidas();
+  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm mz-data__todas" [disabled]="datos.ocupado()"
+    [attr.aria-pressed]="todas" [attr.aria-label]="todas ? 'Quitar la selección de DATA' : 'Elegir todas las rutas de DATA'"
+    [title]="todas ? 'Quitar la selección de DATA' : 'Elegir todas las rutas de DATA que se ven'" (click)="seleccion.elegirTodasData()">
+    <ui-icon [name]="todas ? 'close' : 'check'" [size]="14" />
+    @if (!plegado) { {{ todas ? 'Quitar todas' : 'Elegir todas' }} }
+  </button>
+  }
+</aside>
+} @else {
+<aside class="mz-panel">
+  @let c = bloque().cluster;
+  @let menuAbierto = menus.menuAcciones()?.id === c.id;
+  @let detalleAbierto = datos.detalle()?.tipo === 'cluster' && datos.detalle()?.id === c.id;
+  @let paso = pasos.pasoPanel().get(c.id) ?? null;
+  @let girando = datos.trabajando() !== null && menus.menuAcciones() === null && bloque().estado.startsWith('En curso');
+
+  <!-- 1 · Nombre del cluster y sus vistas: ficha (Detalle) y totales, como iconos. -->
+  <div class="mz-panel__cabeza">
+    <span class="mz-panel__nombre" [class.mz-panel__nombre--cerrado]="bloque().cerrado"
+      [title]="c.nombre + ' · ' + bloque().estado">
+      @if (bloque().cerrado) {
+      <ui-icon name="lock" [size]="12" />
+      } @else {
+      <span class="mz-panel__color" aria-hidden="true"></span>
+      }
+      <span>{{ c.nombre }}</span>
+    </span>
+    <span class="mz-panel__iconos">
+      <button type="button" class="mz-icono" [class.mz-icono--activo]="detalleAbierto" aria-haspopup="dialog"
+        [attr.aria-expanded]="detalleAbierto" [attr.aria-label]="'Detalle de ' + c.nombre"
+        [title]="'Detalle de ' + c.nombre" (click)="ficha.abrirDetalleCluster($event, c.id)">
+        <ui-icon name="info" [size]="15" />
+      </button>
+      <button type="button" class="mz-icono" [class.mz-icono--activo]="abierto" [attr.aria-expanded]="abierto"
+        [attr.aria-controls]="'totales-cluster-' + c.id" [attr.aria-label]="'Totales de ' + c.nombre"
+        [title]="(abierto ? 'Ocultar' : 'Ver') + ' totales de ' + c.nombre" (click)="resumen.alternarTotales(c.id)">
+        <ui-icon name="analisis" [size]="15" />
+      </button>
+      @if (datos.puedeModificar()) {
+      <button type="button" class="mz-icono mz-icono--quitar" [attr.aria-label]="'Quitar ' + c.nombre"
+        [title]="'Quitar ' + c.nombre + ' (sus rutas vuelven a DATA)'" [disabled]="datos.ocupado()"
+        (click)="clusters.pedirQuitarCluster(c)">
+        <ui-icon name="trash" [size]="15" />
+      </button>
+      }
+    </span>
+  </div>
+
+  <!-- 2 · Avance a la vista: Diarias, L-X-V, M-J-S, operarios y cierre. -->
+  <ol class="mz-avance" [attr.aria-label]="'Avance de ' + c.nombre">
+    @for (p of pasos.pasosPanel().get(c.id) ?? []; track p.clave) {
+    <li class="mz-avance__paso" [attr.data-estado]="p.estado"
+      [title]="p.titulo + ' · ' + (p.estado === 'hecho' ? 'hecho' : p.estado === 'siguiente' ? 'toca ahora' : p.estado === 'omitido' ? 'omitido' : 'pendiente')">
+      <span class="mz-avance__punto">
+        @switch (p.clave) {
+        @case ('OPERARIOS') { <ui-icon name="usuarios" [size]="11" /> }
+        @case ('CERRAR') { <ui-icon name="lock" [size]="10" /> }
+        @default { {{ p.corta }} }
+        }
+      </span>
+      @if (!plegado) {
+      <span class="mz-avance__texto">{{ p.clave === 'OPERARIOS' ? 'Equipo' : p.clave === 'CERRAR' ? 'Cierre' : p.etiqueta }}</span>
+      }
+    </li>
+    }
+  </ol>
+
+  <!-- 3 · El paso que toca en un clic; la flecha abre todos los pasos. -->
+  <div class="mz-paso" [class.mz-paso--abierto]="menuAbierto">
+    <button type="button" class="mz-paso__principal" [disabled]="datos.ocupado() || paso === null || !paso.habilitada"
+      [title]="paso ? paso.titulo + ' · ' + paso.detalle : bloque().estado" [attr.aria-label]="paso ? paso.titulo : bloque().estado"
+      (click)="paso && menus.pulsarPaso(c, paso.clave)">
+      @if (girando) {
+      <span class="ui-spinner mz-panel__spinner"></span>
+      } @else {
+      <ui-icon [name]="paso?.clave === 'REABRIR' ? 'refresh' : paso ? 'play' : bloque().cerrado ? 'lock' : 'reloj'" [size]="13" />
+      }
+      @if (!plegado) {
+      <span class="mz-paso__texto">{{ paso ? paso.titulo : bloque().cerrado ? 'Cerrado' : (bloque().estado.startsWith('En espera') || bloque().estado === 'Sin rutas' ? bloque().estado : 'Sin pasos ahora') }}</span>
+      }
+    </button>
+    <button type="button" class="mz-paso__menu" aria-haspopup="menu" [attr.aria-expanded]="menuAbierto"
+      [attr.aria-label]="'Todos los pasos de ' + c.nombre" [title]="'Todos los pasos de ' + c.nombre"
+      [disabled]="datos.ocupado()" (click)="menus.abrirAcciones($event, c)">
+      <ui-icon name="chevronRight" [size]="13" />
+    </button>
+  </div>
+
+  <!-- 4 · Qué rutas se ven: solo vista. Una frecuencia sin rutas queda bloqueada. -->
+  <div class="mz-filtros" role="group" [attr.aria-label]="'Ver frecuencias de ' + c.nombre">
+    @if (!plegado) {
+    <span class="mz-filtros__ver" aria-hidden="true"><ui-icon name="ver" [size]="12" /> Ver</span>
+    }
+    <span class="mz-filtros__grupo">
+      <button type="button" class="mz-filtro" [class.mz-filtro--activo]="bloque().filtros.lxv"
+        [attr.aria-pressed]="bloque().filtros.lxv" [disabled]="datos.ocupado() || bloque().filtros.sinLxv" aria-label="L-X-V"
+        [title]="bloque().filtros.sinLxv ? 'Sin rutas L-X-V en ' + c.nombre : 'Ver L-X-V: sus rutas y las diarias'"
+        (click)="matriz.alternarFiltro(c.id, 'LXV')">{{ plegado ? 'L' : 'L-X-V' }}</button>
+      <button type="button" class="mz-filtro" [class.mz-filtro--activo]="bloque().filtros.mjs"
+        [attr.aria-pressed]="bloque().filtros.mjs" [disabled]="datos.ocupado() || bloque().filtros.sinMjs" aria-label="M-J-S"
+        [title]="bloque().filtros.sinMjs ? 'Sin rutas M-J-S en ' + c.nombre : 'Ver M-J-S: sus rutas y las diarias'"
+        (click)="matriz.alternarFiltro(c.id, 'MJS')">{{ plegado ? 'M' : 'M-J-S' }}</button>
+      <button type="button" class="mz-filtro" [class.mz-filtro--activo]="bloque().filtros.diaria"
+        [attr.aria-pressed]="bloque().filtros.diaria" [disabled]="datos.ocupado() || bloque().filtros.sinDiarias" aria-label="Diarias"
+        [title]="bloque().filtros.sinDiarias ? 'Sin rutas diarias en ' + c.nombre : 'Ver solo las rutas diarias'"
+        (click)="matriz.alternarFiltro(c.id, 'DIA')">D</button>
+    </span>
+  </div>
+
+  <!-- 5 · Cierre: la hora establecida (editable) → la conseguida, con ✓ o ✗. -->
+  @if (!plegado) {
+  @let cierre = resumen.cierrePanel().get(c.id);
+  <div class="mz-cierre">
+    <label class="mz-cierre__label" [for]="'limite-' + c.id">Cierre</label>
+    <span class="mz-cierre__campo">
+      <input [id]="'limite-' + c.id" type="number" class="ui-input mz-cierre__input" min="0"
+        [max]="limitesValidos.horas" step="0.1" inputmode="decimal" placeholder="—" [value]="c.limite || ''"
+        [attr.aria-label]="'Cierre establecido de ' + c.nombre + ' en horas'"
+        [disabled]="bloque().cerrado || !datos.puedeModificar() || datos.ocupado()" (change)="parametros.cambiarLimite(c.id, $event)" />
+      <span class="mz-cierre__unidad" aria-hidden="true">h</span>
+    </span>
+    @if (cierre) {
+    <span class="mz-cierre__logrado" [class.mz-cierre__logrado--fuera]="cierre.fuera"
+      [class.mz-cierre__logrado--ok]="cierre.conLimite && !cierre.fuera" [title]="cierre.titulo">
+      <ui-icon name="flecha" [size]="11" />
+      <span class="mz-cierre__hora">{{ cierre.tiempo | horas }}</span>
+      @if (cierre.conLimite) {
+      <ui-icon [name]="cierre.fuera ? 'xCircle' : 'checkCircleFilled'" [size]="13" />
+      }
+    </span>
+    } @else {
+    <span class="mz-cierre__logrado mz-cierre__logrado--vacio" title="Se calcula al asignar los operarios">Sin calcular</span>
+    }
+  </div>
+  }
+</aside>
+}

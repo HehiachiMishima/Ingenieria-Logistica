@@ -3,14 +3,14 @@ package oracle.bitacora.repository;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import oracle.bitacora.model.EstadoIncidencia;
+import oracle.bitacora.model.FiltroIncidencia;
 import oracle.bitacora.repository.CondicionesIncidencia.Condicion;
 import oracle.bitacora.repository.CondicionesIncidencia.Desde;
 import oracle.bitacora.repository.CondicionesIncidencia.Estado;
 import oracle.bitacora.repository.CondicionesIncidencia.Hasta;
 import oracle.bitacora.repository.CondicionesIncidencia.Igual;
 import oracle.bitacora.repository.CondicionesIncidencia.Texto;
-import oracle.bitacora.request.EstadoIncidencia;
-import oracle.bitacora.request.FiltroIncidencia;
 import oracle.common.config.ZonaNegocio;
 import oracle.common.support.CondicionSql;
 

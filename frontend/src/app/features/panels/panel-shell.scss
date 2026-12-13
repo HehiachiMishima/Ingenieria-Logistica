@@ -321,15 +321,23 @@ $entrada: cubic-bezier(0.7, 0, 0.84, 0);
   white-space: nowrap;
 }
 
+/* Sin espacio (letra agrandada) se acorta el nombre del panel, que ya está en el menú: la página
+   actual se lee entera. */
 .shell__crumb {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 
 .shell__crumb-sep {
+  flex: none;
   opacity: 0.6;
 }
 
 .shell__crumb-current {
+  flex: none;
+  max-width: 100%;
   color: var(--text);
   font-weight: 700;
   overflow: hidden;

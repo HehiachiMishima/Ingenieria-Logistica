@@ -35,9 +35,9 @@ public class RegistroPeticiones extends OncePerRequestFilter {
     public static final String MDC_CORRELACION = "correlationId";
     private static final int MAX_LARGO_CORRELACION = 128;
 
-    private final oracle.admin.observabilidad.TrazaApi traza;
+    private final TrazaPeticiones traza;
 
-    public RegistroPeticiones(oracle.admin.observabilidad.TrazaApi traza) {
+    public RegistroPeticiones(TrazaPeticiones traza) {
         this.traza = traza;
     }
 

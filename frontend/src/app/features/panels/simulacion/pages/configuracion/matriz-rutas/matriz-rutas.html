@@ -1,0 +1,293 @@
+<section class="mz" [class.mz--nombres]="datos.hayNombres()" aria-label="Rutas por cluster y chute" [style.--mz-filas]="filasVisibles">
+  @if (datos.cargandoRutas() && datos.rutasMatriz().length === 0) {
+  <div class="table-card">
+    <div class="loading"><span class="ui-spinner"></span> Cargando rutas…</div>
+  </div>
+  } @else if (datos.errorRutas() && datos.rutasMatriz().length === 0) {
+  <div class="table-card">
+    <ui-empty icono="alerta" titulo="No se pudieron cargar las rutas" [mensaje]="datos.errorRutas()!">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="carga.reintentarRutas()">
+        <ui-icon name="refresh" [size]="16" /> Reintentar
+      </button>
+    </ui-empty>
+  </div>
+  } @else {
+  @let chutes = resumen.chutesMatriz();
+  @let metricas = resumen.metricasCluster();
+
+  <!-- Columnas de chutes, iguales en todas las tablas para que se alineen al desplazar. -->
+  <ng-template #tplColumnas>
+    <colgroup>
+      @for (chute of chutes; track chute.id) {
+      <col class="mz-col" />
+      }
+    </colgroup>
+  </ng-template>
+
+  <!-- Cabecera de DATA: «BLOQUE n» con número fijo (la columna donde quedó cada ruta), alineada con los chutes. -->
+  <ng-template #tplCabeceraData>
+    <thead>
+      <tr>
+        @for (chute of chutes; track chute.id) {
+        @let numero = avance.numeroBloque().get(chute.id);
+        @if (chute.manual) {
+        <!-- Chute bloqueado: su cinta de peligro también en DATA (no lleva número de bloque). -->
+        <th scope="col" class="mz-manual" [class.mz-der]="$last"
+          [attr.title]="chute.etiqueta + ' · bloqueado (solo a mano): en DATA también recibe rutas'">
+          <span class="mz-manual__placa"><ui-icon name="alertTriangle" [size]="12" />{{ chute.etiqueta }}</span>
+        </th>
+        } @else {
+        <th scope="col" [class.mz-der]="$last"
+          [attr.title]="numero ? null : 'Columna de un chute fuera de servicio: en DATA también recibe rutas'">BLOQUE {{ numero ?? '—' }}</th>
+        }
+        }
+      </tr>
+    </thead>
+  </ng-template>
+
+  <ng-template #tplCabecera>
+    <thead>
+      <tr>
+        @for (chute of chutes; track chute.id) {
+        <!-- Un fuera de servicio solo aparece si un registro antiguo aún tiene rutas ahí: candado y sin recibir rutas.
+             Uno bloqueado («Chutes bloqueados»): la cinta de peligro; recibe rutas solo a mano y ahí quedan fijas. -->
+        <th scope="col" [class.mz-der]="$last" [class.mz-bloqueado]="chute.bloqueado" [class.mz-manual]="chute.manual"
+          [attr.title]="chute.bloqueado ? chute.etiqueta + ' está fuera de servicio: sus rutas pueden salir, ninguna puede entrar'
+            : chute.manual ? chute.etiqueta + ' · bloqueado: el balanceo automático no lo usa. Arrastra rutas aquí a mano: quedan fijas al balancear'
+            : null">
+          @if (chute.bloqueado) {
+          <ui-icon name="lock" [size]="12" />
+          }
+          @if (chute.manual) {
+          <span class="mz-manual__placa"><ui-icon name="alertTriangle" [size]="12" />{{ chute.etiqueta }}</span>
+          } @else {
+          {{ chute.etiqueta }}
+          }
+          @if (avance.chutesBuff().has(chute.id)) {
+          <!-- Chute con buff: se llena primero con las rutas más pesadas de su grupo, hasta el promedio. -->
+          <span class="mz-buff" title="Chute con buff: se llena primero con las rutas más pesadas de su grupo, hasta la carga promedio">BUFF</span>
+          }
+        </th>
+        }
+      </tr>
+    </thead>
+  </ng-template>
+
+
+  <!-- Tarjeta de una ruta: la misma en las celdas de los clusters y en la cuadrícula de DATA. -->
+  <ng-template #tplRuta let-celda>
+  @let ruta = celda.ruta;
+  @let guardando = datos.rutaGuardando() === ruta.id || datos.rutasGuardando().has(ruta.id);
+  @let elegida = seleccion.seleccion().has(ruta.id);
+  @let movible = celda.movible && !guardando;
+  @let enManual = avance.chutesManuales().has(ruta.chuteId);
+  <div class="matriz-ruta" [attr.data-ruta-id]="ruta.id" [class.matriz-ruta--movible]="movible"
+    [attr.draggable]="movible ? 'true' : null" [attr.data-arrastre-ruta]="movible ? ruta.id : null"
+    [class.matriz-ruta--guardando]="guardando" [class.matriz-ruta--movida]="celda.movida"
+    [class.matriz-ruta--activa]="datos.detalle()?.tipo === 'ruta' && datos.detalle()?.id === ruta.id"
+    [class.matriz-ruta--elegida]="elegida"
+    [title]="movible ? celda.titulo + '\nCtrl/⌘+clic: elegir varias · Mayús+clic: un tramo' : celda.titulo"
+    role="button" tabindex="0" aria-haspopup="dialog"
+    [class.matriz-ruta--nombre]="datos.hayNombres()"
+    [attr.aria-label]="(elegida ? 'Seleccionada. ' : '') + 'Detalle de la ruta ' + ruta.codigoRuta + (ruta.nombre ? ' «' + ruta.nombre + '»' : '') + ' ' + (ruta.tipo ?? 'sin tipo') + ', ' + celda.bultos + ' bultos' + (celda.grupo !== null ? ', grupo ' + celda.grupo : '') + ', ' + celda.frecuencia.titulo + (enManual ? ', en un chute bloqueado: el balanceo no la mueve' : '')"
+    [class.matriz-ruta--grupo]="celda.grupoColor !== null" [style.--grupo-color]="celda.grupoColor"
+    (mousedown)="seleccion.presionarRuta($event)" (contextmenu)="seleccion.menuRuta($event, ruta.id)"
+    (click)="seleccion.clicRuta($event, ruta.id)" (keydown.enter)="seleccion.clicRuta($event, ruta.id)"
+    (keydown.space)="seleccion.clicRuta($event, ruta.id)">
+    <!-- Ficha en dos filas. Arriba: tipo (B2C/B2B: la misma ruta puede venir como las
+         dos), días y bultos. Abajo: grupo y número de ruta centrado. El aria-label de
+         la ruta ya lo dice todo, por eso las piezas de color van aria-hidden. -->
+    <span class="matriz-ruta__datos">
+      <span class="matriz-ruta__pestana-tipo" [attr.data-tipo]="ruta.tipo" aria-hidden="true">{{ ruta.tipo ?? '—' }}</span>
+      <span class="matriz-ruta__frecuencia" [attr.data-frecuencia]="celda.frecuencia.tipo"
+        [class.matriz-ruta__frecuencia--fija]="celda.frecuencia.fija" aria-hidden="true">{{ celda.frecuencia.dias }}</span>
+      <span class="matriz-ruta__bultos" [title]="celda.bultos + ' bultos'">
+        <ng-container [ngTemplateOutlet]="cajaBulto" />{{ celda.bultos }}
+      </span>
+    </span>
+    <span class="matriz-ruta__fila-ruta">
+      <!-- Pestaña del grupo: su número sobre su color; sin grupo queda gris y vacía,
+           así el número de ruta sigue centrado. -->
+      <span class="matriz-ruta__pestana" [class.matriz-ruta__pestana--vacia]="celda.grupo === null"
+        [class.matriz-ruta__pestana--corta]="celda.grupo !== null && celda.grupo.length <= 2"
+        aria-hidden="true" [attr.title]="celda.grupo !== null ? 'Grupo ' + celda.grupo : null">{{ celda.grupo }}</span>
+      <span class="matriz-ruta__caja-codigo" [class.matriz-ruta__caja-codigo--lado]="guardando || celda.cambioCluster || enManual">
+        <span class="matriz-ruta__codigo" [attr.data-frecuencia]="celda.frecuencia.tipo">{{ ruta.codigoRuta }}</span>
+        @if (guardando) {
+        <span class="ui-spinner matriz-ruta__spinner" aria-label="Guardando"></span>
+        } @else if (celda.cambioCluster) {
+        <small class="cluster-original" [title]="'Cluster original: ' + ruta.clusterOriginal">{{ ruta.clusterOriginal }}</small>
+        }
+      </span>
+      @if (enManual) {
+      <!-- En un chute bloqueado: el balanceo automático no la mueve (llegó a mano o ya estaba ahí al
+           bloquearlo). Ocupa el lado
+           derecho, simétrico a la pestaña del grupo, para que el número siga centrado. -->
+      <span class="matriz-ruta__mano" aria-hidden="true"
+        title="En un chute bloqueado: el balanceo automático no la mueve; solo tú la mueves a mano"><ui-icon name="mano" [size]="13" /></span>
+      }
+    </span>
+    @if (datos.hayNombres()) {
+    @if (ruta.nombre) {
+    <!-- El nombre (ya está en el aria-label de la ficha): si no cabe, se desplaza solo y vuelve a empezar. -->
+    <app-cinta-nombre [nombre]="ruta.nombre" aria-hidden="true" />
+    } @else {
+    <!-- Sin nombre: pestaña gris con «—», como un dato sin asignar; así todas las fichas miden igual. -->
+    <span class="matriz-ruta__sin-nombre" aria-hidden="true" title="Sin nombre">—</span>
+    }
+    }
+  </div>
+  </ng-template>
+
+  <!-- Tarjeta de totales por chute: etiquetas a la izquierda y valores por columna. -->
+  <ng-template #tplTotales let-t let-global="global" let-id="id">
+    <div class="mz-totales" [class.mz-totales--global]="global" [id]="id">
+      <div class="mz-totales__etiquetas">
+        @if (global) {
+        @if (filtros.filtrosActivos() > 0) {
+        <div class="mz-totales__concepto" title="Solo los clusters, chutes y rutas de los filtros">
+          <span class="mz-totales__largo">Concepto · filtrado</span>
+          <abbr class="mz-totales__corto" title="Concepto · filtrado">Total*</abbr>
+        </div>
+        } @else {
+        <div class="mz-totales__concepto">
+          <span class="mz-totales__largo">Concepto</span>
+          <abbr class="mz-totales__corto" title="Concepto">Total</abbr>
+        </div>
+        }
+        }
+        @for (fila of filasTotales; track fila.clave) {
+        @let etiqueta = global && fila.clave === 'operarios' ? 'Máx. operarios por ola' : fila.etiqueta;
+
+        <div class="mz-totales__fila">
+          <!-- Etiqueta completa con su ícono -->
+          <span class="mz-totales__largo">
+            <app-icono-sim class="ico-total" [nombre]="fila.clave" [tamano]="null" />
+            <span class="mz-totales__texto">{{ etiqueta }}</span>
+          </span>
+          <!-- Abreviatura (cuando está minimizado) con su ícono -->
+          <abbr class="mz-totales__corto" [title]="etiqueta">
+            <app-icono-sim class="ico-total" [nombre]="fila.clave" [tamano]="null" />
+            {{ fila.corta }}
+          </abbr>
+        </div>
+        }
+      </div>
+      <div class="mz-totales__scroll" data-scroll-matriz>
+        <table class="ui-table mz-tabla">
+          <ng-container [ngTemplateOutlet]="tplColumnas" />
+          @if (global) {
+          <ng-container [ngTemplateOutlet]="tplCabecera" />
+          }
+          <tbody>
+            @for (fila of filasTotales; track fila.clave) {
+            <tr>
+              @for (chute of chutes; track chute.id; let i = $index) {
+              @let nivel = t.niveles[fila.clave][i];
+              <!-- Semáforo por línea: amarillo = lo más bajo, verde = intermedio, rojo = lo más alto. -->
+              <td class="mz-totales__valor" [class.mz-der]="$last"
+                [class.mz-sem--bajo]="nivel !== null && nivel < 1 / 3"
+                [class.mz-sem--medio]="nivel !== null && nivel >= 1 / 3 && nivel < 2 / 3"
+                [class.mz-sem--alto]="nivel !== null && nivel >= 2 / 3">
+                @if (t[fila.clave][i]) {
+                {{ (t[fila.clave][i] | entero) }}
+                }
+              </td>
+              }
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-template>
+
+  @if (datos.errorRutas()) {
+  <p class="mz-aviso" role="alert">
+    <ui-icon name="alerta" [size]="16" />
+    <span>{{ datos.errorRutas() }}</span>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="carga.reintentarRutas()">
+      Reintentar
+    </button>
+  </p>
+  }
+  @if (datos.rutasMatriz().length === 0 && !datos.cargandoRutas() && filtros.filtrosActivos() > 0) {
+  <p class="mz-aviso mz-aviso--vacio">Ninguna ruta coincide con los filtros.</p>
+  }
+
+  @if (matriz.bloquesMatriz().length === 0) {
+  <ui-empty icono="search" titulo="Sin rutas" mensaje="Ninguna ruta coincide con los filtros." />
+  }
+
+  <div class="mz-tablero" appScrollMatriz appArrastreRutas [validar]="movimientos.motivoNoMoverRutas" [grupo]="seleccion.grupoArrastre"
+    (soltar)="movimientos.soltarRuta($event)" appArrastreLocales [localesEnCamino]="ficha.localesEnArrastre() !== null"
+    [validarLocales]="ficha.motivoNoRecibirLocales" (soltarLocales)="ficha.soltarLocales($event)" (keydown.escape)="seleccion.limpiarSeleccion()"
+    [class.mz-tablero--min]="matriz.minimizado()">
+    @for (bloque of matriz.bloquesMatriz(); track bloque.cluster.id) {
+    @let m = metricas.get(bloque.cluster.id);
+    @let plegado = matriz.minimizado();
+    @let abierto = resumen.totalesAbiertos().has(bloque.cluster.id);
+    <section class="mz-bloque" [class.mz-bloque--min]="plegado" [style.--cluster-color]="bloque.cluster.color">
+      <app-cfg-panel-cluster [bloque]="bloque" />
+
+      <div class="mz-scroll" data-scroll-matriz>
+        <table class="ui-table mz-tabla">
+          <ng-container [ngTemplateOutlet]="tplColumnas" />
+          <!-- DATA: misma tabla que un cluster; su cabecera solo numera los bloques (no son chutes). -->
+          <ng-container [ngTemplateOutlet]="bloque.data ? tplCabeceraData : tplCabecera" />
+          <tbody>
+            @for (fila of bloque.filas; track $index) {
+            <tr>
+              @for (chute of chutes; track chute.id; let c = $index) {
+              <td class="matriz__celda" [class.mz-der]="$last" [attr.data-cluster]="bloque.cluster.id"
+                [attr.data-chute]="chute.id" [class.matriz__celda--fuera]="bloque.fuera[c]"
+                [class.matriz__celda--manual]="chute.manual"
+                [attr.title]="bloque.fuera[c] ? 'Fuera de este día: sin rutas ni operarios' : null">
+                @if (fila[c]; as celda) {
+                <ng-container [ngTemplateOutlet]="tplRuta" [ngTemplateOutletContext]="{ $implicit: celda }" />
+                }
+              </td>
+              }
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (abierto && m) {
+      <div class="mz-bloque__totales">
+        <ng-container [ngTemplateOutlet]="tplTotales" [ngTemplateOutletContext]="{
+                      $implicit: m.porChute,
+                      global: false,
+                      id: 'totales-cluster-' + bloque.cluster.id,
+                    }" />
+      </div>
+      }
+    </section>
+    }
+
+    <ng-container [ngTemplateOutlet]="tplTotales" [ngTemplateOutletContext]="{
+              $implicit: resumen.totalesMatriz(),
+              global: true,
+              id: 'totales-generales',
+            }" />
+  </div>
+
+  <!-- Selección de varias rutas: cuántas y sus bultos. Se mueven solo arrastrando una de ellas. -->
+  @defer (when seleccion.seleccion().size > 0; prefetch on idle) {
+  <app-cfg-seleccion [cajaBulto]="cajaBulto" />
+  } @error {
+  <app-cfg-fallo-carga [pedido]="seleccion.seleccion().size > 0" />
+  }
+  }
+</section>
+
+<!-- Caja de bultos de las rutas del tablero: en la plantilla, no como componente (miles de rutas). -->
+<ng-template #cajaBulto>
+  <svg class="caja-bulto" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <path class="caja-bulto__tapa" d="M8 1.5 14.5 4.5 8 7.5 1.5 4.5Z" />
+    <path class="caja-bulto__frente" d="M1.5 4.5 8 7.5V14.5L1.5 11.5Z" />
+    <path class="caja-bulto__lado" d="M8 7.5 14.5 4.5V11.5L8 14.5Z" />
+    <path class="caja-bulto__cinta" d="M4.75 3 11.25 6V13" />
+  </svg>
+</ng-template>

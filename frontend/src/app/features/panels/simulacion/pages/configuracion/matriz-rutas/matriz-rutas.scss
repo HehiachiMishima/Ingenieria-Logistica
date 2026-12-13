@@ -1,0 +1,567 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.cluster-original {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* ===================== Planilla de rutas por chute ===================== */
+
+/*
+ * Mismo lenguaje que el resto del sistema (dashboard de simulación): cada
+ * cluster es una tarjeta `dash-card` (borde, radio xl, sombra sm), su cluster
+ * se identifica con el cuadrito de color y las tablas usan la cabecera clara
+ * de `dash-tabla`. Los totales siguen el pie de tabla (`cuadro__tabla tfoot`).
+ * Todas las tablas comparten el desplazamiento horizontal (appScrollMatriz).
+ */
+.mz {
+  /* Medidas en rem: con la letra normal (16 px) son las de siempre (240 · 156 · 42 · 54 px); si el
+     navegador agranda la letra (Chrome/Edge/Firefox «Tamaño de fuente», zoom solo texto), la
+     planilla crece con ella y los textos siguen cabiendo en sus cajas. */
+  --mz-label: 15rem;
+  /* Ficha de dos filas: tipo (32 px), días (44 px) y bultos de hasta 5 cifras con su caja.
+     En em de la letra de la tabla (13 px → 156 px): crece con la letra del navegador y también
+     con la letra mínima de Safari al alejar, igual que las pestañas de la ficha. */
+  --mz-col: 12em;
+  /* Alto de las filas de totales. */
+  --mz-fila: 2.625rem;
+  /* Alto de una ficha de ruta: su marco de 2 px arriba y abajo + 22 px (tipo · días · bultos)
+     + 1 px + 27 px (grupo · ruta). */
+  --mz-fila-ruta: 3.375rem;
+  /* Marco de cada ruta, en sus cuatro lados: azul pizarra, más claro en el tema oscuro. */
+  --mz-marco: light-dark(#5b6f8f, #5a76a6);
+  /* Respiro entre rutas y entre chutes: el fondo, así cada ruta se ve como un rectángulo aparte. */
+  --mz-separador: var(--surface);
+  /* Filas visibles: las fija MIN_FILAS (configuracion.reglas.ts) vía [style.--mz-filas]. */
+  --mz-filas: 4;
+  /* Cada fila de rutas mide su alto + 3 px de línea; la cabecera, 40 px (2,5rem). */
+  --mz-alto: calc(((var(--mz-fila-ruta) + 3px) * var(--mz-filas)) + 2.5rem);
+
+  /* Alto de la pestaña del nombre de una ruta (cinta-nombre.ts): el de la fila de datos, 22 px. */
+  --cinta-alto: 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+
+  /* Con alguna ruta con nombre: cada ficha suma la pestaña del nombre (22 px + 1 px de línea),
+     todas por igual (con nombre o con «—»), así las filas siguen alineadas. */
+  font-variant-numeric: tabular-nums;
+
+  &.mz--nombres {
+    --mz-fila-ruta: calc(3.375rem + var(--cinta-alto) + 1px);
+  }
+}
+
+.mz-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-xs);
+  color: var(--danger);
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+  border-radius: var(--radius);
+
+  .ui-btn {
+    margin-left: auto;
+  }
+
+  &--vacio {
+    justify-content: center;
+    padding: var(--space-5);
+    font-size: var(--fs-sm);
+    color: var(--text-3);
+    background: var(--surface);
+    border-color: var(--border);
+    border-radius: var(--radius-xl);
+  }
+}
+
+.mz-tablero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---------- Tarjeta de cluster (dash-card) ---------- */
+.mz-bloque {
+  display: grid;
+  grid-template-columns: var(--mz-label) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  animation: ui-rise var(--transition-slow) both;
+
+  &__totales {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/*
+ * ---------- Cluster minimizado: riel delgado (como el menú de módulos) ----------
+ * El panel queda en una columna angosta con nombre, ▶ y los iconos de
+ * «Detalle» y «Totales»; la tabla de chutes gana el resto del ancho.
+ */
+.mz-tablero--min {
+  /* Ancho del riel: lo comparten los paneles y los totales (también el general). 64 px con la letra normal. */
+  --mz-riel: 4rem;
+}
+
+.mz-bloque--min {
+  grid-template-columns: var(--mz-riel) minmax(0, 1fr);
+}
+
+/* Etiquetas de los totales: la larga se ve normal; la corta, solo en el riel. */
+.mz-totales__corto {
+  display: none;
+}
+
+/*
+ * Totales del cluster minimizado: su columna de etiquetas se angosta al ancho
+ * del riel, así las columnas de chutes siguen alineadas con las de rutas y
+ * ganan el mismo ancho. Solo desde sm: en celular el panel va encima y los
+ * totales conservan su etiqueta completa.
+ */
+@include bp.up(sm) {
+  .mz-tablero--min .mz-totales {
+    --mz-label: var(--mz-riel, 64px);
+
+    .mz-totales__etiquetas > div {
+      justify-content: center;
+      gap: 4px;
+      padding: 0 2px;
+      letter-spacing: 0.02em;
+    }
+
+    .mz-totales__corto {
+      display: inline-block;
+      flex: none;
+      /* Las cuatro abreviaturas ocupan lo mismo y quedan alineadas. */
+      min-width: 2.6em;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: help;
+    }
+
+    .mz-totales__largo {
+      display: none;
+    }
+  }
+}
+
+/* En celular el panel va encima de la tabla: minimizado es una barra de una línea. */
+@include bp.down(sm) {
+  .mz-bloque--min {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Tabla de chutes ---------- */
+.mz-scroll,
+.mz-totales__scroll {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid var(--surface);
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/*
+ * Cada cluster se recorre en su propio cuadro. `contain: size` hace que la
+ * tabla no empuje la altura de la fila: la marca el panel (mínimo 8 filas,
+ * --mz-alto) y la tabla la llena con su propio scroll, sin huecos en blanco.
+ */
+.mz-scroll {
+  /* Ventana muy baja (zoom al 200 %, celular echado): el cuadro entra completo bajo la barra de
+     arriba; si fuera más alto, no se vería entero y la rueda quedaría atrapada dentro. */
+  --mz-libre: calc(100dvh - var(--topbar-h) - var(--space-4));
+
+  contain: size;
+  min-height: min(var(--mz-alto), var(--mz-libre));
+  max-height: max(var(--mz-libre), 10rem);
+  overscroll-behavior: contain;
+
+  /* Si el panel queda más alto que las filas (texto grande, zoom), las filas
+     se estiran para llenar el cuadro en vez de dejar un hueco en blanco. Con
+     más rutas que filas visibles, la tabla crece y aparece el scroll vertical. */
+  > .mz-tabla {
+    height: 100%;
+  }
+}
+
+.mz-tabla {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  col.mz-col {
+    width: var(--mz-col);
+  }
+
+  th,
+  td {
+    padding: 0;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Cabecera estándar de `ui-table` (fondo de tabla y línea de marca); aquí
+     solo se fija su alto y su capa para que quede encima al desplazar. */
+  thead th {
+    z-index: 5;
+    height: 2.5rem;
+    padding: 0 14px;
+  }
+
+  /* El último chute queda fijo a la derecha. */
+  .mz-der {
+    position: sticky;
+    right: 0;
+    z-index: 3;
+    border-right: 0;
+    border-left: 1px solid var(--border-strong);
+  }
+
+  thead th.mz-der {
+    z-index: 7;
+    border-left-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.matriz__celda {
+  height: var(--mz-fila-ruta);
+  background: var(--surface);
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background: var(--table-hover);
+  }
+}
+
+/* Cada ruta separada de la de abajo (3 px) y de la del chute vecino (2 px) por un respiro. */
+.mz-tabla td.matriz__celda {
+  border-right: 2px solid var(--mz-separador);
+  border-bottom: 3px solid var(--mz-separador);
+
+  &.mz-der {
+    border-right: 0;
+    border-left: 2px solid var(--mz-separador);
+  }
+}
+
+/* Chute del tramo que el día no usa: rayado, como los libres de la barra de tramos. Va antes de
+   destino/prohibido para que el arrastre siga resaltando. */
+.matriz__celda.matriz__celda--fuera {
+  background: repeating-linear-gradient(45deg, var(--surface-2) 0 4px, var(--surface) 4px 8px);
+}
+
+/* Columna de un chute de uso manual: un tinte ámbar leve, para seguirla bajo su cinta. */
+.matriz__celda.matriz__celda--manual {
+  background: color-mix(in srgb, #facc15 7%, var(--surface));
+
+  &:hover {
+    background: color-mix(in srgb, #facc15 12%, var(--surface));
+  }
+}
+
+/* La ficha de cada ruta (dos filas) está en configuracion-ficha.scss. */
+
+/* La caja de cartón de los bultos está en configuracion-ficha.scss (también la usa la ficha flotante). */
+
+/* Arrastre: la ruta tomada se atenúa y la columna destino se resalta. */
+.matriz-ruta--arrastrada {
+  opacity: 0.45;
+}
+
+/* Toda la ruta se toma con el mouse; el asa ⋮⋮ solo lo indica. */
+.matriz-ruta--movible {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.matriz__celda.matriz__celda--destino {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.matriz__celda.matriz__celda--prohibido {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+/* Locales arrastrados desde la ficha: la ruta bajo el puntero los recibe o dice que no. */
+.matriz-ruta.matriz-ruta--recibe {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.matriz-ruta.matriz-ruta--no-recibe {
+  outline: 3px solid var(--danger);
+  outline-offset: -3px;
+  opacity: 0.75;
+}
+
+/* ---------- Totales (pie de tabla del dashboard) ---------- */
+.mz-totales {
+  display: grid;
+  grid-template-columns: var(--mz-label) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--surface-2);
+
+  &__etiquetas {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+
+    > div {
+      display: flex;
+      align-items: center;
+      height: var(--mz-fila);
+      padding-left: var(--space-4);
+      /* La etiqueta nunca pasa del alto de la fila: si no cabe en una línea, usa dos. */
+      overflow: hidden;
+      font-size: 0.64rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    > div:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  /* Celda de cabecera con el mismo aspecto que `ui-table th`. */
+  &__concepto {
+    height: 40px !important;
+    color: var(--table-head-fg) !important;
+    background: var(--table-head-bg);
+    border-bottom: 2px solid var(--brand) !important;
+  }
+
+  &__scroll {
+    overflow-y: hidden;
+  }
+
+  .mz-tabla td {
+    height: var(--mz-fila);
+    padding: 0 var(--space-3);
+    text-align: right;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .mz-tabla tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* Total general: una tarjeta más del sistema, al final. */
+  &--global {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+
+    .mz-totales__etiquetas > div:not(.mz-totales__concepto) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .mz-tabla td {
+      background: var(--surface);
+    }
+  }
+}
+
+/*
+ * Semáforo por línea (cada fila se compara consigo misma): amarillo = lo más
+ * bajo, verde = intermedio, rojo = lo más alto. Fondo suave mezclado con
+ * --surface (sirve en tema claro y oscuro) y cifra en el tono fuerte.
+ */
+.mz-totales .mz-tabla td {
+  &.mz-sem--bajo,
+  &.mz-sem--medio,
+  &.mz-sem--alto {
+    color: color-mix(in srgb, var(--sem) 78%, var(--text));
+    background: color-mix(in srgb, var(--sem) 20%, var(--surface));
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--sem) 70%, transparent);
+  }
+
+  &.mz-sem--bajo {
+    --sem: var(--warning);
+  }
+
+  &.mz-sem--medio {
+    --sem: var(--success);
+  }
+
+  &.mz-sem--alto {
+    --sem: var(--danger);
+  }
+}
+
+@include bp.down(md) {
+  .mz {
+    --mz-label: 200px;
+  }
+}
+
+@include bp.down(sm) {
+  .mz-bloque {
+    grid-template-columns: 1fr;
+  }
+
+  /* Con el ancho de un celular, la columna fija a la derecha tapaba las del
+     medio (140 de ~340 px): aquí todas se desplazan igual. */
+  .mz-tabla .mz-der {
+    position: static;
+    border-left: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .mz-totales {
+    --mz-label: 136px;
+
+    &__etiquetas > div {
+      padding-left: var(--space-3);
+      letter-spacing: 0.04em;
+    }
+  }
+}
+
+/*
+ * Totales con ícono a color por concepto (mismo estilo que la caja de bultos
+ * de las rutas): solo el ícono y el nombre.
+ */
+.mz-totales__largo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mz-totales__texto {
+  min-width: 0;
+}
+
+/* Ícono del concepto (app-icono-sim sin tamaño fijo): 18 px, 16 en el riel minimizado. */
+.ico-total {
+  width: 18px;
+  height: 18px;
+}
+
+/* Tipografía: etiqueta legible y cifra con dígitos de ancho fijo para que las columnas se lean en vertical. */
+.mz-totales__etiquetas > .mz-totales__fila {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+}
+
+.mz-totales .mz-tabla td.mz-totales__valor {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.mz-totales--global .mz-tabla td.mz-totales__valor {
+  font-size: 0.98rem;
+}
+
+/* Minimizado (riel de 64 px): el ícono arriba y la abreviatura debajo. */
+@include bp.up(sm) {
+  .mz-tablero--min .mz-totales .mz-totales__corto {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.6rem;
+    line-height: 1;
+
+    .ico-total {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
+/* Chute bloqueado (solo si un registro antiguo aún tiene rutas en él): no recibe rutas. */
+.mz-tabla thead th.mz-bloqueado {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--table-head-bg, #0f1e3d) 0 6px,
+    color-mix(in srgb, var(--table-head-bg, #0f1e3d) 80%, #fff) 6px 12px
+  );
+
+  ui-icon {
+    vertical-align: -1px;
+  }
+}
+
+/* Chute de uso manual (19, 20, 21): cinta de peligro amarilla y negra con una placa oscura que
+   lleva el nombre. Recibe rutas solo a mano; el balanceo, las cargas y el reparto al azar no lo
+   usan. Los colores son fijos (una señal de peligro), iguales en los dos temas: la placa queda en
+   ámbar claro sobre casi negro (12,9:1). */
+.mz-tabla thead th.mz-manual {
+  background: repeating-linear-gradient(-45deg, #facc15 0 9px, #111827 9px 18px);
+}
+
+.mz-manual__placa {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fde68a;
+  white-space: nowrap; /* responsive:ok la columna mide 156 px y «CHUTE 21» con su icono, ~90 */
+  background: #111827;
+
+  ui-icon {
+    flex: none;
+    color: #facc15;
+  }
+}
+
+@include bp.bajo {
+  .mz {
+    margin-top: var(--space-3);
+  }
+}

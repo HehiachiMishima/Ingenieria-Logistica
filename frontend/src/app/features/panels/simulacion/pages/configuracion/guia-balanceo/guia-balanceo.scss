@@ -8,12 +8,15 @@
 
 /* ---------- Ejemplo: seis chutes como torres de cajas ---------- */
 .guia-zona {
+  /* 8 px; baja hasta 4 solo si «Chute 5» no entra en su columna (celular de 320 px, letra agrandada). */
+  --aire: clamp(4px, calc(100vw - 21.5rem), var(--space-2));
+
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--aire);
   align-items: end;
   min-height: 268px;
-  padding: var(--space-3) var(--space-2) var(--space-2);
+  padding: var(--space-3) var(--aire) var(--space-2);
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);

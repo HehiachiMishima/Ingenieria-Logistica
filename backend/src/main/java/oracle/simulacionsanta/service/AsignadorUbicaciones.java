@@ -8,6 +8,7 @@ import java.util.List;
 import oracle.simulacionsanta.model.EstadoPaleta;
 import oracle.simulacionsanta.model.Lado;
 import oracle.simulacionsanta.model.OrdenLlenado;
+import oracle.simulacionsanta.model.PaletaSanta;
 import oracle.simulacionsanta.model.TipoUbicacion;
 import oracle.simulacionsanta.response.ClusterSimulacion;
 import oracle.simulacionsanta.response.KpisSimulacion;

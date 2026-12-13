@@ -47,9 +47,9 @@ import oracle.simulacion.repository.OperarioOlaRepository;
 import oracle.simulacion.repository.ParametroChuteRepository;
 import oracle.simulacion.repository.ParametroClusterRepository;
 import oracle.simulacion.repository.RutaProyeccionRepository;
-import oracle.simulacion.repository.RutasDataRepository;
 import oracle.simulacion.repository.RutasDataRepository.LocalGuardado;
 import oracle.simulacion.repository.RutasDataRepository.RutaData;
+import oracle.simulacion.repository.RutasDataRepository;
 import oracle.simulacion.repository.SimulacionConfigRepository;
 import oracle.simulacion.repository.SimulacionLotesRepository;
 import oracle.simulacion.request.DataRequest;
@@ -87,7 +87,7 @@ class SimulacionDataServiceTest {
   @Mock private Transacciones transacciones;
   @Mock private RutasDataRepository repo;
 
-  private SimulacionConfiguracionService configuracion;
+  private ServiciosSimulacion configuracion;
   private SimulacionDataService servicio;
   private ArchivoExcel archivo;
 
@@ -96,11 +96,11 @@ class SimulacionDataServiceTest {
     // Chutes 1, 2 y 3; el 3 bloqueado.
     PlanoChutes plano = PlanoChutes.fijo(1, 3, Set.of(3), Map.of(1, 1L, 2, 2L, 3, 3L));
     configuracion =
-        new SimulacionConfiguracionService(
+        new ServiciosSimulacion(
             archivoRepo, configRepo, clusterRepo, chuteRepo, parametroClusterRepo, parametroChuteRepo,
             rutaRepo, historialRepo, operarioOlaRepo, lanzamientoRepo, lotes, transacciones,
             new CacheRespuestas(false, 1, 1), plano);
-    servicio = new SimulacionDataService(configuracion, repo, rutaRepo, lotes, plano, transacciones);
+    servicio = new SimulacionDataService(configuracion.contextos, repo, rutaRepo, lotes, plano, transacciones);
     archivo = new ArchivoExcel();
     archivo.setId(ARCHIVO);
     archivo.setEstado(ArchivoExcel.ESTADO_PROYECCION);
@@ -136,12 +136,12 @@ class SimulacionDataServiceTest {
     ParametroChute tres = chute(3L);
     tres.setManual(true);
     when(parametroChuteRepo.findByIdArchivoId(ARCHIVO)).thenReturn(List.of(chute(1L), chute(2L), tres));
-    SimulacionConfiguracionService conf =
-        new SimulacionConfiguracionService(
+    ServiciosSimulacion conf =
+        new ServiciosSimulacion(
             archivoRepo, configRepo, clusterRepo, chuteRepo, parametroClusterRepo, parametroChuteRepo,
             rutaRepo, historialRepo, operarioOlaRepo, lanzamientoRepo, lotes, transacciones,
             new CacheRespuestas(false, 1, 1), manual);
-    SimulacionDataService conManual = new SimulacionDataService(conf, repo, rutaRepo, lotes, manual, transacciones);
+    SimulacionDataService conManual = new SimulacionDataService(conf.contextos, repo, rutaRepo, lotes, manual, transacciones);
     clusters(Set.of());
     when(repo.insertar(eq(ARCHIVO), any(), anyLong(), any(), any(), any(), anyInt())).thenReturn(50L);
 
@@ -898,9 +898,9 @@ class SimulacionDataServiceTest {
     parametros.addAll(cluster(CL2, PENDIENTE));
     clusters(Set.of(CL1), parametros);
 
-    SimulacionConfiguracionService.Contexto ctx = configuracion.contexto(ARCHIVO, Balanceo.LXV, false);
-    assertEquals(List.of(CL1), SimulacionConfiguracionService.orden(ctx));
-    SimulacionConfiguracionService.actualizarEstado(ctx);
+    Contexto ctx = configuracion.contextos.contexto(ARCHIVO, Balanceo.LXV, false);
+    assertEquals(List.of(CL1), ReglasSimulacion.orden(ctx));
+    ReglasSimulacion.actualizarEstado(ctx);
     assertEquals(ArchivoExcel.ESTADO_FINALIZADO, archivo.getEstado());
   }
 

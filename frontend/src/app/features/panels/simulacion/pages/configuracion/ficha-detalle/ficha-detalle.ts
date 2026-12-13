@@ -21,7 +21,8 @@ import { EnteroPipe, HorasPipe, NumeroPipe } from '../../../numero.pipe';
 import { formatearEntero } from '../../../simulacion-formato';
 import { pastillaArrastre } from '../arrastre-rutas.directive';
 import { CintaNombre } from '../cinta-nombre/cinta-nombre';
-import type { PosicionDetalle, SimulacionConfiguracion } from '../configuracion';
+import type { PosicionDetalle } from '../configuracion.tipos';
+import type { FichaRutaCluster } from '../estado/ficha';
 
 /** Mini fichas que se dibujan de una vez (y cuántas más con cada «Mostrar más»). */
 const PASO = 200;
@@ -31,9 +32,9 @@ const ESPERA_BUSQUEDA_MS = 150;
 const ALTO_MINIMO_CUADRICULA_REM = 35;
 
 /** Lo que muestra la ficha de una ruta (lo arma Configuración). */
-export type RutaDetalle = NonNullable<ReturnType<SimulacionConfiguracion['rutaDetalle']>>;
+export type RutaDetalle = NonNullable<ReturnType<FichaRutaCluster['rutaDetalle']>>;
 /** Lo que muestra la ficha de un cluster (lo arma Configuración). */
-export type ClusterDetalle = NonNullable<ReturnType<SimulacionConfiguracion['clusterDetalle']>>;
+export type ClusterDetalle = NonNullable<ReturnType<FichaRutaCluster['clusterDetalle']>>;
 
 /** Ruta que puede recibir locales (las opciones de «Mover a…»), agrupada por DATA o su cluster. */
 export interface DestinoLocales {

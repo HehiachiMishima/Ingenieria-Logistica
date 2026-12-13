@@ -45,18 +45,18 @@ import oracle.simulacion.model.SimulacionConfig;
 import oracle.simulacion.model.TipoRuta;
 import oracle.simulacion.repository.ArchivoExcelRepository;
 import oracle.simulacion.repository.CambioClusterRutas;
+import oracle.simulacion.repository.CambioParaDeshacer;
 import oracle.simulacion.repository.CargaGrupo;
 import oracle.simulacion.repository.CargaRutas;
-import oracle.simulacion.repository.GrupoGuardado;
 import oracle.simulacion.repository.ChuteRepository;
 import oracle.simulacion.repository.ClusterRepository;
+import oracle.simulacion.repository.GrupoGuardado;
 import oracle.simulacion.repository.HistorialBalanceoRepository;
 import oracle.simulacion.repository.LanzamientoBalanceoRepository;
 import oracle.simulacion.repository.MovimientoRutas;
 import oracle.simulacion.repository.OperarioOlaRepository;
 import oracle.simulacion.repository.ParametroChuteRepository;
 import oracle.simulacion.repository.ParametroClusterRepository;
-import oracle.simulacion.repository.CambioParaDeshacer;
 import oracle.simulacion.repository.RutaProyeccionRepository;
 import oracle.simulacion.repository.RutasMovidasCluster;
 import oracle.simulacion.repository.SimulacionConfigRepository;
@@ -73,8 +73,8 @@ import oracle.simulacion.request.MoverRutasRequest;
 import oracle.simulacion.response.BalanceoResponse;
 import oracle.simulacion.response.ChuteComparativoResponse;
 import oracle.simulacion.response.ChuteParametroResponse;
-import oracle.simulacion.response.ConfiguracionSimulacionResponse;
 import oracle.simulacion.response.ClusterComparativoResponse;
+import oracle.simulacion.response.ConfiguracionSimulacionResponse;
 import oracle.simulacion.response.DashboardSimulacionResponse;
 import oracle.simulacion.response.FlujoOperariosResponse;
 import oracle.simulacion.response.HistorialRegistroResponse;
@@ -121,7 +121,7 @@ class SimulacionBalanceoTest {
   @Captor private ArgumentCaptor<List<HistorialBalanceo>> logs;
   @Captor private ArgumentCaptor<LanzamientoBalanceo> lanzamiento;
 
-  private SimulacionConfiguracionService servicio;
+  private ServiciosSimulacion servicio;
   private SimulacionHistorialService historialServicio;
 
   /** Fila de Diarias de cada cluster (ya balanceada): de ahí sale el rango que hereda L-X-V. */
@@ -130,7 +130,7 @@ class SimulacionBalanceoTest {
   @BeforeEach
   void preparar() {
     servicio =
-        new SimulacionConfiguracionService(
+        new ServiciosSimulacion(
             archivoRepo,
             configRepo,
             clusterRepo,
@@ -146,7 +146,7 @@ class SimulacionBalanceoTest {
             new CacheRespuestas(false, 1, 1),
             PlanoChutes.fijo(1, 33, Set.of(19, 20, 21), Map.of()));
     historialServicio =
-        new SimulacionHistorialService(servicio, historialRepo, lanzamientoRepo, rutaRepo, transacciones);
+        new SimulacionHistorialService(servicio.contextos, historialRepo, lanzamientoRepo, rutaRepo, transacciones);
     // Todos los clusters del registro tienen rutas (como con el Excel): ninguno se salta.
     lenient()
         .when(rutaRepo.clustersConRutas(org.mockito.ArgumentMatchers.anyLong()))
@@ -1397,8 +1397,8 @@ class SimulacionBalanceoTest {
     // El registro tiene «CHUTE 18» (id 18); el catálogo del plano tiene el 18 como
     // «18» (id 918), el 19 bloqueado y el 22. Debe verse un solo chute 18, el 22
     // agregado y nunca el 19.
-    SimulacionConfiguracionService conPlano =
-        new SimulacionConfiguracionService(
+    ServiciosSimulacion conPlano =
+        new ServiciosSimulacion(
             archivoRepo, configRepo, clusterRepo, chuteRepo, parametroClusterRepo,
             parametroChuteRepo, rutaRepo, historialRepo, operarioOlaRepo, lanzamientoRepo,
             lotes, transacciones, new CacheRespuestas(false, 1, 1),
@@ -1453,7 +1453,7 @@ class SimulacionBalanceoTest {
   /** El plano real: 19, 20 y 21 nacen bloqueados (se ven y reciben rutas solo a mano). */
   private void conChutesManuales(Map<Integer, Long> ids) {
     servicio =
-        new SimulacionConfiguracionService(
+        new ServiciosSimulacion(
             archivoRepo, configRepo, clusterRepo, chuteRepo, parametroClusterRepo,
             parametroChuteRepo, rutaRepo, historialRepo, operarioOlaRepo, lanzamientoRepo,
             lotes, transacciones, new CacheRespuestas(false, 1, 1),

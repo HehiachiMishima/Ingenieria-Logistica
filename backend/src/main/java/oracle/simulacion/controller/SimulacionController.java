@@ -8,8 +8,8 @@ import java.util.List;
 import oracle.common.exception.SolicitudInvalidaException;
 import oracle.common.response.ApiResponse;
 import oracle.common.response.PaginaResponse;
-import oracle.simulacion.model.TipoRuta;
 import oracle.simulacion.model.Balanceo;
+import oracle.simulacion.model.TipoRuta;
 import oracle.simulacion.request.BalanceoRequest;
 import oracle.simulacion.request.CambiarClusterRequest;
 import oracle.simulacion.request.ConfiguracionActualizarRequest;
@@ -21,9 +21,9 @@ import oracle.simulacion.request.MoverRutasRequest;
 import oracle.simulacion.response.ArchivoSimulacionResponse;
 import oracle.simulacion.response.BalanceoResponse;
 import oracle.simulacion.response.ComparativoLanzamientoResponse;
-import oracle.simulacion.response.DistribucionResponse;
 import oracle.simulacion.response.ConfiguracionSimulacionResponse;
 import oracle.simulacion.response.DashboardSimulacionResponse;
+import oracle.simulacion.response.DistribucionResponse;
 import oracle.simulacion.response.HistorialRegistroResponse;
 import oracle.simulacion.response.HistorialSimulacionResponse;
 import oracle.simulacion.response.LocalesRutaResponse;
@@ -31,10 +31,15 @@ import oracle.simulacion.response.PaginaRutasResponse;
 import oracle.simulacion.response.RutaSimulacionResponse;
 import oracle.simulacion.response.RutasDashboardResponse;
 import oracle.simulacion.response.VistaBalanceoResponse;
+import oracle.simulacion.service.SimulacionBalanceoService;
+import oracle.simulacion.service.SimulacionCierreService;
 import oracle.simulacion.service.SimulacionConfiguracionService;
+import oracle.simulacion.service.SimulacionDashboardService;
 import oracle.simulacion.service.SimulacionHistorialService;
+import oracle.simulacion.service.SimulacionMovimientoService;
 import oracle.simulacion.service.SimulacionRegistroService;
 import oracle.simulacion.service.SimulacionReporte;
+import oracle.simulacion.service.SimulacionRutasService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -56,6 +61,11 @@ public class SimulacionController {
 
   private final SimulacionRegistroService registroService;
   private final SimulacionConfiguracionService configuracionService;
+  private final SimulacionRutasService rutasService;
+  private final SimulacionMovimientoService movimientoService;
+  private final SimulacionBalanceoService balanceoService;
+  private final SimulacionCierreService cierreService;
+  private final SimulacionDashboardService dashboardService;
   private final SimulacionHistorialService historialService;
   private final SimulacionReporte reporte;
 
@@ -66,10 +76,20 @@ public class SimulacionController {
   public SimulacionController(
       SimulacionRegistroService registroService,
       SimulacionConfiguracionService configuracionService,
+      SimulacionRutasService rutasService,
+      SimulacionMovimientoService movimientoService,
+      SimulacionBalanceoService balanceoService,
+      SimulacionCierreService cierreService,
+      SimulacionDashboardService dashboardService,
       SimulacionHistorialService historialService,
       SimulacionReporte reporte) {
     this.registroService = registroService;
     this.configuracionService = configuracionService;
+    this.rutasService = rutasService;
+    this.movimientoService = movimientoService;
+    this.balanceoService = balanceoService;
+    this.cierreService = cierreService;
+    this.dashboardService = dashboardService;
     this.historialService = historialService;
     this.reporte = reporte;
   }
@@ -106,21 +126,21 @@ public class SimulacionController {
       @RequestParam(required = false) String texto,
       @RequestParam(required = false) List<Long> clusterIds,
       @RequestParam(required = false) List<Long> chuteIds) {
-    return configuracionService.rutas(id, despues, tamano, texto, clusterIds, chuteIds);
+    return rutasService.rutas(id, despues, tamano, texto, clusterIds, chuteIds);
   }
 
   /** Los locales de una ruta tal como vinieron en el Excel (al hacer clic en la ruta). */
   @GetMapping("/{id}/rutas/{rutaId}/locales")
   @PreAuthorize("hasAuthority('VER_CONFIGURACION_SIMULACION')")
   public ApiResponse<LocalesRutaResponse> localesRuta(@PathVariable Long id, @PathVariable Long rutaId) {
-    return configuracionService.localesRuta(id, rutaId);
+    return rutasService.localesRuta(id, rutaId);
   }
 
   /** Todas las rutas del registro de una vez (reporte PDF y HTML): una sola lectura en la base. */
   @GetMapping("/{id}/rutas/todas")
   @PreAuthorize("hasAuthority('VER_CONFIGURACION_SIMULACION')")
   public ApiResponse<List<RutaSimulacionResponse>> todasLasRutas(@PathVariable Long id) {
-    return configuracionService.todasLasRutas(id);
+    return rutasService.todasLasRutas(id);
   }
 
   @PutMapping("/{id}/rutas/{rutaId}/mover")
@@ -130,7 +150,7 @@ public class SimulacionController {
       @PathVariable Long rutaId,
       @RequestParam String balanceo,
       @Valid @RequestBody MoverRutaRequest req) {
-    return configuracionService.mover(id, Balanceo.de(balanceo), rutaId, req);
+    return movimientoService.mover(id, Balanceo.de(balanceo), rutaId, req);
   }
 
   /** Varias rutas a una celda (cluster y chute) en un solo paso: todas o ninguna. */
@@ -140,7 +160,7 @@ public class SimulacionController {
       @PathVariable Long id,
       @RequestParam String balanceo,
       @Valid @RequestBody MoverRutasRequest req) {
-    return configuracionService.moverVarias(id, Balanceo.de(balanceo), req);
+    return movimientoService.moverVarias(id, Balanceo.de(balanceo), req);
   }
 
   /** Pasa una ruta a otro cluster (ambos clusters sin cerrar). */
@@ -151,7 +171,7 @@ public class SimulacionController {
       @PathVariable Long rutaId,
       @RequestParam String balanceo,
       @Valid @RequestBody CambiarClusterRequest req) {
-    return configuracionService.cambiarCluster(id, Balanceo.de(balanceo), rutaId, req);
+    return movimientoService.cambiarCluster(id, Balanceo.de(balanceo), rutaId, req);
   }
 
   /**
@@ -167,7 +187,7 @@ public class SimulacionController {
       @RequestParam FaseBalanceo fase,
       @RequestParam String balanceo,
       @Valid @RequestBody(required = false) BalanceoRequest rango) {
-    return configuracionService.balancear(id, Balanceo.de(balanceo), clusterId, fase, rango);
+    return balanceoService.balancear(id, Balanceo.de(balanceo), clusterId, fase, rango);
   }
 
   /**
@@ -183,7 +203,7 @@ public class SimulacionController {
       @RequestParam(required = false) @Positive Long desde,
       @RequestParam(required = false) @Positive Long hasta,
       @RequestParam(required = false) String balanceo) {
-    return configuracionService.vistaBalanceo(
+    return balanceoService.vistaBalanceo(
         id, Balanceo.de(balanceo), clusterId, new BalanceoRequest(desde, hasta));
   }
 
@@ -193,26 +213,26 @@ public class SimulacionController {
       @PathVariable Long id,
       @PathVariable Long clusterId,
       @RequestParam String balanceo) {
-    return configuracionService.restablecerCluster(id, Balanceo.de(balanceo), clusterId);
+    return cierreService.restablecerCluster(id, Balanceo.de(balanceo), clusterId);
   }
 
   @PostMapping("/{id}/balanceo-guardado/guardar")
   @PreAuthorize("hasAuthority('MODIFICAR_CONFIGURACION_SIMULACION')")
   public ApiResponse<Void> guardarBalanceoRutas(@PathVariable Long id) {
-    return configuracionService.guardarBalanceoRutas(id);
+    return cierreService.guardarBalanceoRutas(id);
   }
 
   @PostMapping("/{id}/balanceo-guardado/cargar")
   @PreAuthorize("hasAuthority('MODIFICAR_CONFIGURACION_SIMULACION')")
   public ApiResponse<Void> cargarBalanceoRutas(@PathVariable Long id) {
-    return configuracionService.cargarBalanceoRutas(id);
+    return cierreService.cargarBalanceoRutas(id);
   }
 
   /** Todo el registro vuelve a la proyección, en los tres balanceos y en una sola transacción. */
   @PostMapping("/{id}/restablecer")
   @PreAuthorize("hasAuthority('MODIFICAR_CONFIGURACION_SIMULACION')")
   public ApiResponse<Void> restablecer(@PathVariable Long id) {
-    return configuracionService.restablecer(id);
+    return cierreService.restablecer(id);
   }
 
   /** Cierra el cluster en curso en los tres balanceos: el equipo pasa al siguiente con esta dotación. */
@@ -222,7 +242,7 @@ public class SimulacionController {
       @PathVariable Long id,
       @PathVariable Long clusterId,
       @RequestParam String balanceo) {
-    return configuracionService.cerrar(id, Balanceo.de(balanceo), clusterId);
+    return cierreService.cerrar(id, Balanceo.de(balanceo), clusterId);
   }
 
   /** Reabre un cluster cerrado; los siguientes vuelven a la proyección. */
@@ -232,7 +252,7 @@ public class SimulacionController {
       @PathVariable Long id,
       @PathVariable Long clusterId,
       @RequestParam String balanceo) {
-    return configuracionService.reabrir(id, Balanceo.de(balanceo), clusterId);
+    return cierreService.reabrir(id, Balanceo.de(balanceo), clusterId);
   }
 
   @GetMapping("/{id}/historial")
@@ -272,7 +292,7 @@ public class SimulacionController {
       @PathVariable Long id,
       @RequestParam(required = false) Long clusterId,
       @RequestParam(required = false) String balanceo) {
-    return configuracionService.dashboard(id, Balanceo.dia(balanceo), clusterId);
+    return dashboardService.dashboard(id, Balanceo.dia(balanceo), clusterId);
   }
 
   @GetMapping("/{id}/dashboard/rutas")
@@ -293,7 +313,7 @@ public class SimulacionController {
     if (tipo != null && !tipo.isBlank() && tipoRuta == null) {
       throw new SolicitudInvalidaException("El tipo de ruta debe ser B2C o B2B.");
     }
-    return configuracionService.rutasDashboard(
+    return rutasService.rutasDashboard(
         id, Balanceo.dia(balanceo), pagina, tamano, texto, tipoRuta, chuteIds, lado, clusterId, soloCambios);
   }
 

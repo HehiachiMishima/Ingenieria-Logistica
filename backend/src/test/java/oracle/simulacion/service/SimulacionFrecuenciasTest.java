@@ -24,9 +24,8 @@ import java.util.function.Supplier;
 import oracle.common.config.CacheRespuestas;
 import oracle.common.config.Transacciones;
 import oracle.common.exception.ConflictoException;
-import oracle.simulacion.response.ChuteParametroResponse;
-import oracle.common.exception.SolicitudInvalidaException;
 import oracle.common.exception.RecursoNoEncontradoException;
+import oracle.common.exception.SolicitudInvalidaException;
 import oracle.simulacion.model.ArchivoExcel;
 import oracle.simulacion.model.Balanceo;
 import oracle.simulacion.model.Chute;
@@ -36,20 +35,20 @@ import oracle.simulacion.model.LanzamientoBalanceo;
 import oracle.simulacion.model.OperarioOla;
 import oracle.simulacion.model.OperarioOlaId;
 import oracle.simulacion.model.ParametroChute;
-import oracle.simulacion.model.Predeterminados;
 import oracle.simulacion.model.ParametroChuteId;
 import oracle.simulacion.model.ParametroCluster;
 import oracle.simulacion.model.ParametroClusterId;
+import oracle.simulacion.model.Predeterminados;
 import oracle.simulacion.model.RutaProyeccion;
 import oracle.simulacion.model.SimulacionConfig;
 import oracle.simulacion.repository.ArchivoExcelRepository;
 import oracle.simulacion.repository.CambioParaDeshacer;
 import oracle.simulacion.repository.CargaGrupo;
 import oracle.simulacion.repository.CargaRutas;
-import oracle.simulacion.repository.DeltaChute;
-import oracle.simulacion.repository.GrupoGuardado;
 import oracle.simulacion.repository.ChuteRepository;
 import oracle.simulacion.repository.ClusterRepository;
+import oracle.simulacion.repository.DeltaChute;
+import oracle.simulacion.repository.GrupoGuardado;
 import oracle.simulacion.repository.HistorialBalanceoRepository;
 import oracle.simulacion.repository.LanzamientoBalanceoRepository;
 import oracle.simulacion.repository.OperarioOlaRepository;
@@ -65,6 +64,7 @@ import oracle.simulacion.request.ConfiguracionActualizarRequest;
 import oracle.simulacion.request.FaseBalanceo;
 import oracle.simulacion.request.MoverRutaRequest;
 import oracle.simulacion.response.BalanceoResponse;
+import oracle.simulacion.response.ChuteParametroResponse;
 import oracle.simulacion.response.ClusterParametroResponse;
 import oracle.simulacion.response.ConfiguracionSimulacionResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,13 +99,13 @@ class SimulacionFrecuenciasTest {
   @Mock private SimulacionLotesRepository lotes;
   @Mock private Transacciones transacciones;
 
-  private SimulacionConfiguracionService servicio;
+  private ServiciosSimulacion servicio;
   private SimulacionHistorialService historialServicio;
 
   @BeforeEach
   void preparar() {
     servicio =
-        new SimulacionConfiguracionService(
+        new ServiciosSimulacion(
             archivoRepo,
             configRepo,
             clusterRepo,
@@ -121,7 +121,7 @@ class SimulacionFrecuenciasTest {
             new CacheRespuestas(false, 1, 1),
             PlanoChutes.fijo(1, 3, Set.of(), Map.of()));
     historialServicio =
-        new SimulacionHistorialService(servicio, historialRepo, lanzamientoRepo, rutaRepo, transacciones);
+        new SimulacionHistorialService(servicio.contextos, historialRepo, lanzamientoRepo, rutaRepo, transacciones);
     // Todos los clusters del registro tienen rutas (como con el Excel): ninguno se salta.
     lenient()
         .when(rutaRepo.clustersConRutas(org.mockito.ArgumentMatchers.anyLong()))

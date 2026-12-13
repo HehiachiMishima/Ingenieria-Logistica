@@ -1,0 +1,42 @@
+.config-spinner {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Balanceos L-X-V / M-J-S / Ambos ---------- */
+
+/* Etiqueta del chute con buff en su cabecera: roja con letra blanca. */
+.mz-buff {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  color: #fff;
+  vertical-align: middle;
+  background: #dc2626;
+  border-radius: 4px;
+}
+
+/* Título de un menú flotante de la planilla («Acciones» y «Nuevo cluster»). */
+.mz-menu__titulo {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+/* Chevron de flecha derecha girado: hacia abajo (abre un menú) o hacia arriba (plegar). */
+.config-girado {
+  transform: rotate(90deg);
+
+  &--arriba {
+    transform: rotate(-90deg);
+  }
+}

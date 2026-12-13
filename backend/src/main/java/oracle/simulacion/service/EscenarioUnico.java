@@ -3,8 +3,8 @@ package oracle.simulacion.service;
 import java.util.List;
 import oracle.simulacion.model.ParametroChute;
 import oracle.simulacion.model.Predeterminados;
+import oracle.simulacion.repository.EscenarioUnicoRepository;
 import oracle.simulacion.repository.SimulacionLotesRepository;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,21 +15,20 @@ import org.springframework.stereotype.Component;
 @Component
 public class EscenarioUnico {
 
-  private final JdbcTemplate jdbc;
+  private final EscenarioUnicoRepository escenarios;
   private final SimulacionLotesRepository lotes;
   private final PlanoChutes plano;
 
-  public EscenarioUnico(JdbcTemplate jdbc, SimulacionLotesRepository lotes, PlanoChutes plano) {
-    this.jdbc = jdbc;
+  public EscenarioUnico(
+      EscenarioUnicoRepository escenarios, SimulacionLotesRepository lotes, PlanoChutes plano) {
+    this.escenarios = escenarios;
     this.lotes = lotes;
     this.plano = plano;
   }
 
   /** Id del escenario, o null si aún no se creó. */
   public Long buscar() {
-    // Q: uq_archivos_es_unico.
-    List<Long> ids = jdbc.queryForList("SELECT id FROM simulacion.archivos_excel WHERE es_unico", Long.class);
-    return ids.isEmpty() ? null : ids.getFirst();
+    return escenarios.buscar();
   }
 
   /**
@@ -43,23 +42,12 @@ public class EscenarioUnico {
       return id;
     }
     // Dos primeras peticiones a la vez no crean dos escenarios (el índice único también lo impide).
-    jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtext('simulacion.escenario_unico'))::text", String.class);
+    escenarios.bloquearCreacion();
     id = buscar();
     if (id != null) {
       return id;
     }
-    Long nuevo =
-        jdbc.queryForObject(
-            """
-            INSERT INTO simulacion.archivos_excel
-                (nombre_registro, nombre_archivo, estado, es_unico, creado_por, actualizado_por)
-            VALUES ('Simulación Titan', 'Escenario', 'PROYECCION', TRUE, ?, ?)
-            RETURNING id
-            """,
-            Long.class,
-            actor,
-            actor);
-    long archivoId = nuevo == null ? 0 : nuevo;
+    long archivoId = escenarios.crear(actor);
     Predeterminados predeterminados = SimulacionPredeterminadosService.actuales(lotes);
     List<Long> chutes = plano.idsVisibles();
     lotes.insertarConfig(archivoId, predeterminados.velocidad(), chutes.size(), actor);

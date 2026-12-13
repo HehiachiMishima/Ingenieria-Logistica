@@ -41,6 +41,27 @@
         { "nombre": "filtros", "pasos": [
           { "click": "[aria-controls='dashboard-filtros']" }, { "waitFor": "#dash-f-centro" }, { "click": "#dash-f-centro" }, { "wait": 300 } ] }
       ]
+    },
+    {
+      "path": "/simulacion/configuracion",
+      "esperar": ".mz-bloque .matriz-ruta",
+      "archivos": ["src/app/features/panels/simulacion/pages/configuracion/**", "src/app/features/panels/simulacion/data/**", "src/app/features/panels/simulacion/*"],
+      "principal": ".mz",
+      "contenedor": "main",
+      "estados": [
+        { "nombre": "ficha-ruta", "pasos": [ { "click": "[data-ruta-id=\"38\"]" }, { "waitFor": ".detalle-pop .loc-mini" }, { "wait": 400 } ] },
+        { "nombre": "ficha-cluster", "pasos": [ { "click": "[aria-label=\"Detalle de CL3\"]" }, { "waitFor": ".detalle-pop" }, { "wait": 400 } ] },
+        { "nombre": "pasos", "pasos": [ { "click": "[aria-label=\"Todos los pasos de CL3\"]" }, { "waitFor": ".mz-menu" }, { "wait": 400 } ] },
+        { "nombre": "rango", "pasos": [ { "click": "[aria-label=\"Todos los pasos de CL3\"]" }, { "click": ".mz-menu [role=menuitem]:has-text('diarias')" }, { "waitFor": "#rango-desde" }, { "wait": 400 } ] },
+        { "nombre": "operarios", "pasos": [ { "click": "[aria-label=\"Todos los pasos de CL3\"]" }, { "click": ".mz-menu [role=menuitem]:has-text('operarios')" }, { "waitFor": ".ui-modal" }, { "wait": 400 } ] },
+        { "nombre": "reabrir", "pasos": [ { "click": "[aria-label=\"Todos los pasos de CL1\"]" }, { "click": ".mz-menu [role=menuitem]:has-text('Reabrir')" }, { "waitFor": ".ui-modal" }, { "wait": 400 } ] },
+        { "nombre": "totales", "pasos": [ { "click": "[aria-label=\"Totales de CL1\"]" }, { "wait": 400 } ] },
+        { "nombre": "seleccion", "pasos": [ { "click": "[aria-label=\"Elegir todas las rutas de DATA\"]" }, { "waitFor": ".sel-barra" }, { "wait": 400 } ] },
+        { "nombre": "nuevo-cluster", "pasos": [ { "click": "[aria-label=\"Agregar un cluster\"]" }, { "waitFor": "#nuevo-cluster-numero" }, { "wait": 400 } ] },
+        { "nombre": "nueva-ruta", "pasos": [ { "click": ".mz button:has-text('Nueva ruta')" }, { "click": ".rf-opcion >> nth=1" }, { "waitFor": "#rf-codigo" }, { "wait": 400 } ] },
+        { "nombre": "filtros", "pasos": [ { "click": ".toolbar button:has-text('Filtros')" }, { "waitFor": "#config-filtro-chutes" }, { "wait": 400 } ] },
+        { "nombre": "guia", "pasos": [ { "click": "button:has-text('¿Cómo balancea?')" }, { "waitFor": ".ui-modal" }, { "wait": 400 } ] }
+      ]
     }
   ],
   "rutasExcluidas": [],

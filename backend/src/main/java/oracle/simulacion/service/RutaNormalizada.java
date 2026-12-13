@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import oracle.common.exception.SolicitudInvalidaException;
+import oracle.simulacion.model.NombresSimulacion;
 import oracle.simulacion.request.DataRequest;
 
 /**

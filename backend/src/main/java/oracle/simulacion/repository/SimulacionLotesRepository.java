@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import oracle.simulacion.model.Balanceo;
 import oracle.simulacion.model.HistorialBalanceo;
+import oracle.simulacion.model.NombresSimulacion;
 import oracle.simulacion.response.LocalesRutaResponse;
-import oracle.simulacion.service.NombresSimulacion;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 

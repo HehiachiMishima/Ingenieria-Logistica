@@ -4,7 +4,7 @@
  *   arriba (22 px): tipo · días · bultos;
  *   abajo: grupo · número de ruta, centrado en toda la ficha.
  * Cada ruta lleva su marco de 2 px en sus cuatro lados (--mz-marco) y, entre rutas, un respiro
- * del fondo (--mz-separador, en configuracion.scss). Los bloques se separan con 1 px suave.
+ * del fondo (--mz-separador, en matriz-rutas.scss). Los bloques se separan con 1 px suave.
  */
 .matriz-ruta {
   position: relative;
@@ -28,7 +28,7 @@
 
 /* Con nombres en la matriz: una tercera fila con la pestaña del nombre (cinta-nombre.ts) o, sin
    nombre, la pestaña gris con «—». Toda la matriz crece lo mismo (.mz--nombres en
-   configuracion.scss), así que las fichas con y sin nombre miden igual. */
+   matriz-rutas.scss), así que las fichas con y sin nombre miden igual. */
 .matriz-ruta--nombre {
   grid-template-rows: minmax(1.375rem, auto) minmax(0, 1fr) minmax(1.375rem, auto);
 }
@@ -112,8 +112,11 @@
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--kraft) 16%, var(--surface));
 
+  /* Con la letra agrandada y una cifra larga, la caja (decorativa) cede su ancho: la cifra va entera. */
   .caja-bulto {
+    flex: 0 1 15px;
     width: 15px;
+    min-width: 0;
     height: 15px;
   }
 }

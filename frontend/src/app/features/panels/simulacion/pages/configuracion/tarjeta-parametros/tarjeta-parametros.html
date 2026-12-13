@@ -1,0 +1,162 @@
+<section class="config-panel" [class.config-panel--abierto]="parametrosAbiertos()">
+  <!-- Ventanas bajas (laptop, zoom, escala de Windows): los parámetros caben en una línea para que
+       la planilla entre en la primera pantalla; «Editar» abre los campos. En pantallas altas no se ve. -->
+  <div class="config-panel__resumen">
+    <span class="config-panel__resumen-titulo">Parámetros</span>
+    <span class="config-panel__resumen-dato"><b>{{ datos.velocidad() }}</b> bultos/h</span>
+    <span class="config-panel__resumen-sep" aria-hidden="true">·</span>
+    <span class="config-panel__resumen-dato">Buff: <b>{{ parametros.resumenBuff() }}</b></span>
+    <span class="config-panel__resumen-sep" aria-hidden="true">·</span>
+    <span class="config-panel__resumen-dato">Bloqueados:
+      @if (parametros.placasBloqueados().length === 0) {
+      <b>ninguno</b>
+      }
+    </span>
+    @if (parametros.placasBloqueados().length > 0) {
+    <ul class="config-panel__placas" aria-label="Chutes bloqueados: solo a mano">
+      @for (placa of parametros.placasBloqueados(); track placa.id) {
+      <li class="config-panel__placa" [class.config-panel__placa--nueva]="placa.nuevo"
+        [attr.title]="placa.etiqueta + (placa.nuevo ? ' · se bloquea al guardar' : ' · el balanceo automático no lo usa')">
+        <ui-icon name="alertTriangle" [size]="11" />{{ placa.numero }}
+      </li>
+      }
+    </ul>
+    }
+    @if (parametros.fijados()) {
+    <span class="config-panel__resumen-dato config-panel__resumen-fijo">
+      <ui-icon name="lock" [size]="12" /> Para todos los registros
+    </span>
+    }
+    <span class="config-panel__resumen-acciones">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" aria-controls="config-campos"
+        aria-label="Editar parámetros" [attr.aria-expanded]="false" (click)="parametrosAbiertos.set(true)">
+        <ui-icon name="edit" [size]="15" />
+        Editar
+      </button>
+      <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+        class="ui-btn ui-btn--secondary ui-btn--sm config-panel__candado" [class.config-panel__candado--activo]="parametros.fijados()"
+        [attr.aria-pressed]="parametros.fijados()" [disabled]="!datos.config() || parametros.predeterminados() === null || datos.ocupado()"
+        [title]="parametros.fijados() ? 'Desbloquear la velocidad y el buff para cambiarlos' : 'Bloquear esta velocidad y este buff para todos los registros'"
+        (click)="parametros.alternarFijado()">
+        @if (datos.fijando()) {
+        <span class="ui-spinner config-spinner" aria-hidden="true"></span>
+        } @else {
+        <ui-icon [name]="parametros.fijados() ? 'key' : 'lock'" [size]="15" />
+        }
+        {{ parametros.fijados() ? 'Desbloquear' : 'Bloquear' }}
+      </button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm config-panel__solo-icono" aria-label="Actualizar"
+        title="Actualizar" (click)="parametros.actualizar()" [disabled]="datos.cargandoOpciones() || datos.ocupado()">
+        <ui-icon name="refresh" [size]="15" />
+      </button>
+      @if (parametros.dirty()) {
+      <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+        class="ui-btn ui-btn--primary ui-btn--sm" (click)="parametros.guardar()" [disabled]="datos.ocupado()">
+        @if (datos.guardando()) {
+        <span class="ui-spinner config-spinner"></span>
+        }
+        Guardar cambios
+      </button>
+      }
+    </span>
+  </div>
+  <div class="config-panel__campos" id="config-campos" #camposParametros>
+    <div class="config-panel__campo">
+      <label class="ui-label" for="config-velocidad">Velocidad (bultos/h)</label>
+      <input id="config-velocidad" type="number" class="ui-input" min="0.01" [max]="limitesValidos.velocidad" step="any"
+        inputmode="decimal" [value]="datos.velocidad()"
+        [disabled]="!datos.config() || !datos.puedeModificar() || avance.equipoBloqueado() !== null || parametros.fijados() || datos.ocupado()"
+        (change)="parametros.setVelocidad($event)" />
+      @if (parametros.fijados()) {
+      <span class="config-panel__ayuda">
+        <ui-icon name="lock" [size]="12" /> Predeterminada para todos los registros
+      </span>
+      } @else if (avance.equipoBloqueado(); as cerrado) {
+      <span class="config-panel__ayuda">
+        <ui-icon name="lock" [size]="12" /> Bloqueado por {{ cerrado.nombre }}
+      </span>
+      }
+    </div>
+    <div class="config-panel__campo">
+      <label class="ui-label" for="config-buff">Chutes con buff</label>
+      <ui-select-multiple campoId="config-buff" [opciones]="parametros.opcionesBuff()" [valores]="datos.buffElegidos()"
+        placeholder="Ninguno" [deshabilitado]="!datos.config() || !datos.puedeModificar() || parametros.buffBloqueado() || parametros.fijados() || datos.ocupado()"
+        (valoresCambia)="parametros.setBuff($event)" />
+      @if (parametros.fijados()) {
+      <span class="config-panel__ayuda">
+        <ui-icon name="lock" [size]="12" /> Predeterminado para todos los registros
+      </span>
+      } @else if (parametros.buffBloqueado()) {
+      <span class="config-panel__ayuda">
+        <ui-icon name="lock" [size]="12" /> Se define antes de balancear
+      </span>
+      }
+    </div>
+    <!-- Chutes bloqueados (la franja de peligro): el balanceo automático no los usa; reciben rutas
+         solo a mano. Se cambian en cualquier momento (valen para los balanceos siguientes). -->
+    <div class="config-panel__campo">
+      <label class="ui-label" for="config-bloqueados">Chutes bloqueados</label>
+      <ui-select-multiple campoId="config-bloqueados" [opciones]="parametros.opcionesBloqueados()" [valores]="datos.bloqueadosElegidos()"
+        placeholder="Ninguno" [deshabilitado]="!datos.config() || !datos.puedeModificar() || parametros.fijados() || datos.ocupado()"
+        (valoresCambia)="parametros.setBloqueados($event)" />
+      @if (parametros.fijados()) {
+      <span class="config-panel__ayuda">
+        <ui-icon name="lock" [size]="12" /> Predeterminados para todos los registros
+      </span>
+      }
+      @if (parametros.placasBloqueados().length > 0) {
+      <ul class="config-panel__placas" aria-label="Chutes bloqueados: solo a mano">
+        @for (placa of parametros.placasBloqueados(); track placa.id) {
+        <li class="config-panel__placa" [class.config-panel__placa--nueva]="placa.nuevo"
+          [attr.title]="placa.etiqueta + (placa.nuevo ? ' · se bloquea al guardar' : ' · el balanceo automático no lo usa')">
+          <ui-icon name="alertTriangle" [size]="11" />{{ placa.numero }}
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    <!-- Candado: la velocidad y el buff que se ven quedan para todos los registros. -->
+    <div *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" class="config-panel__fijar">
+      <button type="button" class="ui-btn ui-btn--secondary config-panel__candado" [class.config-panel__candado--activo]="parametros.fijados()"
+        [attr.aria-pressed]="parametros.fijados()" [disabled]="!datos.config() || parametros.predeterminados() === null || datos.ocupado()"
+        [title]="parametros.fijados() ? 'Desbloquear la velocidad y el buff para cambiarlos' : 'Bloquear esta velocidad y este buff para todos los registros'"
+        (click)="parametros.alternarFijado()">
+        @if (datos.fijando()) {
+        <span class="ui-spinner config-spinner" aria-hidden="true"></span>
+        } @else {
+        <ui-icon [name]="parametros.fijados() ? 'key' : 'lock'" [size]="16" />
+        }
+        {{ parametros.fijados() ? 'Desbloquear' : 'Bloquear' }}
+      </button>
+    </div>
+    <div class="config-panel__acciones">
+      <button type="button" class="ui-btn ui-btn--secondary" (click)="parametros.actualizar()"
+        [disabled]="datos.cargandoOpciones() || datos.ocupado()">
+        <ui-icon name="refresh" [size]="16" />
+        Actualizar
+      </button>
+      <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button" class="ui-btn ui-btn--secondary"
+        (click)="parametros.guardar()" [disabled]="!parametros.dirty() || datos.ocupado()">
+        @if (datos.guardando()) {
+        <span class="ui-spinner config-spinner"></span>
+        }
+        Guardar cambios
+      </button>
+      <!-- Solo en ventanas bajas: vuelve a la línea de resumen. -->
+      <button type="button" class="ui-btn ui-btn--ghost config-panel__plegar" aria-controls="config-campos"
+        [attr.aria-expanded]="true" (click)="parametrosAbiertos.set(false)">
+        <ui-icon name="chevronRight" [size]="16" class="config-girado config-girado--arriba" />
+        Plegar
+      </button>
+    </div>
+  </div>
+
+  @if (datos.config()) {
+  @if (datos.finalizado()) {
+  <p class="config-aviso config-aviso--info">
+    <ui-icon name="lock" [size]="15" />
+    Simulación terminada. Para cambiar un cluster, reábrelo desde su panel en la planilla.
+  </p>
+  }
+  }
+</section>

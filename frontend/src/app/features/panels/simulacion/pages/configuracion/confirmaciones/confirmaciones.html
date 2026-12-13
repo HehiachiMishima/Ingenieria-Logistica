@@ -1,0 +1,186 @@
+<ui-modal [abierto]="datos.accionBalanceoGuardado() !== null" ancho="sm" [compacto]="true"
+  [titulo]="datos.accionBalanceoGuardado() === 'guardar' ? 'Guardar balanceo de rutas' : 'Cargar balanceo guardado'"
+  (cerrar)="datos.accionBalanceoGuardado.set(null)">
+  <p class="confirm__desc">
+    @if (datos.accionBalanceoGuardado() === 'guardar') {
+      Se guardará dónde está cada ruta de {{ datos.config()?.archivo?.nombreRegistro }} (DATA o cluster y chute), esté
+      balanceada o no. Al cargarla, las rutas vuelven ahí y cada cluster queda como balanceado: el siguiente paso será asignar operarios.
+      @if (datos.config()?.balanceoGuardado) { Reemplazará el balanceo guardado de este archivo. }
+    } @else {
+      Se recuperarán las rutas guardadas de {{ datos.config()?.archivo?.nombreRegistro }}.
+      Todos los clusters deben estar restablecidos. Asigna operarios al primero y ciérralo para continuar con el siguiente.
+    }
+  </p>
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="datos.accionBalanceoGuardado.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--primary" [disabled]="datos.ocupado()" (click)="balanceo.aplicarBalanceoGuardado()">
+      {{ datos.accionBalanceoGuardado() === 'guardar' ? 'Guardar' : 'Cargar' }}
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="parametros.bloqueoPendiente() !== null" ancho="sm" [compacto]="true" titulo="Guardar chutes bloqueados"
+  (cerrar)="parametros.bloqueoPendiente.set(null)">
+  @if (parametros.bloqueoPendiente(); as b) {
+  <div class="confirm">
+    <span class="confirm__icon confirm__icon--peligro"><ui-icon name="alertTriangle" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">El balanceo automático deja de usar estos chutes</p>
+      <p class="confirm__desc">Lo que ya tienen se queda ahí: no se mueve solo.</p>
+      <ul class="confirm__lista">
+        @for (c of b.conRutas; track c.etiqueta) {
+        <li><b>{{ c.etiqueta }}</b>: {{ c.rutas | entero }} {{ c.rutas === 1 ? 'ruta queda fija' : 'rutas quedan fijas' }} ({{ c.clusters }}). Puedes sacarlas a mano.</li>
+        }
+        @for (r of b.rangos; track r) {
+        <li>El rango de <b>{{ r }}</b> toca un chute bloqueado: al volver a balancearlo eliges otro.</li>
+        }
+      </ul>
+    </div>
+  </div>
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="parametros.bloqueoPendiente.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="parametros.confirmarBloqueo()" [disabled]="datos.ocupado()">
+      @if (datos.guardando()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Guardar
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="rutasData.eliminarPendiente() !== null" ancho="sm" [compacto]="true" titulo="Eliminar rutas de DATA"
+  (cerrar)="rutasData.eliminarPendiente.set(null)">
+  @if (rutasData.eliminarPendiente(); as e) {
+  <div class="confirm">
+    <span class="confirm__icon"><ui-icon name="trash" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">¿Eliminar {{ e.ids.length | entero }} {{ e.ids.length === 1 ? 'ruta' : 'rutas' }} de DATA?</p>
+      <p class="confirm__desc">
+        Se borran con sus {{ e.locales | entero }} {{ e.locales === 1 ? 'local' : 'locales' }}: {{ e.ejemplos }}.
+        No se puede deshacer.
+      </p>
+    </div>
+  </div>
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="rutasData.eliminarPendiente.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--danger" (click)="rutasData.eliminarSeleccion()" [disabled]="datos.ocupado()">
+      @if (datos.eliminando()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Eliminar {{ (rutasData.eliminarPendiente()?.ids?.length ?? 0) | entero }} {{ rutasData.eliminarPendiente()?.ids?.length === 1 ? 'ruta' : 'rutas' }}
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="clusters.quitarPendiente() !== null" ancho="sm" [compacto]="true" titulo="Quitar cluster"
+  (cerrar)="clusters.quitarPendiente.set(null)">
+  @if (clusters.quitarPendiente(); as q) {
+  <div class="confirm">
+    <span class="confirm__icon"><ui-icon name="trash" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">¿Quitar {{ q.nombre }}?</p>
+      <p class="confirm__desc">
+        @if (q.rutas === 1) {
+        Su ruta vuelve a DATA, al bloque de su chute.
+        } @else {
+        Sus {{ q.rutas | entero }} rutas vuelven a DATA, cada una al bloque de su chute.
+        }
+        Puedes volver a agregar {{ q.nombre }} con «+».
+      </p>
+    </div>
+  </div>
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="clusters.quitarPendiente.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--danger" (click)="clusters.confirmarQuitarCluster()" [disabled]="datos.ocupado()">
+      @if (datos.cambiandoClusters()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Quitar {{ clusters.quitarPendiente()?.nombre }}
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="balanceo.restablecerAbierto()" ancho="sm" [compacto]="true" titulo="Restablecer todo"
+  (cerrar)="balanceo.restablecerAbierto.set(false)">
+  <div class="confirm">
+    <span class="confirm__icon"><ui-icon name="refresh" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">¿Volver todo a la proyección original?</p>
+      <p class="confirm__desc">
+        Diarias, L-X-V y M-J-S vuelven a empezar en todos los clusters: cada ruta regresa a su chute
+        original, ninguna ola tiene operarios y se borra el historial.
+      </p>
+    </div>
+  </div>
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="balanceo.restablecerAbierto.set(false)">
+      Cancelar
+    </button>
+    <button type="button" class="ui-btn ui-btn--danger" (click)="balanceo.restablecer()" [disabled]="datos.ocupado()">
+      @if (datos.restableciendo()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Restablecer
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="balanceo.clusterARestablecer() !== null" ancho="sm" [compacto]="true" titulo="Restablecer cluster"
+  (cerrar)="balanceo.clusterARestablecer.set(null)">
+  <div class="confirm">
+    <span class="confirm__icon"><ui-icon name="refresh" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">¿Restablecer {{ balanceo.clusterARestablecer()?.nombre }}?</p>
+      <p class="confirm__desc">
+        Se deshacen sus diarias, L-X-V y M-J-S y lo que moviste a mano mientras estuvo en curso.
+        Sus diarias quedan libres y su ola sin operarios. Los clusters cerrados no cambian.
+      </p>
+    </div>
+  </div>
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="balanceo.clusterARestablecer.set(null)">
+      Cancelar
+    </button>
+    <button type="button" class="ui-btn ui-btn--danger" (click)="balanceo.restablecerCluster()" [disabled]="datos.ocupado()">
+      @if (datos.restableciendo()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Restablecer
+    </button>
+  </div>
+</ui-modal>
+
+<ui-modal [abierto]="balanceo.clusterAReabrir() !== null" ancho="sm" [compacto]="true" titulo="Reabrir cluster"
+  (cerrar)="balanceo.clusterAReabrir.set(null)">
+  @if (balanceo.clusterAReabrir(); as reabrir) {
+  <div class="confirm">
+    <span class="confirm__icon"><ui-icon name="lock" [size]="22" /></span>
+    <div class="confirm__text">
+      <p class="confirm__title">¿Reabrir {{ reabrir.nombre }}?</p>
+      <p class="confirm__desc">
+        Conserva sus rutas y operarios para que puedas cambiarlos.
+        @if (reabrir.siguientes.length > 0) {
+        Como el equipo pasaba de {{ reabrir.nombre }} a los siguientes,
+        en <strong>{{ reabrir.siguientes.join(', ') }}</strong> se deshace lo hecho mientras
+        estuvieron en curso (su balanceo, sus movimientos a mano y sus operarios) y vuelven a
+        empezar.
+        }
+      </p>
+    </div>
+  </div>
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="balanceo.clusterAReabrir.set(null)">
+      Cancelar
+    </button>
+    <button type="button" class="ui-btn ui-btn--danger" (click)="balanceo.reabrir()" [disabled]="datos.ocupado()">
+      @if (datos.restableciendo()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Reabrir
+    </button>
+  </div>
+</ui-modal>

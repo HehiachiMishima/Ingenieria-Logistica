@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.ArrayList;
 import java.util.List;
+import oracle.simulacionsanta.model.FilaSanta;
 import oracle.simulacionsanta.repository.SimulacionSantaLotesRepository;
 import oracle.simulacionsanta.repository.UbicacionGuardada;
 import oracle.simulacionsanta.response.DashboardSanta;
@@ -49,12 +50,12 @@ class SimulacionSantaDashboardBaseDatosTest {
         jdbc.queryForList("SELECT id FROM seguridad.usuarios ORDER BY id LIMIT 1", Long.class);
     assumeTrue(!usuarios.isEmpty(), "La base no tiene usuarios para creado_por.");
     // C1: completas en el envío 1, 2 y 3; C2: una que llega toda en el envío 3; C3: nada.
-    List<ExcelSantaAnita.Fila> filas =
+    List<FilaSanta> filas =
         List.of(
-            new ExcelSantaAnita.Fila(1, "R1", "L1", 1, 5, 0, 0),
-            new ExcelSantaAnita.Fila(2, "R1", "L2", 1, 2, 3, 0),
-            new ExcelSantaAnita.Fila(3, "R2", "L3", 1, 1, 1, 1),
-            new ExcelSantaAnita.Fila(4, "R3", "L4", 2, 0, 0, 4));
+            new FilaSanta(1, "R1", "L1", 1, 5, 0, 0),
+            new FilaSanta(2, "R1", "L2", 1, 2, 3, 0),
+            new FilaSanta(3, "R2", "L3", 1, 1, 1, 1),
+            new FilaSanta(4, "R3", "L4", 2, 0, 0, 4));
     Long id =
         jdbc.queryForObject(
             """

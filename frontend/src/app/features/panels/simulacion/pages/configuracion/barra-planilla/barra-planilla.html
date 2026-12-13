@@ -1,0 +1,89 @@
+<!-- Contenedor de la barra: con poco ancho o en ventanas bajas, las cuatro acciones de abajo
+     pasan a «Más acciones» para que la barra quepa en una fila. -->
+<div class="mz-barra">
+<div class="toolbar">
+  <div class="ui-search toolbar__grow">
+    <!-- responsive:ok la lupa va dentro del campo a propósito (patrón ui-search) -->
+    <ui-icon name="search" [size]="18" data-responsive-ignore />
+    <input type="search" class="ui-input" placeholder="Buscar ruta por código o nombre…" aria-label="Buscar ruta por código o nombre"
+      [value]="datos.textoBusqueda()" (input)="filtros.buscarRuta($any($event.target).value)" />
+  </div>
+  <button type="button" class="ui-btn ui-btn--secondary" [attr.aria-expanded]="filtros.filtrosAbierto()"
+    aria-controls="simulacion-rutas-filtros" (click)="filtros.alternarFiltros()">
+    <ui-icon name="filtro" [size]="18" />
+    Filtros
+    @if (filtros.filtrosActivos() > 0) {
+    <span class="filtros-badge">{{ filtros.filtrosActivos() }}</span>
+    }
+  </button>
+  <div class="toolbar__acciones">
+    @if (datos.puedeModificar()) {
+    <!-- Clusters del escenario: «+» abre «Nuevo cluster» (se elige el número: CL2 llena un hueco).
+         Cada cluster se quita con la papelera de su panel. -->
+    <div class="mz-clusters" role="group" aria-label="Clusters del escenario">
+      <span class="mz-clusters__etq">Clusters</span>
+      <strong class="mz-clusters__n" aria-live="polite">
+        @if (datos.cambiandoClusters()) {
+        <span class="ui-spinner" aria-label="Cambiando clusters"></span>
+        } @else {
+        {{ avance.cantidadClusters() }}
+        }
+      </strong>
+      <button type="button" class="ui-icon-btn mz-clusters__btn" aria-label="Agregar un cluster" aria-haspopup="dialog"
+        [attr.aria-expanded]="clusters.nuevoCluster() !== null" title="Agregar un cluster eligiendo su número"
+        (click)="clusters.abrirNuevoCluster($event)">+</button>
+    </div>
+    }
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="matriz.alternarMinimizado()"
+      [disabled]="matriz.bloquesMatriz().length === 0" [attr.aria-pressed]="matriz.minimizado()">
+      <ui-icon [name]="matriz.minimizado() ? 'chevronRight' : 'chevronLeft'" [size]="16" />
+      {{ matriz.minimizado() ? 'Expandir clusters' : 'Minimizar clusters' }}
+    </button>
+    <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="balanceo.elegirBalanceoGuardado('guardar')"
+      [disabled]="datos.ocupado()">Guardar balanceo de rutas</button>
+    <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="balanceo.elegirBalanceoGuardado('cargar')"
+      [disabled]="datos.ocupado() || !datos.config()?.balanceoGuardado">Cargar balanceo guardado</button>
+    <button *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" type="button"
+      class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="balanceo.confirmarRestablecer()"
+      [disabled]="datos.ocupado() || (datos.finalizado() && !datos.config()?.balanceoGuardado)">
+      <ui-icon name="refresh" [size]="16" />
+      Restablecer todo
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__suelta" (click)="menus.verCambios()"
+      [disabled]="datos.ocupado()">
+      <ui-icon name="ver" [size]="16" />
+      Mostrar cambios
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm toolbar__mas" aria-haspopup="menu"
+      [attr.aria-expanded]="menus.menuMas() !== null" (click)="menus.abrirMas($event)">
+      Más acciones
+      <ui-icon name="chevronRight" [size]="14" class="config-girado" />
+    </button>
+  </div>
+</div>
+</div>
+
+<ui-filtros-activos [chips]="filtros.chips()" (quitar)="filtros.quitarFiltro($event)" (limpiar)="filtros.limpiarFiltros()" />
+
+<ui-panel-filtros id="simulacion-rutas-filtros" [abierto]="filtros.filtrosAbierto()" [activos]="filtros.filtrosActivos()"
+  titulo="Filtrar rutas" (cerrar)="filtros.filtrosAbierto.set(false)" (limpiar)="filtros.limpiarFiltros()">
+  <section class="filtro-seccion">
+    <h3 class="filtro-seccion__titulo"><ui-icon name="layers" [size]="15" /> Chutes</h3>
+    <div class="ui-field">
+      <label class="ui-label" for="config-filtro-chutes">Chutes</label>
+      <ui-select-multiple campoId="config-filtro-chutes" [opciones]="filtros.opcionesFiltroChute()" [valores]="datos.filtroChute()"
+        placeholder="Todos los chutes" (valoresCambia)="filtros.setFiltroChute($event)" />
+    </div>
+  </section>
+
+  <section class="filtro-seccion">
+    <h3 class="filtro-seccion__titulo"><ui-icon name="area" [size]="15" /> Clusters</h3>
+    <div class="ui-field">
+      <label class="ui-label" for="config-filtro-clusters">Clusters</label>
+      <ui-select-multiple campoId="config-filtro-clusters" [opciones]="filtros.opcionesCluster()" [valores]="datos.filtroCluster()"
+        placeholder="Todos los clusters" (valoresCambia)="filtros.setFiltroCluster($event)" />
+    </div>
+  </section>
+</ui-panel-filtros>

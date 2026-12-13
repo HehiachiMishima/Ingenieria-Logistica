@@ -1,0 +1,95 @@
+<!-- Diarias: el único paso que elige el rango. Lo demás (L-X-V, M-J-S) lo hereda. -->
+<ui-modal [abierto]="balanceo.rangoPendiente() !== null" ancho="sm" [compacto]="true"
+  [titulo]="(rangoSinDiarias() ? 'Rango y tramos · ' : 'Diarias · ') + (balanceo.rangoPendiente()?.nombre ?? '')" (cerrar)="balanceo.rangoPendiente.set(null)">
+  <p class="eje__lead">
+    @if (rangoSinDiarias()) {
+    Este cluster no tiene rutas diarias: elige sus chutes y el reparto de los grupos. No se mueve ninguna ruta;
+    L-X-V y M-J-S usarán este rango.
+    } @else {
+    Elige los chutes del cluster. Las diarias se reparten parejas y L-X-V y M-J-S usarán este mismo rango.
+    }
+  </p>
+  <div class="rango__campos">
+    <div class="rango__campo">
+      <label class="ui-label" for="rango-desde">Desde</label>
+      <ui-select-buscable campoId="rango-desde" [opciones]="avance.opcionesChute()" [valor]="balanceo.rangoDesde()"
+        placeholder="Chute inicial…" (valorCambia)="balanceo.rangoDesde.set($event)" />
+    </div>
+    <div class="rango__campo">
+      <label class="ui-label" for="rango-hasta">Hasta</label>
+      <ui-select-buscable campoId="rango-hasta" [opciones]="avance.opcionesChute()" [valor]="balanceo.rangoHasta()"
+        placeholder="Chute final…" (valorCambia)="balanceo.rangoHasta.set($event)" />
+    </div>
+  </div>
+  @if (vistaRango(); as v) {
+  <!-- Tres cifras para decidir: chutes, diarias y gente mínima. -->
+  <dl class="eje__kpis">
+    <div>
+      <dt>Chutes</dt>
+      <dd>{{ v.chutes }}</dd>
+      <span>{{ v.primero }} → {{ v.ultimo }}</span>
+    </div>
+    <div>
+      <dt>Diarias</dt>
+      <dd>{{ v.rutas | numero }}</dd>
+      <span>{{ v.bultos | entero }} bultos</span>
+    </div>
+    <div>
+      <dt>Operarios mín.</dt>
+      <dd>{{ v.minimo }}</dd>
+      <span>uno por chute con carga</span>
+    </div>
+  </dl>
+  @if (balanceo.gruposRango().length > 1) {
+  <!-- Tramos: un segmento por grupo, del ancho de sus chutes (en orden natural). -->
+  <div class="eje__tramos" [attr.aria-busy]="cargandoGrupos()">
+    <span class="eje__rotulo">Tramos por grupo</span>
+    @if (v.tramos.length > 0) {
+    <div class="eje__barra" role="list">
+      @for (t of v.tramos; track t.grupo) {
+      <span class="eje__segmento" role="listitem" [style.flex-grow]="t.chutes" [style.--grupo-color]="t.color"
+        [title]="'Grupo ' + t.grupo + ': ' + t.desde + (t.chutes > 1 ? ' → ' + t.hasta : '') + ' · ' + t.chutes + ' chute(s)'">
+        <strong>{{ t.grupo }}</strong><small>{{ t.chutes }}</small>
+      </span>
+      }
+      @if (v.libres > 0) {
+      <span class="eje__segmento eje__segmento--libre" role="listitem" [style.flex-grow]="v.libres"
+        [title]="v.libres + ' chute(s) sin diarias (los usan L-X-V y M-J-S)'"><small>{{ v.libres }}</small></span>
+      }
+    </div>
+    } @else if (cargandoGrupos()) {
+    <span class="eje__nota">Calculando tramos…</span>
+    } @else if (balanceo.vistaGrupos()?.aviso; as aviso) {
+    <p class="rango__aviso rango__aviso--alerta" role="alert"><ui-icon name="alerta" [size]="14" /> {{ aviso }}</p>
+    }
+  </div>
+  }
+  <!-- Una sola línea de aviso, solo si hace falta. -->
+  @if (v.saltados.length > 0) {
+  <p class="eje__nota"><ui-icon name="lock" [size]="13" /> Se omiten los bloqueados {{ v.saltados.join(', ') }}.</p>
+  }
+  @if (v.fuera > 0) {
+  <p class="eje__nota"><ui-icon name="flecha" [size]="13" /> {{ v.fuera | numero }} diaria(s) fuera del rango entrarán.</p>
+  }
+  <!-- El rango se recorta a lo que llena la frecuencia con más rutas (cada una es independiente). -->
+  @if (v.sinUsar > 0 && v.usados; as u) {
+  <p class="eje__nota"><ui-icon name="calendario" [size]="13" /> Se usarán {{ v.chutesUtiles | numero }} de
+    {{ v.chutes | numero }} chutes ({{ u.desde }} → {{ u.hasta }}): ninguna frecuencia tiene rutas para los demás.</p>
+  }
+  <!-- Un día con menos rutas que chutes deja libres los de un extremo (en «Ambos» los ocupa el otro día). -->
+  @for (d of v.cortos; track d.etiqueta) {
+  <p class="eje__nota"><ui-icon name="calendario" [size]="13" /> {{ d.etiqueta }}: {{ d.rutas | numero }} ruta(s) para
+    {{ v.chutesUtiles | numero }} chutes · usa un bloque de {{ d.rutas | numero }} chutes seguidos; {{ d.libres | numero }} quedan fuera ese día.</p>
+  }
+  @if (avance.chutesBuff().size > 0) {
+  <p class="eje__nota"><span class="mz-buff">BUFF</span> {{ avance.chutesBuff().size }} chute(s): en cada frecuencia, primero se reparte por grupos y después el grupo con más bultos toma un buff con su chute más cargado.</p>
+  }
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="balanceo.rangoPendiente.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="confirmarRango()"
+      [disabled]="datos.ocupado() || balanceo.rangoDesde() === null || balanceo.rangoHasta() === null || !rangoListo()">
+      <ui-icon name="play" [size]="14" /> {{ rangoSinDiarias() ? 'Definir rango' : 'Balancear diarias' }}
+    </button>
+  </div>
+</ui-modal>

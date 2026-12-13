@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.xml.parsers.ParserConfigurationException;
 import oracle.common.exception.SolicitudInvalidaException;
+import oracle.simulacionsanta.model.FilaSanta;
 import oracle.simulacionsanta.response.ErrorFila;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
@@ -42,8 +43,8 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.util.XMLHelper;
 import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
-import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler;
 import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler.SheetContentsHandler;
+import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler;
 import org.apache.poi.xssf.model.SharedStrings;
 import org.apache.poi.xssf.model.StylesTable;
 import org.apache.poi.xssf.usermodel.XSSFComment;
@@ -145,14 +146,6 @@ public final class ExcelSantaAnita {
   }
 
   /**
-   * Una fila válida: una paleta.
-   *
-   * @param orden número de fila en el Excel (1 = primera)
-   */
-  public record Fila(
-      int orden, String ruta, String local, int cluster, int envio1, int envio2, int envio3) {}
-
-  /**
    * Lo leído de un archivo.
    *
    * @param filasLeidas filas de datos no vacías (válidas y con error)
@@ -162,7 +155,7 @@ public final class ExcelSantaAnita {
   public record Resultado(
       String nombreArchivo,
       int filasLeidas,
-      List<Fila> filas,
+      List<FilaSanta> filas,
       List<ErrorFila> errores,
       int totalErrores) {
 
@@ -178,7 +171,7 @@ public final class ExcelSantaAnita {
       int e1 = 0;
       int e2 = 0;
       int e3 = 0;
-      for (Fila f : filas) {
+      for (FilaSanta f : filas) {
         e1 += f.envio1();
         e2 += f.envio2();
         e3 += f.envio3();
@@ -200,7 +193,7 @@ public final class ExcelSantaAnita {
     /** Bultos por cluster (filas C1, C2, C3) y envío (columnas envío 1, 2, 3). */
     public List<List<Integer>> bultosClusterEnvio() {
       int[][] bultos = new int[3][3];
-      for (Fila f : filas) {
+      for (FilaSanta f : filas) {
         int[] cluster = bultos[f.cluster() - 1];
         cluster[0] += f.envio1();
         cluster[1] += f.envio2();
@@ -341,7 +334,7 @@ public final class ExcelSantaAnita {
     private int iEnvio3;
     private int filasLeidas;
     private int totalErrores;
-    private final List<Fila> filas = new ArrayList<>();
+    private final List<FilaSanta> filas = new ArrayList<>();
     private final List<ErrorFila> errores = new ArrayList<>();
     /** Local normalizado ({@link #claveLocal}) → fila válida donde apareció primero. */
     private final Map<String, Integer> locales = new HashMap<>();
@@ -426,7 +419,7 @@ public final class ExcelSantaAnita {
             "El local «" + recortar(local) + "» ya está en la fila " + previa
                 + ": una paleta lleva un solo local con todos sus bultos.");
       }
-      filas.add(new Fila(numero, ruta, local, cluster, envio1, envio2, envio3));
+      filas.add(new FilaSanta(numero, ruta, local, cluster, envio1, envio2, envio3));
     }
 
     private void buscarCabecera(int numero, String[] celdas) {

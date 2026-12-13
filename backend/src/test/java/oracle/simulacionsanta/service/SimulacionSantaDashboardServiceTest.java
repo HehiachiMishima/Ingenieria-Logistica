@@ -1,5 +1,6 @@
 package oracle.simulacionsanta.service;
 
+import oracle.simulacionsanta.model.PaletaSanta;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;

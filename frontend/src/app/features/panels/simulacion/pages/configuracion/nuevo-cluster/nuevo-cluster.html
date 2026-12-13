@@ -1,0 +1,43 @@
+@if (clusters.nuevoCluster(); as nuevo) {
+<!-- «Nuevo cluster»: los números libres (huecos primero), «CL __» y dónde queda en el orden. -->
+<div class="mz-nuevo" role="dialog" aria-labelledby="nuevo-cluster-titulo" [style.left.px]="nuevo.left"
+  [style.top.px]="nuevo.top" [style.bottom.px]="nuevo.bottom" [style.max-height.px]="nuevo.maxAlto">
+  <p class="mz-menu__titulo" id="nuevo-cluster-titulo">Nuevo cluster</p>
+  <p class="mz-nuevo__existen">{{ clusters.clustersExistentes() }}</p>
+  @if (avance.cantidadClusters() >= clusters.maxClusters) {
+  <p class="mz-nuevo__error" role="alert">Ya hay {{ clusters.maxClusters }} clusters, el máximo: quita uno antes de agregar otro.</p>
+  } @else {
+  @let info = clusters.infoNuevoCluster();
+  @if (clusters.sugerenciasCluster().length > 0) {
+  <div class="mz-nuevo__chips" role="group" aria-label="Números libres">
+    @for (n of clusters.sugerenciasCluster(); track n) {
+    <button type="button" class="mz-nuevo__chip" [class.mz-nuevo__chip--activo]="info.numero === n"
+      [attr.aria-pressed]="info.numero === n" (click)="clusters.numeroNuevo.set('' + n)">CL{{ n }}</button>
+    }
+  </div>
+  }
+  <div class="mz-nuevo__fila">
+    <label class="mz-nuevo__campo" [class.mz-nuevo__campo--invalido]="info.error !== null">
+      <span class="mz-nuevo__prefijo" aria-hidden="true">CL</span>
+      <input id="nuevo-cluster-numero" class="mz-nuevo__input" type="text" inputmode="numeric" maxlength="3"
+        autocomplete="off" aria-label="Número del cluster" aria-describedby="nuevo-cluster-ayuda"
+        [attr.aria-invalid]="info.error !== null" [value]="clusters.numeroNuevo()"
+        (input)="clusters.numeroNuevo.set($any($event.target).value)" (keydown.enter)="clusters.agregarCluster()" />
+    </label>
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm mz-nuevo__agregar"
+      [disabled]="info.error !== null || datos.ocupado()" (click)="clusters.agregarCluster()">
+      @if (datos.cambiandoClusters()) {
+      <span class="ui-spinner config-spinner"></span>
+      }
+      Agregar {{ info.nombre ?? 'cluster' }}
+    </button>
+  </div>
+  <p id="nuevo-cluster-ayuda" class="mz-nuevo__ayuda" [class.mz-nuevo__error]="info.error !== null" aria-live="polite">
+    {{ info.error ?? info.orden }}
+  </p>
+  @if (info.aviso) {
+  <p class="mz-nuevo__aviso"><ui-icon name="alertTriangle" [size]="14" /> {{ info.aviso }}</p>
+  }
+  }
+</div>
+}

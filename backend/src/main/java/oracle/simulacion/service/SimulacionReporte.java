@@ -47,17 +47,20 @@ public class SimulacionReporte {
   /** Isotipo, wordmark ATLAS (como el del login) y subtítulo en una sola imagen. */
   private static final String ATLAS_MARCA = "reporte/atlas-marca.png";
 
-  private final SimulacionConfiguracionService servicio;
+  private final SimulacionConfiguracionService configuracion;
+  private final SimulacionRutasService consultaRutas;
 
-  public SimulacionReporte(SimulacionConfiguracionService servicio) {
-    this.servicio = servicio;
+  public SimulacionReporte(
+      SimulacionConfiguracionService configuracion, SimulacionRutasService consultaRutas) {
+    this.configuracion = configuracion;
+    this.consultaRutas = consultaRutas;
   }
 
   /** La distribución del registro (para el PDF y para el Excel). */
   public DistribucionResponse distribucion(Long archivoId) {
-    ConfiguracionSimulacionResponse cfg = servicio.obtener(archivoId, Balanceo.LXV).datos();
-    List<RutaSimulacionResponse> rutas = servicio.todasLasRutas(archivoId).datos();
-    var mjs = servicio.obtener(archivoId, Balanceo.MJS).datos();
+    ConfiguracionSimulacionResponse cfg = configuracion.obtener(archivoId, Balanceo.LXV).datos();
+    List<RutaSimulacionResponse> rutas = consultaRutas.todasLasRutas(archivoId).datos();
+    var mjs = configuracion.obtener(archivoId, Balanceo.MJS).datos();
     return armar(cfg, mjs, rutas, Instant.now());
   }
 
@@ -70,7 +73,7 @@ public class SimulacionReporte {
 
   /** «simulacion-proyeccion-enero.xlsx». */
   public String nombreArchivo(Long archivoId) {
-    String nombre = servicio.nombreRegistro(archivoId);
+    String nombre = configuracion.nombreRegistro(archivoId);
     String base =
         Normalizer.normalize(nombre == null ? "registro" : nombre, Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "")
@@ -161,7 +164,7 @@ public class SimulacionReporte {
         List<RutaSimulacionResponse> enChute = new ArrayList<>(porChute.get(chuteId));
         enChute.sort(
             Comparator.comparing((RutaSimulacionResponse r) -> FRECUENCIAS.indexOf(frecuencia(r.frecuencia())))
-                .thenComparing(RutaSimulacionResponse::codigoRuta, SimulacionConfiguracionService::compararNatural)
+                .thenComparing(RutaSimulacionResponse::codigoRuta, ReglasSimulacion::compararNatural)
                 .thenComparing(RutaSimulacionResponse::id));
         BigDecimal lxv = BigDecimal.ZERO;
         BigDecimal mjs = BigDecimal.ZERO;
@@ -224,7 +227,7 @@ public class SimulacionReporte {
     }
     rutas.stream().map(RutaSimulacionResponse::grupo).filter((g) -> g != null && !g.isBlank()).forEach(nombres::add);
     List<String> orden = new ArrayList<>(nombres);
-    orden.sort(SimulacionConfiguracionService::compararNatural);
+    orden.sort(ReglasSimulacion::compararNatural);
     Map<String, String> colores = new HashMap<>();
     for (int i = 0; i < orden.size(); i++) {
       colores.put(orden.get(i), PALETA_GRUPOS.get(i % PALETA_GRUPOS.size()));

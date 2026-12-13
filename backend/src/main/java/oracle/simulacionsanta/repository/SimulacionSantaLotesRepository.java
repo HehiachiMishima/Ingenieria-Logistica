@@ -7,8 +7,8 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import oracle.simulacionsanta.service.ExcelSantaAnita;
-import oracle.simulacionsanta.service.PaletaSanta;
+import oracle.simulacionsanta.model.FilaSanta;
+import oracle.simulacionsanta.model.PaletaSanta;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -41,7 +41,7 @@ public class SimulacionSantaLotesRepository {
   // ---------------- Filas (paletas) ----------------
 
   /** Las filas válidas de un registro nuevo, en lotes. */
-  public void insertarFilas(Long registroId, List<ExcelSantaAnita.Fila> filas) {
+  public void insertarFilas(Long registroId, List<FilaSanta> filas) {
     jdbc.batchUpdate(
         """
         INSERT INTO simulacion_santa.filas

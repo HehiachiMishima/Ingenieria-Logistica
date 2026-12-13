@@ -1,0 +1,97 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.toolbar__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+
+  /* En celular ocupan todo el ancho: lado a lado si caben, si no uno por fila,
+     siempre del mismo ancho. */
+  @include bp.down(sm) {
+    flex: 1 1 100%;
+    margin-left: 0;
+
+    .ui-btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+}
+
+/* ---------- Clusters del escenario: «N +» en la barra («+» abre «Nuevo cluster», en nuevo-cluster.scss) ---------- */
+.mz-clusters {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.mz-clusters__etq {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.mz-clusters__n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.mz-clusters__btn {
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  .mz-clusters__btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---------- Barra de la planilla: «Más acciones» ---------- */
+
+/* Si la barra no cabe en una fila (poco ancho) o la ventana es baja, las cuatro acciones sueltas
+   pasan al menú «Más acciones»; en pantallas grandes siguen a la vista como siempre. */
+.mz-barra {
+  container-type: inline-size;
+
+  /* El contenedor no deja que este margen se junte con el de la planilla: lo pone ella. */
+  > .toolbar {
+    margin-bottom: 0;
+  }
+}
+
+.toolbar__mas {
+  display: none;
+}
+
+@container (max-width: 81.2rem) { /* ~1300 px con la letra normal; sigue a la letra del navegador */
+  .toolbar__suelta {
+    display: none;
+  }
+
+  .toolbar__mas {
+    display: inline-flex;
+  }
+}
+
+@include bp.bajo {
+  .toolbar__suelta {
+    display: none;
+  }
+
+  .toolbar__mas {
+    display: inline-flex;
+  }
+}

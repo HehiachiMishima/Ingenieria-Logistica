@@ -3,8 +3,8 @@ package oracle.bitacora.repository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import oracle.bitacora.request.EstadoIncidencia;
-import oracle.bitacora.request.FiltroIncidencia;
+import oracle.bitacora.model.EstadoIncidencia;
+import oracle.bitacora.model.FiltroIncidencia;
 import oracle.common.config.ZonaNegocio;
 import oracle.common.support.Filtros;
 

@@ -4,6 +4,8 @@
 // 40 sistemas para listas largas, incidencias abiertas y cerradas.
 // Nunca contiene credenciales ni tokens reales.
 
+import { responderSimulacion } from './simulador-simulacion.mjs';
+
 export const origenes = ['http://localhost:2003'];
 
 const AHORA = Date.now();
@@ -19,6 +21,7 @@ const USUARIO = {
 const PERMISOS = [
   'PANEL_BITACORA', 'VER_INCIDENCIAS', 'CREAR_INCIDENCIAS', 'MODIFICAR_INCIDENCIAS', 'ELIMINAR_INCIDENCIAS',
   'VER_CONTROL', 'CREAR_CONTROL', 'MODIFICAR_CONTROL', 'ELIMINAR_CONTROL', 'VER_DASHBOARD',
+  'PANEL_SIMULACION', 'VER_CONFIGURACION_SIMULACION', 'MODIFICAR_CONFIGURACION_SIMULACION', 'VER_DASHBOARD_SIMULACION',
 ];
 
 const auditoria = (i) => ({ creadoEn: iso((i + 1) * 24 * H), actualizadoEn: null, creadoPor: 1, actualizadoPor: 1 });
@@ -130,5 +133,6 @@ export default function responder({ metodo, ruta, query }) {
   }
   if (ruta === '/api/incidencias/analitica') return ok(ANALITICA);
   if (ruta === '/api/incidencias/analitica/casos-largos') return ok([]);
-  return undefined;
+  const simulacion = responderSimulacion(ruta, query);
+  return simulacion === undefined ? undefined : ok(simulacion);
 }

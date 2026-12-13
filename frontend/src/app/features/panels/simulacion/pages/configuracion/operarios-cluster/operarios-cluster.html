@@ -1,0 +1,77 @@
+<!-- Operarios: una cantidad para los dos días; cada día la reparte según su carga. -->
+<ui-modal [abierto]="balanceo.operariosPendiente() !== null" ancho="sm" [compacto]="true"
+  [titulo]="'Operarios · ' + (balanceo.operariosPendiente()?.nombre ?? '')" (cerrar)="balanceo.operariosPendiente.set(null)">
+  @if (vistaOperarios(); as v) {
+  <p class="eje__lead">
+    @if (v.dias.length > 1) {
+    La misma cantidad trabaja L-X-V y M-J-S.
+    } @else {
+    Solo {{ v.dias[0]?.etiqueta }} tiene carga: el otro día no lleva operarios.
+    }
+  </p>
+  <div class="eje__cantidad">
+    <label class="ui-label" for="operarios-ola">Operarios</label>
+    <div class="eje__stepper">
+      <button type="button" class="ui-btn ui-btn--secondary eje__paso" aria-label="Uno menos"
+        [disabled]="(v.cantidad ?? v.sugerido) <= v.minimo" (click)="ajustarOperarios(-1)">−</button>
+      <input id="operarios-ola" type="number" class="ui-input eje__numero" step="1" inputmode="numeric"
+        [min]="v.minimo" [max]="limitesValidos.equipo" [value]="v.cantidad ?? ''" [placeholder]="v.sugerido"
+        [class.ui-input--invalid]="v.cantidad !== null && !v.valida"
+        (input)="setCantidadOperarios($any($event.target).value)" (keydown.enter)="confirmarOperarios()" />
+      <button type="button" class="ui-btn ui-btn--secondary eje__paso" aria-label="Uno más"
+        [disabled]="(v.cantidad ?? v.sugerido) >= limitesValidos.equipo" (click)="ajustarOperarios(1)">+</button>
+    </div>
+    @if (v.cantidad !== v.sugerido) {
+    <button type="button" class="eje__sugerido" (click)="balanceo.operariosCantidad.set(v.sugerido)">
+      Usar sugerido: <strong>{{ v.sugerido }}</strong>
+    </button>
+    }
+  </div>
+  <!-- Por día: chutes con carga (mínimo) y cuántos cumplen el límite. -->
+  <table class="eje__dias">
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        <th scope="col">Chutes con carga</th>
+        <th scope="col">Para cumplir {{ v.limite > 0 ? (v.limite | numero: 2) + ' h' : '' }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (d of v.dias; track d.balanceo) {
+      <tr>
+        <th scope="row">{{ d.etiqueta }}</th>
+        <td>{{ d.chutes }}</td>
+        <td>{{ v.limite > 0 ? d.necesarios : '—' }}</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  <!-- Un solo estado, el que importa. -->
+  @if (v.cantidad === null) {
+  <p class="eje__estado"><ui-icon name="info" [size]="14" /> Sugerido {{ v.sugerido }}: cubre los dos días.</p>
+  } @else if (!v.valida) {
+  <p class="eje__estado eje__estado--alerta">
+    <ui-icon name="alerta" [size]="14" /> Entre {{ v.minimo }} y {{ (limitesValidos.equipo | numero) }}: cada chute con
+    carga necesita al menos uno.
+  </p>
+  } @else if (v.limite <= 0) {
+  <p class="eje__estado"><ui-icon name="info" [size]="14" /> Sin límite de horas: se calcula cuánto tarda.</p>
+  } @else if (v.cumple) {
+  <p class="eje__estado eje__estado--ok"><ui-icon name="check" [size]="14" /> Cumple el límite en los dos días.</p>
+  } @else {
+  <p class="eje__estado eje__estado--alerta">
+    <ui-icon name="reloj" [size]="14" /> Faltan {{ v.necesarios - v.cantidad! }} para cumplir; se calcula igual.
+  </p>
+  }
+  @if (v.sinChute > 0) {
+  <p class="eje__nota">{{ v.sinChute }} quedarán sin chute (máximo {{ v.tope }} por chute).</p>
+  }
+  }
+  <div modal-footer class="modal-foot">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="balanceo.operariosPendiente.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="confirmarOperarios()"
+      [disabled]="datos.ocupado() || !vistaOperarios()?.valida">
+      <ui-icon name="play" [size]="14" /> Asignar
+    </button>
+  </div>
+</ui-modal>

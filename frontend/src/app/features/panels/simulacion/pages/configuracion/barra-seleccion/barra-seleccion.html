@@ -1,0 +1,54 @@
+@if (seleccion.resumenSeleccion(); as sel) {
+<div class="sel-barra" role="region" aria-label="Rutas seleccionadas" (keydown.escape)="seleccion.limpiarSeleccion()">
+  <p class="sel-barra__cuenta" aria-live="polite">
+    <ui-icon name="layers" [size]="16" />
+    <span><strong>{{ sel.rutas }}</strong> {{ sel.rutas === 1 ? 'ruta' : 'rutas' }}</span>
+    <span class="sel-barra__bultos"><ng-container [ngTemplateOutlet]="cajaBulto()" />{{ sel.bultos | entero }}</span>
+    @if (sel.diarias > 0) {
+    <span class="sel-barra__aviso" title="Una diaria movida cambia en L-X-V y en M-J-S">
+      <ui-icon name="alerta" [size]="12" /> {{ sel.diarias }} {{ sel.diarias === 1 ? 'diaria' : 'diarias' }}
+    </span>
+    }
+  </p>
+  @if (sel.asignable && datos.puedeModificar()) {
+  <!-- Rutas de DATA o de clusters no cerrados: tipo, frecuencia y grupo. -->
+  <div class="sel-barra__acciones" role="group" aria-label="Asignar a las rutas elegidas">
+    <span class="sel-barra__grupo" role="group" aria-label="Tipo">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado()" (click)="rutasData.asignarData('tipo', 'B2C')">B2C</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado()" (click)="rutasData.asignarData('tipo', 'B2B')">B2B</button>
+    </span>
+    <span class="sel-barra__grupo" role="group" aria-label="Frecuencia">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado()" (click)="rutasData.asignarData('frecuencia', 'LXV')">L-X-V</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado()" (click)="rutasData.asignarData('frecuencia', 'MJS')">M-J-S</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado()" (click)="rutasData.asignarData('frecuencia', 'DIARIA')">Diaria</button>
+    </span>
+    <span class="sel-barra__grupo">
+      <input class="ui-input sel-barra__input" maxlength="50" placeholder="Grupo" aria-label="Grupo para las rutas elegidas"
+        [value]="rutasData.grupoData()" (input)="rutasData.grupoData.set($any($event.target).value)"
+        (keydown.enter)="rutasData.asignarData('grupo', rutasData.grupoData())" />
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="datos.ocupado() || rutasData.grupoData().trim() === ''"
+        (click)="rutasData.asignarData('grupo', rutasData.grupoData())">Asignar grupo</button>
+    </span>
+  </div>
+  }
+  @if (datos.puedeModificar() && sel.eliminable) {
+  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm sel-barra__eliminar" [disabled]="datos.ocupado()"
+    (click)="rutasData.pedirEliminarSeleccion()">
+    <ui-icon name="trash" [size]="14" /> Eliminar {{ sel.rutas | entero }}
+  </button>
+  } @else if (datos.puedeModificar() && sel.mixta) {
+  <p class="sel-barra__nota">Solo se eliminan rutas de DATA</p>
+  }
+  <p class="sel-barra__pista">
+    @if (datos.rutasGuardando().size > 0) {
+    <span class="ui-spinner" aria-hidden="true"></span> Moviendo…
+    } @else {
+    <ui-icon name="flecha" [size]="14" /> Arrastra una de ellas para moverlas
+    }
+  </p>
+  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm sel-barra__boton" [disabled]="datos.rutasGuardando().size > 0"
+    title="Quitar la selección (Esc)" (click)="seleccion.limpiarSeleccion()">
+    <ui-icon name="close" [size]="14" /> Limpiar
+  </button>
+</div>
+}

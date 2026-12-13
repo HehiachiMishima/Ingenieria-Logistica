@@ -234,6 +234,12 @@
   white-space: nowrap;
 }
 
+// Las columnas se fijan al cargar: si después crece la letra, los botones bajan de línea en vez de
+// salirse. Solo con las columnas ya fijas: antes, la tabla cargaría apretada y saltaría al fijarlas.
+.ui-table--rigid .row-actions {
+  flex-wrap: wrap;
+}
+
 .cierre-hint {
   margin-bottom: var(--space-3);
 }

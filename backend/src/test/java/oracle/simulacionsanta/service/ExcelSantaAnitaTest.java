@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import oracle.simulacionsanta.model.FilaSanta;
 import oracle.simulacionsanta.response.ErrorFila;
 import oracle.simulacionsanta.service.ExcelSantaAnita.ArchivoInvalidoException;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -64,19 +65,19 @@ class ExcelSantaAnitaTest {
     assertEquals(3, r.filas().size());
     assertEquals(6, r.totalErrores());
 
-    ExcelSantaAnita.Fila primera = r.filas().get(0);
+    FilaSanta primera = r.filas().get(0);
     assertEquals(4, primera.orden());
     assertEquals("2001", primera.ruta());
     assertEquals("Farmacia Lima Centro", primera.local());
     assertEquals(2, primera.cluster());
     assertEquals(List.of(10, 5, 0), List.of(primera.envio1(), primera.envio2(), primera.envio3()));
 
-    ExcelSantaAnita.Fila segunda = r.filas().get(1);
+    FilaSanta segunda = r.filas().get(1);
     assertEquals(5, segunda.orden());
     assertEquals(1, segunda.cluster());
     assertEquals(List.of(12, 0, 3), List.of(segunda.envio1(), segunda.envio2(), segunda.envio3()));
 
-    ExcelSantaAnita.Fila tercera = r.filas().get(2);
+    FilaSanta tercera = r.filas().get(2);
     assertEquals(11, tercera.orden());
     assertEquals(3, tercera.cluster());
     assertEquals(List.of(7, 8, 0), List.of(tercera.envio1(), tercera.envio2(), tercera.envio3()));
@@ -118,7 +119,7 @@ class ExcelSantaAnitaTest {
     ExcelSantaAnita.Resultado r = ExcelSantaAnita.leer(csv(texto));
 
     // La fila 6 tiene error (cluster), así que «Otro Local» se queda con la fila 7.
-    assertEquals(List.of(2, 5, 7), r.filas().stream().map(ExcelSantaAnita.Fila::orden).toList());
+    assertEquals(List.of(2, 5, 7), r.filas().stream().map(FilaSanta::orden).toList());
     assertEquals(List.of(3, 4, 6), r.errores().stream().map(ErrorFila::fila).toList());
     assertEquals(List.of("E7", "E7", "E4"), r.errores().stream().map(ErrorFila::regla).toList());
     assertEquals(
@@ -223,7 +224,7 @@ class ExcelSantaAnitaTest {
             new MockMultipartFile("archivo", "despacho.XLS", "application/vnd.ms-excel", contenido));
 
     assertEquals(1, r.filas().size());
-    ExcelSantaAnita.Fila fila = r.filas().get(0);
+    FilaSanta fila = r.filas().get(0);
     assertEquals("3030", fila.ruta());
     assertEquals(2, fila.cluster());
     assertEquals(2, fila.orden());
@@ -252,7 +253,7 @@ class ExcelSantaAnitaTest {
     assertEquals(0, r.totalErrores());
     assertEquals("Botica Ñaña", r.filas().get(0).local());
     assertEquals(2, r.filas().get(0).orden());
-    ExcelSantaAnita.Fila segunda = r.filas().get(1);
+    FilaSanta segunda = r.filas().get(1);
     assertEquals("Local; con \"punto y coma\"", segunda.local());
     assertEquals(5, segunda.orden());
     assertEquals(2, segunda.cluster());

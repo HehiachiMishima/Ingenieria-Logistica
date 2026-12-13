@@ -1,0 +1,4 @@
+/* El host no tiene caja: su contenido se comporta como si estuviera en la página. */
+:host {
+  display: contents;
+}

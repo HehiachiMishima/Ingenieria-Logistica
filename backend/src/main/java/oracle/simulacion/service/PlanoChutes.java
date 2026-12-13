@@ -269,7 +269,7 @@ public class PlanoChutes {
   public static final Comparator<String> ORDEN =
       Comparator.comparing(
               PlanoChutes::numero, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
-          .thenComparing(SimulacionConfiguracionService::compararNatural);
+          .thenComparing(ReglasSimulacion::compararNatural);
 
   /** Nombres de los chutes fuera de servicio, para avisos. */
   public List<String> nombresBloqueados() {

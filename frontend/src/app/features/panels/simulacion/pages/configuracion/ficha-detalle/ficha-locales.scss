@@ -7,9 +7,9 @@
 
 .detalle-pop--ruta {
   /* Alto de la ficha de la planilla (el marco y el kraft los define `.detalle-pop`). */
-  --mz-fila-ruta: 54px;
+  --mz-fila-ruta: 3.375rem;
 
-  width: min(420px, calc(100vw - 24px)); /* responsive:ok mismo patrón que .detalle-pop (fija, nunca más ancha que la ventana) */
+  width: min(26.25rem, calc(100vw - 24px)); /* responsive:ok mismo patrón que .detalle-pop (fija, nunca más ancha que la ventana) */
   container: ficha-ruta / inline-size;
 
   /* Solo la cuadrícula cede alto cuando falta espacio; lo demás conserva el suyo. */
@@ -32,12 +32,12 @@
 
 .loc-ficha {
   flex: none;
-  width: 156px; /* responsive:ok el ancho de columna de la planilla; en fichas angostas el título baja */
-  height: 54px;
+  width: 9.75rem; /* responsive:ok el ancho de columna de la planilla (156 px); en fichas angostas el título baja */
+  height: 3.375rem;
 
   /* Con nombre: la misma ficha de la planilla, con su pestaña del nombre debajo (22 px + 1 px). */
   &.loc-ficha--nombre {
-    height: calc(54px + 1.375rem + 1px);
+    height: calc(3.375rem + 1.375rem + 1px);
   }
 
   .matriz-ruta {
@@ -178,7 +178,7 @@
 
 /* Ficha angosta (celulares de 320–360 px): la ficha y el cierre arriba, el título debajo, y los
    bultos mínimos bajo el buscador. */
-@container ficha-ruta (max-width: 320px) {
+@container ficha-ruta (max-width: 20rem) {
   .loc-cabeza {
     flex-wrap: wrap;
 

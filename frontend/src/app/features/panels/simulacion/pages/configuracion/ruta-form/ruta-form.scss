@@ -118,7 +118,7 @@
 
 .rf-fila {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) 36px;
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) var(--rf-quitar, 36px);
   gap: 6px;
   align-items: center;
 
@@ -173,7 +173,7 @@
 
 @container (max-width: 480px) {
   .rf-fila {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 36px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) var(--rf-quitar, 36px);
     padding-bottom: 6px;
     border-bottom: 1px dashed var(--border);
   }
@@ -244,6 +244,11 @@
 
 /* Táctil: controles de 44 px y campos de 16 px (iOS no hace zoom al enfocarlos). */
 @media (pointer: coarse) {
+  /* La columna de «quitar» crece con su botón. */
+  .rf-fila {
+    --rf-quitar: 44px;
+  }
+
   .rf-quitar,
   .rf-agregar,
   .modal-foot .ui-btn {

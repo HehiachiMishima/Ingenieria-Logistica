@@ -1,0 +1,276 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.config-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+
+  /* Registro, velocidad y buff en una fila con los botones a la derecha. La
+     cantidad de operarios y su tope ya no van aquí: los define cada ola. */
+  /* Los campos se alinean por arriba: la ayuda o las placas bajo uno no lo suben respecto de los
+     demás. Los botones que comparten la fila con los campos bajan lo que mide una etiqueta
+     (`__en-fila`, lo pone tarjeta-parametros.ts), así quedan a la altura de los inputs aun con el
+     texto agrandado; si pasan a otra fila no bajan nada. */
+  &__campos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  &__campo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1); /* Un poco más compacto */
+    flex: 1 1 0; /* Hace que los 3 campos midan exactamente lo mismo */
+    min-width: 12.5rem; /* 200 px con la letra normal; crece si el navegador agranda la letra */
+  }
+
+  /* Texto de ayuda bajo un campo (p. ej. «Se define antes de balancear»). */
+  &__ayuda {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+
+  /* Candado de velocidad y buff: solo el botón, a la altura de los campos. */
+  &__fijar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+  }
+
+  &__candado {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+
+    ui-icon {
+      flex: none;
+    }
+  }
+
+  /* Bloqueados: el botón (ahora «Desbloquear») toma el acento, como el candado de los campos. */
+  &__candado--activo {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Inputs un poco más bajos para que todo se vea más compacto (38 px con la letra normal). */
+  .ui-input {
+    height: 2.375rem;
+  }
+
+  &__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto; /* Empuja los botones hacia la derecha */
+    flex: 0 0 auto; /* Evita que los botones se deformen */
+  }
+
+  &__en-fila {
+    margin-top: calc(var(--fs-xs) * var(--lh-normal) + var(--space-1));
+  }
+
+  /* Ajustes para pantallas más pequeñas */
+  @include bp.down(lg) {
+    &__campo {
+      flex: 1 1 calc(50% - var(--space-3)); /* En tablet, 2 campos arriba y 1 abajo */
+    }
+    &__acciones {
+      margin-left: 0;
+      margin-top: 0; /* En su propia fila: sin etiqueta a la que alinearse. */
+      width: 100%;
+      justify-content: flex-start;
+    }
+  }
+
+  @include bp.down(sm) {
+    padding: var(--space-4);
+
+    &__campo {
+      flex: 1 1 100%; /* En celular, 1 campo por fila */
+    }
+
+    &__fijar,
+    &__candado {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+
+    &__fijar {
+      margin-top: 0;
+    }
+
+    &__acciones .ui-btn {
+      flex: 1 1 calc(50% - var(--space-2));
+    }
+  }
+
+}
+
+.config-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+  color: var(--warning);
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--border));
+}
+
+.config-aviso--info {
+  color: var(--info);
+  background: var(--info-soft);
+  border-color: color-mix(in srgb, var(--info) 28%, var(--border));
+}
+
+/* ---------- Chutes bloqueados (tarjeta de parámetros) ---------- */
+
+/* Los elegidos, bajo su campo: placas oscuras con el filo de la cinta de peligro (ámbar claro
+   sobre casi negro, 12,9:1, en los dos temas). La nueva (sin guardar), punteada. */
+.config-panel__placas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.config-panel__placa {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 8px;
+  border-radius: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: #fde68a;
+  background: #111827;
+  box-shadow: inset 3px 0 0 #facc15;
+
+  ui-icon {
+    flex: none;
+    color: #facc15;
+  }
+
+  &--nueva {
+    outline: 1.5px dashed var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* ---------- Ventanas bajas (laptop, zoom, escala de Windows): parámetros en una línea ---------- */
+
+/* Línea de resumen: solo en ventanas bajas con la tarjeta plegada. */
+.config-panel__resumen {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+
+  b {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .config-panel__placas {
+    margin: 0;
+  }
+}
+
+.config-panel__resumen-titulo {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.config-panel__resumen-sep {
+  color: var(--text-3);
+}
+
+.config-panel__resumen-fijo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.config-panel__resumen-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.config-panel__solo-icono {
+  justify-content: center;
+  min-width: 34px;
+  padding-inline: var(--space-2);
+}
+
+/* Celular: los botones del resumen comparten una fila a todo el ancho (con texto grande, el de
+   «Actualizar» baja a la siguiente). */
+@include bp.down(sm) {
+  .config-panel__resumen-acciones {
+    width: 100%;
+    margin-left: 0;
+
+    > .ui-btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    > .config-panel__solo-icono {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.config-panel__plegar {
+  display: none;
+}
+
+@include bp.bajo {
+  .config-panel {
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  .config-panel:not(.config-panel--abierto) {
+    .config-panel__campos {
+      display: none;
+    }
+
+    .config-panel__resumen {
+      display: flex;
+    }
+  }
+
+  .config-panel--abierto .config-panel__plegar {
+    display: inline-flex;
+  }
+}

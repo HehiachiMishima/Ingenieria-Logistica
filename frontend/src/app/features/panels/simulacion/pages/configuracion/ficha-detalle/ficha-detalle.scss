@@ -27,7 +27,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(320px, calc(100vw - 24px));
+  /* En rem (320 px con la letra normal): si el navegador agranda la letra, la ficha crece con ella.
+     El ancho también está en configuracion.reglas.ts (ANCHO_DETALLE). */
+  width: min(20rem, calc(100vw - 24px));
   padding: var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -228,7 +230,8 @@
   }
 }
 
-.k-totales--dos {
+/* Doble clase: ficha-locales.scss se carga después y con una sola ganarían sus tres columnas. */
+.loc-tot.k-totales--dos {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 

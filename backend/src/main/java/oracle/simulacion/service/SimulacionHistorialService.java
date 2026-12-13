@@ -32,7 +32,6 @@ import oracle.simulacion.response.ComparativoLanzamientoResponse;
 import oracle.simulacion.response.HistorialRegistroResponse;
 import oracle.simulacion.response.HistorialSimulacionResponse;
 import oracle.simulacion.response.LanzamientoSimulacionResponse;
-import oracle.simulacion.service.SimulacionConfiguracionService.Contexto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -52,19 +51,19 @@ public class SimulacionHistorialService {
   /** Tope de una lectura: lo mismo que las del servicio de configuración. */
   private static final int TOPE_TRANSACCION_LECTURA_S = 18;
 
-  private final SimulacionConfiguracionService configuracion;
+  private final ContextoSimulacion contextos;
   private final HistorialBalanceoRepository historialRepo;
   private final LanzamientoBalanceoRepository lanzamientoRepo;
   private final RutaProyeccionRepository rutaRepo;
   private final Transacciones transacciones;
 
   public SimulacionHistorialService(
-      SimulacionConfiguracionService configuracion,
+      ContextoSimulacion contextos,
       HistorialBalanceoRepository historialRepo,
       LanzamientoBalanceoRepository lanzamientoRepo,
       RutaProyeccionRepository rutaRepo,
       Transacciones transacciones) {
-    this.configuracion = configuracion;
+    this.contextos = contextos;
     this.historialRepo = historialRepo;
     this.lanzamientoRepo = lanzamientoRepo;
     this.rutaRepo = rutaRepo;
@@ -90,7 +89,7 @@ public class SimulacionHistorialService {
     return leer(
         "historial id=" + archivoId + " balanceo=" + balanceo,
         () -> {
-          Contexto ctx = configuracion.contexto(archivoId, balanceo, false);
+          Contexto ctx = contextos.contexto(archivoId, balanceo, false);
           List<LanzamientoSimulacionResponse> lanzamientos =
               lanzamientoRepo
                   .findTop200ByArchivoIdAndBalanceoInOrderByIdDesc(archivoId, historialDe(balanceo))
@@ -143,7 +142,7 @@ public class SimulacionHistorialService {
     return leer(
         "historial cambios id=" + archivoId + " balanceo=" + balanceo + " lanzamiento=" + lanzamientoId,
         () -> {
-          Contexto ctx = configuracion.contexto(archivoId, Balanceo.LXV, false);
+          Contexto ctx = contextos.contexto(archivoId, Balanceo.LXV, false);
           if (lanzamientoId != null) {
             // El lanzamiento tiene que ser del registro y verse desde este balanceo.
             lanzamientoRepo
@@ -238,7 +237,7 @@ public class SimulacionHistorialService {
                                   + " en "
                                   + balanceo.etiqueta()
                                   + "."));
-          Contexto ctx = configuracion.contexto(archivoId, balanceo, false);
+          Contexto ctx = contextos.contexto(archivoId, balanceo, false);
           Long clusterId = lanzamiento.getClusterId();
           List<ComparativoLanzamientoResponse.ChuteComparado> chutes = new ArrayList<>();
           long bultosMovidos = 0;
@@ -258,7 +257,7 @@ public class SimulacionHistorialService {
           } else {
             Map<Long, BigDecimal> hoy = new HashMap<>();
             // Solo la carga de este cluster (las frecuencias que se ven desde el balanceo).
-            for (CargaRutas fila : SimulacionConfiguracionService.sumarCarga(ctx, rutaRepo.cargaPorCluster(archivoId, clusterId))) {
+            for (CargaRutas fila : CargaSimulacion.sumarCarga(ctx, rutaRepo.cargaPorCluster(archivoId, clusterId))) {
               if (fila.getBultos() != null) {
                 hoy.merge(fila.getChuteId(), fila.getBultos(), BigDecimal::add);
               }

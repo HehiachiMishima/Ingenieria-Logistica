@@ -1,0 +1,19 @@
+/* El host no tiene caja: su contenido se comporta como si estuviera en la página. */
+:host {
+  display: contents;
+}
+
+/* Confirmación de los chutes bloqueados: el icono en ámbar (aviso, no peligro de borrar) y la lista. */
+.confirm__icon--peligro {
+  color: #111827;
+  background: #facc15;
+}
+
+.confirm__lista {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: 1.1em;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

@@ -1,8 +1,8 @@
 package oracle.bitacora.response;
 
-import oracle.bitacora.request.EstadoIncidencia;
 import java.time.Instant;
 import java.time.LocalTime;
+import oracle.bitacora.model.EstadoIncidencia;
 import oracle.bitacora.model.Incidencia;
 
 /**

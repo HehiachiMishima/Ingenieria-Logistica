@@ -36,7 +36,7 @@ public class Transacciones {
     public <T> T ejecutar(Supplier<T> trabajo) {
         return escritura.execute(estado -> {
             T resultado = trabajo.get();
-            oracle.admin.observabilidad.EventoAdministrativo.registrarCambio(resultado);
+            CambioAuditado.deLaPeticion(resultado);
             return resultado;
         });
     }

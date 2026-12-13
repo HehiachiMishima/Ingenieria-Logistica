@@ -1,0 +1,78 @@
+@if (menus.menuAcciones(); as menu) {
+<!-- Menú «Acciones»: los pasos del cluster en orden (✓ hecho, resaltado el que toca). -->
+<div class="mz-menu" role="menu" [attr.aria-label]="'Acciones de ' + menu.nombre" [style.left.px]="menu.left"
+  [style.top.px]="menu.top" [style.bottom.px]="menu.bottom" [style.max-height.px]="menu.maxAlto" (keydown)="menus.navegarMenu($event)">
+  <p class="mz-menu__titulo">{{ menu.nombre }}</p>
+  @if (menus.avisoMenu(); as aviso) {
+  <p class="mz-menu__aviso"><ui-icon name="lock" [size]="12" /> {{ aviso }}</p>
+  }
+  <ol class="mz-menu__pasos">
+    @for (accion of menus.accionesMenu(); track accion.clave) {
+    <li [class.mz-menu__separado]="accion.peligro">
+      <button type="button" role="menuitem" class="mz-menu__item" [attr.data-marca]="accion.marca"
+        [class.mz-menu__item--peligro]="accion.peligro" [disabled]="!accion.habilitada"
+        (click)="menus.ejecutarAccion(accion.clave)">
+        <span class="mz-menu__marca" aria-hidden="true">
+          @switch (accion.marca) {
+          @case ('hecho') { <ui-icon name="check" [size]="13" /> }
+          @case ('bloqueado') { <ui-icon name="lock" [size]="12" /> }
+          @default { <ui-icon [name]="accion.peligro ? 'refresh' : 'play'" [size]="12" /> }
+          }
+        </span>
+        <span class="mz-menu__texto">
+          <strong>{{ accion.titulo }}</strong>
+          <small>{{ accion.detalle }}</small>
+        </span>
+      </button>
+    </li>
+    }
+  </ol>
+</div>
+}
+
+@if (menus.menuMas(); as mas) {
+<!-- «Más acciones»: las de la barra que no caben en una fila (ventanas bajas o angostas). -->
+<div class="mz-menu mz-menu--mas" role="menu" aria-label="Más acciones" [style.left.px]="mas.left"
+  [style.top.px]="mas.top" [style.bottom.px]="mas.bottom" [style.max-height.px]="mas.maxAlto" (keydown)="menus.navegarMenu($event)">
+  <ol class="mz-menu__pasos">
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION">
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="datos.ocupado()" (click)="menus.accionMas('guardar')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="descargar" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Guardar balanceo de rutas</strong>
+          <small>Guarda dónde está cada ruta para volver a ese punto</small>
+        </span>
+      </button>
+    </li>
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION">
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="datos.ocupado() || !datos.config()?.balanceoGuardado"
+        (click)="menus.accionMas('cargar')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="flecha" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Cargar balanceo guardado</strong>
+          <small>{{ datos.config()?.balanceoGuardado ? 'Las rutas vuelven a donde las guardaste' : 'Aún no hay un balanceo guardado' }}</small>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button type="button" role="menuitem" class="mz-menu__item" [disabled]="datos.ocupado()" (click)="menus.accionMas('cambios')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="ver" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Mostrar cambios</strong>
+          <small>El historial de lo que se movió en este registro</small>
+        </span>
+      </button>
+    </li>
+    <li *hasPermiso="permisos.MODIFICAR_CONFIGURACION_SIMULACION" class="mz-menu__separado">
+      <button type="button" role="menuitem" class="mz-menu__item mz-menu__item--peligro"
+        [disabled]="datos.ocupado() || (datos.finalizado() && !datos.config()?.balanceoGuardado)" (click)="menus.accionMas('restablecer')">
+        <span class="mz-menu__marca" aria-hidden="true"><ui-icon name="refresh" [size]="12" /></span>
+        <span class="mz-menu__texto">
+          <strong>Restablecer todo</strong>
+          <small>Todo vuelve a la proyección original (pide confirmación)</small>
+        </span>
+      </button>
+    </li>
+  </ol>
+</div>
+}

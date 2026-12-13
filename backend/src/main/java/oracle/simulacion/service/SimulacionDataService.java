@@ -28,15 +28,15 @@ import oracle.common.support.ActorActual;
 import oracle.common.support.Trazas;
 import oracle.simulacion.model.ArchivoExcel;
 import oracle.simulacion.model.Balanceo;
+import oracle.simulacion.model.NombresSimulacion;
 import oracle.simulacion.model.ParametroCluster;
 import oracle.simulacion.repository.RutaProyeccionRepository;
-import oracle.simulacion.repository.RutasDataRepository;
 import oracle.simulacion.repository.RutasDataRepository.LocalGuardado;
 import oracle.simulacion.repository.RutasDataRepository.RutaData;
+import oracle.simulacion.repository.RutasDataRepository;
 import oracle.simulacion.repository.SimulacionLotesRepository;
 import oracle.simulacion.request.DataRequest;
 import oracle.simulacion.response.CambioDataResponse;
-import oracle.simulacion.service.SimulacionConfiguracionService.Contexto;
 import org.springframework.stereotype.Service;
 
 /**
@@ -55,7 +55,7 @@ public class SimulacionDataService {
 
   private static final Pattern NOMBRE_CLUSTER = Pattern.compile("^CL\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
 
-  private final SimulacionConfiguracionService configuracion;
+  private final ContextoSimulacion contextos;
   private final RutasDataRepository repo;
   private final RutaProyeccionRepository rutaRepo;
   private final SimulacionLotesRepository lotes;
@@ -63,13 +63,13 @@ public class SimulacionDataService {
   private final Transacciones transacciones;
 
   public SimulacionDataService(
-      SimulacionConfiguracionService configuracion,
+      ContextoSimulacion contextos,
       RutasDataRepository repo,
       RutaProyeccionRepository rutaRepo,
       SimulacionLotesRepository lotes,
       PlanoChutes plano,
       Transacciones transacciones) {
-    this.configuracion = configuracion;
+    this.contextos = contextos;
     this.repo = repo;
     this.rutaRepo = rutaRepo;
     this.lotes = lotes;
@@ -106,7 +106,7 @@ public class SimulacionDataService {
               String heredado = datos.nombre() == null ? repo.nombreDe(archivoId, datos.codigo(), id) : null;
               String nombreRuta = datos.nombre() != null ? datos.nombre() : heredado;
               int otras = nombreRuta == null ? 0 : repo.fijarNombre(archivoId, id, datos.codigo(), nombreRuta);
-              configuracion.tocar(ctx.archivo(), actor);
+              contextos.tocar(ctx.archivo(), actor);
               return avisoNombre(datos.codigo(), nombreRuta, otras, heredado != null);
             });
     return listo("Ruta " + datos.codigo() + " creada en DATA." + avisoSumados(datos) + aviso);
@@ -175,7 +175,7 @@ public class SimulacionDataService {
               Contexto ctx = bloquear(archivoId);
               RutaData ruta = enData(ctx, rutaId, "eliminarla");
               repo.eliminar(archivoId, rutaId);
-              configuracion.tocar(ctx.archivo(), actor);
+              contextos.tocar(ctx.archivo(), actor);
               return nombre(ruta.codigo(), ruta.tipo());
             });
     return listo("Ruta " + nombre + " eliminada.");
@@ -201,7 +201,7 @@ public class SimulacionDataService {
                         + " en un cluster. Devuélvelas a DATA o quítalas de la selección. No se eliminó ninguna.");
               }
               int n = rutas.isEmpty() ? 0 : repo.eliminarVarias(archivoId, rutas.stream().map(RutaData::id).toList());
-              configuracion.tocar(ctx.archivo(), actor);
+              contextos.tocar(ctx.archivo(), actor);
               return new int[] {n, ids.size() - n};
             });
     String faltaban = hechas[1] == 0 ? "" : " " + cantidad(hechas[1]) + (hechas[1] == 1 ? " ya no existía." : " ya no existían.");
@@ -229,7 +229,7 @@ public class SimulacionDataService {
                     "No se cambió el tipo: quedarían repetidas como " + req.tipo() + " las rutas " + lista(repetidas) + ".");
               }
               int n = repo.asignarTipo(archivoId, elegidas, req.tipo());
-              configuracion.tocar(ctx.archivo(), actor);
+              contextos.tocar(ctx.archivo(), actor);
               return n;
             });
     return listo("Tipo " + req.tipo() + " asignado a " + cantidad(hechas) + ".");
@@ -291,7 +291,7 @@ public class SimulacionDataService {
     List<String> vuelven = invalidarOperarios(ctx, rutas, diasNuevos);
     List<String> balanceados = new ArrayList<>();
     for (RutaData ruta : rutas) {
-      if (!ruta.enData() && SimulacionConfiguracionService.empezadoEnAlguno(ctx, ruta.clusterId())) {
+      if (!ruta.enData() && ReglasSimulacion.empezadoEnAlguno(ctx, ruta.clusterId())) {
         String nombre = ctx.nombreCluster(ruta.clusterId());
         if (!balanceados.contains(nombre)) {
           balanceados.add(nombre);
@@ -391,7 +391,7 @@ public class SimulacionDataService {
     }
     exigirNoBloqueadoSiCambia(ctx, rutas, chute);
     // Un cluster vacío entra a la secuencia del balanceo: no puede quedar antes de uno que ya empezó.
-    configuracion.exigirOrdenAlLlenar(ctx, destino);
+    ReglasSimulacion.exigirOrdenAlLlenar(ctx, destino);
     List<Long> ids = rutas.stream().map(RutaData::id).toList();
     if (repo.aCluster(archivoId, ids, destino, chute) != ids.size()) {
       throw new ConflictoException("Alguna ruta ya no está en DATA: pulsa «Actualizar».");
@@ -401,8 +401,8 @@ public class SimulacionDataService {
     for (RutaData ruta : rutas) {
       Arrays.stream(Balanceo.values()).filter((b) -> b.incluye(ruta.frecuencia())).forEach(balanceos::add);
     }
-    configuracion.invalidarOperariosEn(ctx, balanceos, List.of(destino));
-    return cantidad(ids.size()) + " → " + nombre + " · " + SimulacionConfiguracionService.etiquetaChute(ctx, chute) + ".";
+    contextos.invalidarOperariosEn(ctx, balanceos, List.of(destino));
+    return cantidad(ids.size()) + " → " + nombre + " · " + ReglasSimulacion.etiquetaChute(ctx, chute) + ".";
   }
 
   // ---------------- Locales ----------------
@@ -580,7 +580,7 @@ public class SimulacionDataService {
             "clusters id=" + archivoId + " cantidad=" + cantidad,
             () -> {
               Contexto ctx = bloquear(archivoId);
-              List<Long> todos = SimulacionConfiguracionService.todosLosClusters(ctx);
+              List<Long> todos = ReglasSimulacion.todosLosClusters(ctx);
               int actual = todos.size();
               String hecho;
               if (cantidad > actual) {
@@ -618,7 +618,7 @@ public class SimulacionDataService {
             "agregarCluster id=" + archivoId + " " + nombre,
             () -> {
               Contexto ctx = bloquear(archivoId);
-              List<Long> todos = SimulacionConfiguracionService.todosLosClusters(ctx);
+              List<Long> todos = ReglasSimulacion.todosLosClusters(ctx);
               Long repetido = todos.stream().filter((id) -> numero(ctx.nombreCluster(id)) == numero).findFirst().orElse(null);
               if (repetido != null) {
                 throw new ConflictoException(ctx.nombreCluster(repetido) + " ya existe en este escenario.");
@@ -629,8 +629,8 @@ public class SimulacionDataService {
               }
               String bloqueadoPor =
                   todos.stream()
-                      .filter((id) -> SimulacionConfiguracionService.ORDEN_NATURAL.compare(nombre, ctx.nombreCluster(id)) < 0)
-                      .filter((id) -> ctx.conRutas().contains(id) && SimulacionConfiguracionService.empezadoEnAlguno(ctx, id))
+                      .filter((id) -> ReglasSimulacion.ORDEN_NATURAL.compare(nombre, ctx.nombreCluster(id)) < 0)
+                      .filter((id) -> ctx.conRutas().contains(id) && ReglasSimulacion.empezadoEnAlguno(ctx, id))
                       .findFirst()
                       .map(ctx::nombreCluster)
                       .orElse(null);
@@ -654,7 +654,7 @@ public class SimulacionDataService {
             "quitarCluster id=" + archivoId + " cluster=" + clusterId,
             () -> {
               Contexto ctx = bloquear(archivoId);
-              List<Long> todos = SimulacionConfiguracionService.todosLosClusters(ctx);
+              List<Long> todos = ReglasSimulacion.todosLosClusters(ctx);
               if (!todos.contains(clusterId)) {
                 throw new RecursoNoEncontradoException("Ese cluster ya no está en el escenario. Actualiza la página.");
               }
@@ -687,7 +687,7 @@ public class SimulacionDataService {
       if (sale && !venia) {
         exigirOrigenSinEmpezar(ctx, ruta, "quitar " + ctx.nombreCluster(ruta.clusterId()));
       } else if (venia && !sale) {
-        if (SimulacionConfiguracionService.empezadoEnAlguno(ctx, ruta.clusterId())) {
+        if (ReglasSimulacion.empezadoEnAlguno(ctx, ruta.clusterId())) {
           throw new ConflictoException(
               "La ruta " + ruta.codigo() + " salió de " + ctx.nombreCluster(ruta.clusterOriginalId())
                   + " a " + ctx.nombreCluster(ruta.clusterId()) + ", que ya empezó a balancearse: devuélvela a "
@@ -714,7 +714,7 @@ public class SimulacionDataService {
 
   /** Bloquea el escenario (como toda escritura de Configuración) y arma su contexto. */
   private Contexto bloquear(Long archivoId) {
-    return configuracion.contexto(archivoId, Balanceo.LXV, true);
+    return contextos.contexto(archivoId, Balanceo.LXV, true);
   }
 
   /** La ruta existe y está en DATA; si no, se dice dónde está. */
@@ -787,7 +787,7 @@ public class SimulacionDataService {
               .filter(Balanceo::esDia)
               .map((b) -> ctx.parametro(b, ruta.clusterId()))
               .anyMatch((p) -> p != null && ParametroCluster.ESTADO_LISTO.equals(p.getEstado()));
-      configuracion.invalidarOperariosEn(ctx, dias, List.of(ruta.clusterId()));
+      contextos.invalidarOperariosEn(ctx, dias, List.of(ruta.clusterId()));
       String nombre = ctx.nombreCluster(ruta.clusterId());
       if (conOperarios && !vuelven.contains(nombre)) {
         vuelven.add(nombre);
@@ -807,7 +807,7 @@ public class SimulacionDataService {
   private void alCambiarRutas(Contexto ctx, Long actor) {
     ctx.conRutas().clear();
     ctx.conRutas().addAll(rutaRepo.clustersConRutas(ctx.archivo().getId()));
-    SimulacionConfiguracionService.actualizarEstado(ctx);
+    ReglasSimulacion.actualizarEstado(ctx);
     RutasDataRepository.Totales t = repo.totales(ctx.archivo().getId());
     ArchivoExcel archivo = ctx.archivo();
     archivo.setTotalRutas(t.rutas());
@@ -816,7 +816,7 @@ public class SimulacionDataService {
     archivo.setTotalUnidades(t.unidades());
     archivo.setTotalLineas(t.lineas());
     archivo.setTotalCod(t.cod());
-    configuracion.tocar(archivo, actor);
+    contextos.tocar(archivo, actor);
   }
 
   private static boolean cerradoEnAlguno(Contexto ctx, Long clusterId) {
@@ -830,7 +830,7 @@ public class SimulacionDataService {
     if (cerradoEnAlguno(ctx, clusterId)) {
       throw new ConflictoException(nombre + " está cerrado: reábrelo y restablécelo para " + accion + ".");
     }
-    if (SimulacionConfiguracionService.empezadoEnAlguno(ctx, clusterId)) {
+    if (ReglasSimulacion.empezadoEnAlguno(ctx, clusterId)) {
       throw new ConflictoException(nombre + " ya empezó a balancearse: restablécelo para " + accion + ".");
     }
   }
@@ -841,7 +841,7 @@ public class SimulacionDataService {
    */
   private static void exigirOrigenSinEmpezar(Contexto ctx, RutaData ruta, String accion) {
     Long origen = ruta.clusterOriginalId();
-    if (origen != null && !origen.equals(ruta.clusterId()) && SimulacionConfiguracionService.empezadoEnAlguno(ctx, origen)) {
+    if (origen != null && !origen.equals(ruta.clusterId()) && ReglasSimulacion.empezadoEnAlguno(ctx, origen)) {
       throw new ConflictoException(
           "La ruta " + ruta.codigo() + " llegó a mano desde " + ctx.nombreCluster(origen)
               + ", que ya empezó a balancearse: devuélvela a " + ctx.nombreCluster(origen)
@@ -851,9 +851,9 @@ public class SimulacionDataService {
 
   /** Un chute bloqueado no recibe rutas; quedarse en el suyo sí se permite (como al mover a mano). */
   private void exigirNoBloqueadoSiCambia(Contexto ctx, List<RutaData> rutas, long chute) {
-    if (rutas.stream().anyMatch((r) -> r.chuteId() != chute) && configuracion.bloqueado(ctx, chute)) {
+    if (rutas.stream().anyMatch((r) -> r.chuteId() != chute) && contextos.bloqueado(ctx, chute)) {
       throw new ConflictoException(
-          "El " + SimulacionConfiguracionService.etiquetaChute(ctx, chute) + " está fuera de servicio: no se pueden mover rutas ahí.");
+          "El " + ReglasSimulacion.etiquetaChute(ctx, chute) + " está fuera de servicio: no se pueden mover rutas ahí.");
     }
   }
 
@@ -869,7 +869,7 @@ public class SimulacionDataService {
   /** Chutes del plano que usa lo automático en este escenario (sin fuera de servicio ni bloqueados), en orden. */
   private List<Long> chutesAutomaticos(Contexto ctx) {
     return plano.idsVisibles().stream()
-        .filter((chute) -> ctx.parametrosChute().containsKey(chute) && !configuracion.fueraDelAutomatico(ctx, chute))
+        .filter((chute) -> ctx.parametrosChute().containsKey(chute) && !contextos.fueraDelAutomatico(ctx, chute))
         .toList();
   }
 

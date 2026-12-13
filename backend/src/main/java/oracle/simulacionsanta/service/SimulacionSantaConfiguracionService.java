@@ -9,6 +9,7 @@ import oracle.common.response.ApiResponse;
 import oracle.common.support.ActorActual;
 import oracle.common.support.Auditoria;
 import oracle.common.support.Trazas;
+import oracle.simulacionsanta.model.PaletaSanta;
 import oracle.simulacionsanta.model.RegistroSanta;
 import oracle.simulacionsanta.repository.Candado;
 import oracle.simulacionsanta.repository.RegistroSantaRepository;
