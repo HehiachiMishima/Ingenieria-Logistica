@@ -36,7 +36,7 @@ public class ObservabilidadRepository {
             WHEN 'permisos' THEN 'PANEL_ADMIN' WHEN 'resolucion' THEN 'PANEL_ADMIN'
             WHEN 'incidencias' THEN 'PANEL_BITACORA' WHEN 'areas' THEN 'PANEL_BITACORA'
             WHEN 'centros' THEN 'PANEL_BITACORA' WHEN 'sistemas' THEN 'PANEL_BITACORA'
-            WHEN 'simulacion' THEN 'PANEL_SIMULACION' WHEN 'simulacion-santa' THEN 'PANEL_SIMULACION_SANTA'
+            WHEN 'simulacion' THEN 'PANEL_SIMULACION'
             WHEN 'auth' THEN 'SESION' ELSE 'OTROS' END""";
 
     /**

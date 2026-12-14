@@ -24,7 +24,6 @@ cada usuario. Su nombre es un acróstico:
 | Administración | `/admin` | Dashboard, Usuarios, Roles, Permisos | `PANEL_ADMIN` |
 | Bitácora | `/bitacora` | Incidencias, Control (centros, sistemas, áreas, responsables), Dashboard | `PANEL_BITACORA` |
 | Simulación | `/simulacion` | Registro (Excel), Configuración (clusters, chutes, balanceo), Dashboard | `PANEL_SIMULACION` |
-| Simulación Santa Anita | `/simulacion-santa` | Registro (Excel de despacho), Configuración (clusters por rampa y pasillo, operarios y simulación por envío), Dashboard (envíos y clusters de un registro) | `PANEL_SIMULACION_SANTA` |
 | Análisis | `/analisis` | Resumen | `PANEL_ANALISIS` |
 | Trazabilidad | `/trazabilidad` | Resumen | `PANEL_TRAZABILIDAD` |
 | Logística | `/logistica` | Resumen | `PANEL_LOGISTICA` |
@@ -72,7 +71,6 @@ La ruta raíz de cada panel redirige a su primer módulo accesible con
 │       ├── admin/              # Panel Administración (usuarios, roles, permisos, resolución)
 │       ├── bitacora/           # Panel Bitácora (incidencias + catálogos de control)
 │       ├── simulacion/         # Panel Simulación (Excel, configuración, balanceo, dashboard)
-│       ├── simulacionsanta/    # Panel Simulación Santa Anita (Excel de despacho, rampas y pasillos, envíos)
 │       └── common/             # Transversal: config, security, exception, support, web
 └── frontend/src/app/
     ├── core/                   # config, guards, interceptors, models, services, utils
@@ -126,7 +124,7 @@ y los `.sql` no entran en la imagen. Los dos son para una base nueva y corren en
 | --- | --- | --- |
 | 1 | `postgresql.sql` | Solo estructura: esquemas, tablas, índices, vistas, funciones, triggers y los GRANT de `atlas_app`. No borra nada: si la base ya tiene algún esquema de la app, se detiene sin tocarla. |
 | 2 | **Arrancar el backend una vez** | Crea el usuario semilla `USER_ADMIN` con BCrypt (todavía sin rol, porque aún no hay roles) y los chutes 1 a 33. Puede seguir encendido. |
-| 3 | `datos.sql` | Permisos, roles (el usuario semilla queda como `ADMINISTRADOR`), catálogos e incidencias de Bitácora, predeterminados de Simulación y Santa Anita, y la Simulación Titan. Se detiene sin tocar nada si falta el usuario semilla o si la base ya tiene datos. |
+| 3 | `datos.sql` | Permisos, roles (el usuario semilla queda como `ADMINISTRADOR`), catálogos e incidencias de Bitácora, predeterminados de Simulación y la Simulación Titan. Se detiene sin tocar nada si falta el usuario semilla o si la base ya tiene datos. |
 
 Si la base **ya estaba instalada** antes de los tickets abiertos, aplicar en este orden
 (ambos re-ejecutables y sin `-1`, porque crean índices `CONCURRENTLY`):
@@ -204,19 +202,9 @@ Antes de actualizar el backend aplica `backend/migracion_registro_titan.sql`: cr
 rutas, quita las tablas del Registro, prepara DATA y **borra los registros subidos por Excel** con
 todo lo que cuelga de ellos. Es una sola transacción y es re-ejecutable.
 
-Si la base ya estaba instalada antes del panel **Simulación Santa Anita**, aplicar
-`migracion_simulacion_santa.sql` **antes** de arrancar el backend que trae el panel
-(con `ddl-auto=validate` no arranca si falta el esquema). Corre en una transacción y es
-re-ejecutable (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`): crea el esquema
-`simulacion_santa`, sus tablas e índices, el trigger de `actualizado_en`, los
-predeterminados de fábrica, los 8 permisos del panel (el rol `ADMINISTRADOR` los recibe
-por trigger) y los privilegios de `atlas_app` si existe. En una base que ya tenía el panel,
-agrega la columna `predeterminados.bloqueado` (candado de la configuración de todos los registros):
-aplicarla antes de arrancar el backend que la usa.
-
-```bash
-psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/migracion_simulacion_santa.sql
-```
+Si la base tuvo el panel **Simulación Santa Anita** (retirado en diciembre de 2026), despliega
+primero el backend actual y después ejecuta `backend/quitar_simulacion_santa.sql`: borra el
+esquema `simulacion_santa` con sus cargas y los 8 permisos del panel. No se puede deshacer.
 
 Si la base ya estaba instalada antes del panel **Mezanine**, aplicar
 `backend/migracion_mezanine.sql`: crea el permiso `PANEL_MEZANINE` (el rol `ADMINISTRADOR`
@@ -246,12 +234,9 @@ Organización y decisiones del esquema:
 | `seguridad` | Usuarios, roles, permisos, overrides, `sesiones_refresh` y vistas `v_permisos_efectivos` / `v_permisos_finales` (deny-wins con `bool_and`). |
 | `bitacora` | Catálogos (centro, sistema, área, responsable, tipo) e `incidencias`. |
 | `simulacion` | Registros Excel, clusters, chutes, parámetros, rutas, lanzamientos e historial de balanceo. |
-| `simulacion_santa` | Cargas del Excel de despacho de Santa Anita (`registros`, con totales precalculados, envío en curso y configuración), sus `filas` (una paleta = un solo local con todos sus bultos; en las cargas nuevas un local no se repite), `ubicaciones` por registro (cluster de cada rampa 15–33 y pasillo 1–24, posiciones habilitadas por rampa) y `predeterminados` (+ `predeterminados_ubicaciones`) con que nace cada registro. El plano físico es una constante del backend (`PlanoSantaAnita`). |
 
-- La conexión lleva `currentSchema=seguridad,bitacora,simulacion,simulacion_santa,public`,
-  así el backend consulta las tablas sin prefijo. Santa Anita escribe siempre el
-  esquema (`simulacion_santa.`): su tabla `predeterminados` comparte nombre con la de
-  Simulación, que va antes en el `search_path`.
+- La conexión lleva `currentSchema=seguridad,bitacora,simulacion,public`,
+  así el backend consulta las tablas sin prefijo.
 - Ids `GENERATED ALWAYS AS IDENTITY`; instantes en `TIMESTAMPTZ` (UTC) y
   `actualizado_en` mantenido por trigger en cada `UPDATE`.
 - Nombres, logins, emails y códigos usan la colación ICU `comun.ci`: comparan
@@ -440,19 +425,6 @@ Base: `/api`
 | `GET/POST/PUT/DELETE` | `/incidencias` (+ `/exportar`, `/estadisticas`) | JWT + `*_INCIDENCIAS` / `VER_DASHBOARD` |
 | `GET` | `/incidencias/analitica` | `VER_DASHBOARD` — KPIs, Pareto de sistemas, matriz centro × sistema, tipos, tendencia y horas |
 | `GET` | `/admin/analitica` | `DASHBOARD_ADMIN` — cuentas, roles, permisos, cobertura por panel y altas |
-| `GET` | `/simulacion-santa/registros?pagina&tamano&texto&estados` | `VER_REGISTRO_SIMULACION_SANTA` — cargas paginadas, recientes primero (`estados` repetido o separado por coma) |
-| `GET` | `/simulacion-santa/registros/opciones`, `/simulacion-santa/registros/{id}` | `VER_REGISTRO_…`, `VER_CONFIGURACION_…` o `VER_DASHBOARD_SIMULACION_SANTA` — los 200 más recientes / un registro |
-| `POST` | `/simulacion-santa/registros/validar` (multipart `archivo`) | `CREAR_REGISTRO_SIMULACION_SANTA` — lee el Excel sin guardar (filas válidas, totales, bultos por cluster × envío y hasta 50 errores con su código E2–E7; un local repetido es E7) |
-| `POST` | `/simulacion-santa/registros` (multipart `archivo`, `nombre`) | `CREAR_REGISTRO_SIMULACION_SANTA` — guarda las filas válidas y copia los predeterminados; idempotente ante un reintento |
-| `PUT` / `DELETE` | `/simulacion-santa/registros/{id}` | `MODIFICAR_REGISTRO_…` (renombrar) / `ELIMINAR_REGISTRO_SIMULACION_SANTA` |
-| `GET` / `PUT` | `/simulacion-santa/registros/{id}/configuracion` | `VER_CONFIGURACION_…` / `MODIFICAR_CONFIGURACION_SIMULACION_SANTA` — operarios, bultos/hora, orden de llenado y las 19 rampas y 24 pasillos; `bloqueado`, `bloqueadoPor` (nombre) y `bloqueadoEn` = candado global. Con candado, el `PUT` siempre da 409 y no guarda nada (los envíos sí cambian) |
-| `GET` | `/simulacion-santa/registros/{id}/simulacion?envio=` | `VER_CONFIGURACION_SIMULACION_SANTA` — ubicación de cada paleta, estados y KPIs del envío (por defecto el actual) |
-| `POST` | `/simulacion-santa/registros/{id}/simulacion/previsualizar?envio=` | `VER_CONFIGURACION_SIMULACION_SANTA` — la misma simulación con la configuración del cuerpo, sin guardar |
-| `GET` | `/simulacion-santa/registros/{id}/dashboard` | `VER_DASHBOARD_SIMULACION_SANTA` — totales por envío y, por cluster, rampas, pasillos, posiciones, paletas, sin ubicar, bultos y paletas completas por envío (agregados en SQL) |
-| `PUT` | `/simulacion-santa/registros/{id}/envio` | `MODIFICAR_CONFIGURACION_SIMULACION_SANTA` — envío en curso (0 a 3) |
-| `GET` | `/simulacion-santa/predeterminados` | `VER_CONFIGURACION_SIMULACION_SANTA` — configuración con que nace cada registro y su candado (`bloqueado`, `bloqueadoPor`, `bloqueadoEn`) |
-| `PUT` | `/simulacion-santa/predeterminados/bloquear` (cuerpo `ConfiguracionRequest`) | `MODIFICAR_CONFIGURACION_SIMULACION_SANTA` — en una transacción: guarda todo como predeterminados, bloquea la configuración de todos los registros y la lleva completa (operarios, bultos/hora, orden, clusters y posiciones) a los PENDIENTE; EN_CURSO y COMPLETO conservan la suya |
-| `PUT` | `/simulacion-santa/predeterminados/desbloquear` | `MODIFICAR_CONFIGURACION_SIMULACION_SANTA` — abre la configuración; los valores se conservan |
 
 ---
 
@@ -549,7 +521,7 @@ estar en la misma región** (`oregon` en `render.yaml`).
   en el historial); **no** los subas.
 - **Conexión a la base**: `verify-full` valida el certificado con las CA de Java
   (úsalo desde fuera de Render). Recomendado: rol de ejecución `atlas_app` solo
-  con DML (sección 8 de `postgresql.sql`); el dueño del esquema queda para
+  con DML (sección 6 de `postgresql.sql`); el dueño del esquema queda para
   instalar.
 - **Contraseñas**: 10 a 72 bytes (BCrypt ignora lo que sigue), también para
   `USER_PASSWORD` del semilla. Cambiar la contraseña invalida al instante los

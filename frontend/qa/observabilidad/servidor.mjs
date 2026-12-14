@@ -27,7 +27,6 @@ const apis = [
   { metodo:'PUT', ruta:'/api/usuarios/{id}', peticiones:412, errores:9, porcentaje:2.2, p95:260 },
   { metodo:'GET', ruta:'/api/incidencias', peticiones:24115, errores:12, porcentaje:0, p95:310 },
   { metodo:'POST', ruta:'/api/auth/login', peticiones:6870, errores:118, porcentaje:1.7, p95:180 },
-  { metodo:'GET', ruta:'/api/simulacion-santa/registros/opciones', peticiones:9540, errores:4, porcentaje:0, p95:150 },
   { metodo:'DELETE', ruta:'/api/usuarios/{usuarioId}/roles/{rolId}', peticiones:31, errores:3, porcentaje:9.7, p95:95 },
   ...Array.from({ length: 6 }, (_, i) => ({ metodo:'GET', ruta:`/api/admin/prueba-${i}`, peticiones:100 + i, errores:0, porcentaje:0, p95:40 + i })),
 ];
@@ -54,8 +53,8 @@ function resumen(pathname, dias, vacia) {
     return { usuarios: vacia ? 0 : 184, usuariosPrevios: 169, acciones: vacia ? 0 : 1234567890123, accionesPrevias: 36900,
       calor, paneles: vacia ? [] : [
         { panel:'PANEL_SIMULACION', usuarios:96, acciones:21000 }, { panel:'PANEL_BITACORA', usuarios:71, acciones:9800 },
-        { panel:'PANEL_SIMULACION', usuarios:44, acciones:5200 }, { panel:'PANEL_SIMULACION_SANTA', usuarios:31, acciones:2100 },
-        { panel:'PANEL_SIMULACION_SANTA', usuarios:28, acciones:1500 }, { panel:'PANEL_ADMIN', usuarios:6, acciones:820 },
+        { panel:'PANEL_SIMULACION', usuarios:44, acciones:5200 },
+        { panel:'PANEL_ADMIN', usuarios:6, acciones:820 },
         { panel:'SESION', usuarios:184, acciones:400 }],
       serie: serie(dias, (i) => ({ usuarios: vacia ? 0 : 150 + (i * 13) % 40, acciones: 3000 + i * 100 })),
       semanas: Array.from({ length: 12 }, (_, i) => ({ periodo: `2026-${i < 4 ? '08' : i < 8 ? '09' : '10'}-${String(1 + (i % 4) * 7).padStart(2, '0')}`,

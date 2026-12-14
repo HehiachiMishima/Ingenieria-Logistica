@@ -74,12 +74,6 @@ public class TrazaApi implements WebMvcConfigurer, HandlerInterceptor, TrazaPeti
             "asignarTipo", "Asignar tipo", "asignarFrecuencia", "Asignar frecuencia", "asignarGrupo", "Asignar grupo",
             "mover", "Mover rutas de DATA", "moverLocales", "Mover locales", "cambiarClusters", "Cambiar clusters",
             "agregarCluster", "Agregar cluster", "quitarCluster", "Quitar cluster");
-        // Simulación Santa Anita
-        agregar(m, "SimulacionSantaController", "Archivo Santa Anita",
-            "subir", "Subir", "renombrar", "Renombrar", "eliminar", "Eliminar",
-            "guardarConfiguracion", "Guardar configuración", "cambiarEnvio", "Cambiar envío");
-        agregar(m, "SimulacionSantaPredeterminadosController", "Predeterminados Santa Anita",
-            "bloquear", "Bloquear", "desbloquear", "Desbloquear");
         // Bitácora
         agregar(m, "IncidenciaController", "Incidencia",
             "crear", "Crear", "actualizar", "Actualizar", "cerrar", "Cerrar", "eliminar", "Eliminar");

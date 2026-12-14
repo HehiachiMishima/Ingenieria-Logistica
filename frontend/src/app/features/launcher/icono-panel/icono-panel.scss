@@ -390,7 +390,6 @@ svg {
       transition: opacity 300ms;
     }
 
-    .a-lampara,
     .a-antena {
       animation: parpadea 1.8s ease-in-out infinite;
     }
@@ -418,10 +417,6 @@ svg {
     .a-tendencia {
       stroke-dasharray: 1;
       animation: dibuja 1.4s ease 300ms both;
-    }
-
-    .a-porton {
-      transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
     }
 
     .a-asa {
@@ -469,10 +464,6 @@ svg {
 
     .a-velocidad {
       opacity: 0.9;
-    }
-
-    .a-porton {
-      transform: translateY(-23px);
     }
 
     .a-asa {

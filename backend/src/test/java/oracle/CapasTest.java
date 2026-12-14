@@ -29,7 +29,7 @@ class CapasTest {
   private static final JavaClasses CLASES =
       new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("oracle");
 
-  private static final String[] PANELES = {"admin", "bitacora", "simulacion", "simulacionsanta"};
+  private static final String[] PANELES = {"admin", "bitacora", "simulacion"};
 
   @Test
   void nadieDependeDeLosControladores() {
@@ -87,7 +87,7 @@ class CapasTest {
     for (String panel : PANELES) {
       noClasses().that().resideInAPackage("oracle." + panel + "..")
           .should().dependOnClassesThat(
-              resideInAnyPackage("oracle.admin..", "oracle.bitacora..", "oracle.simulacion..", "oracle.simulacionsanta..")
+              resideInAnyPackage("oracle.admin..", "oracle.bitacora..", "oracle.simulacion..")
                   .and(not(resideInAPackage("oracle." + panel + ".."))))
           .check(CLASES);
     }

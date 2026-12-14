@@ -18,7 +18,6 @@ const LUZ: Record<string, string> = {
   admin: '#a78bfa',
   bitacora: '#fb7185',
   simulacion: '#22d3ee',
-  'simulacion-santa': '#60a5fa',
   analisis: '#f472b6',
   trazabilidad: '#2dd4bf',
   logistica: '#4ade80',
@@ -36,7 +35,7 @@ const limitar = (v: number): number => Math.max(-0.5, Math.min(0.5, v));
 /**
  * Ícono «pedestal con luz» de un panel del inicio: el objeto del panel flota sobre un pedestal
  * de vidrio, con una luz de su color que recorre el borde. Al pasar el mouse o enfocar la tarjeta
- * el objeto sube y hace su acción (el engranaje gira, el portón se abre…), y con el mouse encima
+ * el objeto sube y hace su acción (el engranaje gira, la ruta avanza…), y con el mouse encima
  * el ícono se inclina hacia el cursor. Decorativo: la tarjeta lleva el nombre accesible. Sin
  * acceso: gris y quieto. Con «reducir movimiento»: sin animaciones ni inclinación.
  */

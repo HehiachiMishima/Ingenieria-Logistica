@@ -54,9 +54,7 @@ interface PanelConocido {
   objetos?: readonly string[];
 }
 
-/** El orden importa: Santa Anita antes que Simulación (comparten «SIMULACION»). */
 const PANELES: readonly PanelConocido[] = [
-  { clave: 'PANEL_SIMULACION_SANTA', codigo: 'STA', palabras: ['SIMULACION', 'SANTA'] },
   { clave: 'PANEL_SIMULACION', codigo: 'SIM', palabras: ['SIMULACION'] },
   {
     clave: 'PANEL_BITACORA',
