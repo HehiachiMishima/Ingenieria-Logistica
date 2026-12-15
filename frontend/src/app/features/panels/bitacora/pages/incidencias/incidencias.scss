@@ -1,13 +1,14 @@
 @use 'breakpoints' as bp;
 @use 'ficha-titan';
 
+// Descripción bajo el título: letra de la tabla (Calibri Light 12 pt); 340 px dejan ~45 caracteres antes del «…».
 .cell-sub {
   display: block;
-  max-width: 260px;
+  max-width: 340px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-xs);
+  font-size: inherit;
 }
 
 .hint {
@@ -258,6 +259,12 @@
   color: var(--warning);
   background: var(--warning-soft);
   border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
+}
+
+// En la tabla, con la letra de la tabla (en la ficha sigue como estaba).
+.ui-table .tardio {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 // Registro y modificación en el detalle: se leen enteros (fecha + «3 d después»,

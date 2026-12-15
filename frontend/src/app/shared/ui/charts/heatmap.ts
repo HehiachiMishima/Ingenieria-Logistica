@@ -91,7 +91,8 @@ export interface CeldaCalor {
   styles: `
     :host { display: block; min-width: 0; }
     .hm__scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
-    .hm__tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+    /* Letra de las tablas: Calibri Light 12 pt (cabeceras de 13 px), como .ui-table. */
+    .hm__tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-family: var(--font-tabla); font-size: var(--fs-tabla); font-variant-numeric: tabular-nums; }
     th, td { padding: 0; }
     .hm__esquina, .hm__fila {
       position: sticky; left: 0; z-index: 1;
@@ -104,11 +105,11 @@ export interface CeldaCalor {
       border-right: 1px solid var(--border);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .hm__esquina { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--table-head-fg); background: var(--table-head-bg); }
+    .hm__esquina { font-size: var(--fs-tabla-cabecera); letter-spacing: 0.05em; text-transform: uppercase; color: var(--table-head-fg); background: var(--table-head-bg); }
     .hm__col, .hm__total-h {
       min-width: 56px; max-width: 110px;
       padding: 8px 6px;
-      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      font-size: var(--fs-tabla-cabecera); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
       color: var(--table-head-fg); background: var(--table-head-bg);
       border-bottom: 2px solid var(--brand);
     }

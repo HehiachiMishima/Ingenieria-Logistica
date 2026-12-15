@@ -382,56 +382,40 @@
 }
 
 /*
- * Etiquetas con el lenguaje de las fichas Titan (esquinas rectas, borde azul pizarra de 2 px).
- * Cada etiqueta dice una sola cosa, y el color solo se usa para estados:
- *   · sin modificador ............ categoría o identidad (rol, «Excel», acción): solo el borde;
- *   · --success/--warning/--danger/--neutral/--info/--brand: estado, con una pestaña de color
- *     a la izquierda (cuadro blanco al centro); el texto queda en el color normal;
- *   · --codigo + data-tab="HTTP" .. código técnico: pestaña navy con el rótulo y el valor en
- *     monoespaciada; --codigo-ok/-aviso/-error colorean solo el valor;
- *   · --metodo ................... método HTTP: bloque navy con letra monoespaciada.
- * Un punto (.ui-dot) dentro de una etiqueta de estado sobra: lo reemplaza la pestaña.
+ * Etiquetas con formato condicional, como las celdas «Bueno / Malo / Neutral» de Excel: relleno
+ * suave del color, texto del mismo color oscurecido (aclarado en tema oscuro), borde fino del
+ * mismo tono y esquinas rectas. Todo sale de --badge-color: una pantalla puede cambiar el tono
+ * (p. ej. la antigüedad de una incidencia abierta) sin redefinir la etiqueta.
+ *   · sin modificador ............ categoría o identidad (rol, «Excel», acción): gris neutro;
+ *   · --success/--warning/--danger/--neutral/--info/--brand: estado, en el color del estado;
+ *   · --codigo + data-tab="HTTP" .. código técnico: rótulo y valor en monoespaciada, en el color
+ *     de --codigo-ok/-aviso/-error/-nulo;
+ *   · --metodo ................... método HTTP: identidad técnica, el mismo azul para todos.
+ * Un punto (.ui-dot) dentro de una etiqueta sobra: el relleno ya dice el estado.
  */
 .ui-badge {
-  --badge-marco: light-dark(#5b6f8f, #5a76a6);
+  --badge-color: var(--text-3);
 
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.25;
-  color: var(--text);
+  color: light-dark(
+    color-mix(in srgb, var(--badge-color) 62%, #000),
+    color-mix(in srgb, var(--badge-color) 45%, #fff)
+  );
   white-space: nowrap;
-  background: var(--surface);
-  border: 2px solid var(--badge-marco);
+  background: color-mix(in srgb, var(--badge-color) 18%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--badge-color) 42%, var(--surface));
   border-radius: 0;
 
   .ui-dot {
     display: none;
-  }
-}
-
-// Estado: pestaña de color (el color lo da --badge-color).
-.ui-badge--neutral,
-.ui-badge--success,
-.ui-badge--warning,
-.ui-badge--danger,
-.ui-badge--info,
-.ui-badge--brand {
-  padding-left: 0;
-
-  &::before {
-    content: '';
-    flex: none;
-    align-self: stretch;
-    width: 16px;
-    background:
-      linear-gradient(#fff, #fff) center / 6px 6px no-repeat,
-      color-mix(in srgb, var(--badge-color) 88%, #000);
   }
 }
 
@@ -454,44 +438,38 @@
   --badge-color: var(--brand);
 }
 
-// Código técnico: rótulo en la pestaña navy (data-tab) y el valor en monoespaciada.
+// Código técnico: rótulo (data-tab, p. ej. «HTTP») y valor en monoespaciada; el color dice cómo
+// terminó: verde < 400, ámbar 4xx, rojo 5xx y gris sin estado.
 .ui-badge--codigo {
-  padding-left: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 
   &::before {
     content: attr(data-tab);
-    display: flex;
     flex: none;
-    align-items: center;
-    align-self: stretch;
-    padding: 0 5px;
     font-family: var(--font-sans);
     letter-spacing: 0.04em;
-    color: #fff;
-    background: light-dark(#0f2140, #1d3a6b);
   }
 }
 .ui-badge--codigo-ok {
-  color: var(--success);
+  --badge-color: var(--success);
 }
 .ui-badge--codigo-aviso {
-  color: var(--warning);
+  --badge-color: var(--warning);
 }
 .ui-badge--codigo-error {
-  color: var(--danger);
+  --badge-color: var(--danger);
 }
 .ui-badge--codigo-nulo {
-  color: var(--text-3);
+  --badge-color: var(--text-3);
 }
 
-// Método HTTP: identidad técnica, no un estado; mismo bloque navy para todos.
+// Método HTTP: identidad técnica, no un estado; el mismo azul para todos.
 .ui-badge--metodo {
+  --badge-color: var(--info);
+
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
-  color: #fff;
-  background: light-dark(#0f2140, #1d3a6b);
 }
 
 .ui-dot {
@@ -667,6 +645,30 @@
   overflow-x: auto;
 }
 
+/*
+ * Letra de las tablas: Calibri Light de 12 pt, como en Excel. La Light no tiene negrita, así que
+ * «Atlas Tabla» toma Calibri normal para 500 y Calibri Bold para 600–700 (cabecera, ticket,
+ * cifras destacadas) en vez de engrosarla a la fuerza. Calibri viene con Windows; en Mac y Linux
+ * sin Office se usa Carlito (Google Fonts, mismas medidas que Calibri).
+ */
+@font-face {
+  font-family: 'Atlas Tabla';
+  src: local('Calibri Light'), local('Calibri-Light');
+  font-weight: 100 400;
+}
+
+@font-face {
+  font-family: 'Atlas Tabla';
+  src: local('Calibri'), local('Calibri-Regular');
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: 'Atlas Tabla';
+  src: local('Calibri Bold'), local('Calibri-Bold');
+  font-weight: 600 900;
+}
+
 .ui-table {
   width: 100%;
   border-collapse: separate;
@@ -718,6 +720,57 @@
   .ui-table__primary {
     color: var(--text);
     font-weight: 600;
+  }
+}
+
+/*
+ * Calibri Light 12 pt en el texto de las tablas (celdas, cabeceras, etiquetas y descripciones).
+ * Simulación Titan conserva su letra de siempre: sus pantallas quedan fuera. :where() no suma
+ * especificidad, así que las reglas de cada componente siguen ganando como antes.
+ */
+$tablas-sin-calibri: 'app-simulacion-configuracion, app-simulacion-dashboard, app-simulacion-reporte';
+
+.ui-table:where(:not(:is(#{$tablas-sin-calibri}) *)) {
+  font-family: var(--font-tabla);
+  font-size: var(--fs-tabla);
+
+  // Botones, campos y avatares no son texto de la tabla: conservan la letra de la app.
+  :is(button, input, select, textarea, .ui-avatar) {
+    font-family: var(--font-sans);
+  }
+
+  // Ticket, fechas y horas: en la letra de la tabla con cifras de igual ancho, no en monoespaciada.
+  .u-mono {
+    font-family: inherit;
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Texto secundario (descripción, notas): mismo tamaño, gris oscuro; el gris claro se pierde en la Light.
+  .u-muted {
+    color: var(--text-2);
+  }
+
+  // Etiquetas: como el formato condicional de Excel, el texto de la celda con el fondo de color.
+  .ui-badge {
+    font-size: inherit;
+    font-weight: 400;
+  }
+  .ui-badge--codigo,
+  .ui-badge--metodo,
+  .ui-badge--codigo::before {
+    font-family: inherit;
+    letter-spacing: 0;
+  }
+
+  th {
+    font-size: var(--fs-tabla-cabecera);
+    letter-spacing: 0.05em;
+  }
+
+  // Texto oscuro: la Light es delgada y en gris pierde contraste.
+  td {
+    color: var(--text);
   }
 }
 

@@ -19,6 +19,10 @@
   --font-sans: 'Inter', 'Inter Respaldo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Inter Tight', 'Inter', 'Inter Respaldo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  /* Tablas: Calibri Light de 12 pt (16 px) con cabeceras de 13 px; ver «Atlas Tabla» en _components.scss. */
+  --font-tabla: 'Atlas Tabla', 'Carlito', var(--font-sans);
+  --fs-tabla: 1.125rem;
+  --fs-tabla-cabecera: 0.8125rem;
   /* Alias heredados */
   --font-sf-pro-display: var(--font-display);
   --font-sf-pro-text: var(--font-sans);

@@ -151,7 +151,8 @@ type Detalle =
   styles: `
     :host { display: block; min-width: 0; }
     .ce__scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
-    .ce__tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+    /* Letra de las tablas: Calibri Light 12 pt (cabeceras de 13 px), como .ui-table. */
+    .ce__tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-family: var(--font-tabla); font-size: var(--fs-tabla); font-variant-numeric: tabular-nums; }
     th, td { padding: 0; }
     .ce__esquina, .ce__nombre {
       position: sticky; left: 0; z-index: 1;
@@ -160,10 +161,10 @@ type Detalle =
       background: var(--surface);
       border-right: 1px solid var(--border);
     }
-    .ce__esquina { padding: 8px 10px; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--table-head-fg); background: var(--table-head-bg); border-bottom: 2px solid var(--brand); }
+    .ce__esquina { padding: 8px 10px; font-size: var(--fs-tabla-cabecera); letter-spacing: 0.05em; text-transform: uppercase; color: var(--table-head-fg); background: var(--table-head-bg); border-bottom: 2px solid var(--brand); }
     .ce__col {
       min-width: 64px; padding: 8px 6px;
-      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+      font-size: var(--fs-tabla-cabecera); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
       color: var(--table-head-fg); background: var(--table-head-bg);
       border-bottom: 2px solid var(--brand);
     }
@@ -193,7 +194,8 @@ type Detalle =
     .ce__plano { padding: 0 8px; text-align: center; font-weight: 700; white-space: nowrap; color: var(--text-2); border-bottom: 1px solid var(--border); }
     .ce__total { padding: 8px; text-align: center; font-weight: 800; white-space: nowrap; color: var(--text); background: var(--surface-2); }
     .ce__total--gran { color: #fff; background: var(--chrome-bg-2); }
-    .ce__det { padding: var(--space-3) var(--space-4); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    /* El detalle desplegado (casos más largos) no es texto del cuadro: conserva la letra de la app. */
+    .ce__det { padding: var(--space-3) var(--space-4); font-family: var(--font-sans); font-size: var(--fs-xs); background: var(--surface-2); border-bottom: 1px solid var(--border); }
     .ce__nota { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-xs); color: var(--text-3); }
     .ce__nota strong { color: var(--text); }
     .ce__nota--error { color: var(--danger); }
