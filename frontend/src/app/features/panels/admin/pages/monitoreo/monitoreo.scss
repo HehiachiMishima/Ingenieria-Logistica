@@ -1,5 +1,5 @@
 @use '../observabilidad';
-@use 'ficha-titan';
+@use 'hoja-registro';
 
 // --- apariencia -------------------------------------------------------------------------
 
@@ -10,25 +10,22 @@
   color: var(--accent);
 }
 
-/* ---------- Peticiones de una API: cifras, filtros y fichas Titan ---------- */
-@include ficha-titan.estilos;
+/* ---------- Peticiones de una API: cifras en la hoja de registro, filtros y cuadro ---------- */
+@include hoja-registro.estilos;
 
-// Cuatro cifras en fila; dos y dos en celular.
-.pa-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-
-  dd {
-    font-size: var(--fs-lg);
-    font-variant-numeric: tabular-nums;
-  }
+// Contenedor «hoja»: en el modal angosto (celular) la hoja pasa a una cifra por fila.
+.pa {
+  container: hoja / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-// Cifra fuera de la meta (p95 > 500 ms o más de 2 % de error): filete ámbar.
-.pa-kpi--alerta {
-  --ft-dato-color: var(--warning);
+// Cifra fuera de la meta (p95 > 500 ms o más de 2 % de error) o petición más lenta que el p95.
+.pa .pa-alerta {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--warning) 75%, var(--text));
 }
 
 .pa-barra {
@@ -36,7 +33,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-3);
 }
 
 // Control segmentado: Todas · Errores (cuántos) · Lentas (> p95).
@@ -98,64 +94,57 @@
   }
 }
 
-.pa-lista--refrescando .pa-fichas,
+.pa-lista--refrescando .pa-cuadro,
 .pa-lista--refrescando .ui-paginador {
   opacity: 0.55;
   transition: opacity 160ms ease;
   pointer-events: none;
 }
 
-// Rejilla de fichas: 4 en el modal ancho, 2 en tablet, 1 en celular.
-.pa-fichas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
+// Cuadro de peticiones: la tabla de la app (letra Calibri) con el marco de la hoja.
+.pa-cuadro {
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--border-strong);
 }
 
-.pa-ficha {
-  width: 100%;
+// Hora y duración en una línea («2,310 ms» no deja el «ms» abajo).
+.pa-hora,
+.pa-cuadro .obs-num {
+  white-space: nowrap;
+}
+
+// Quién la hizo y su ID: si son largos saltan de línea en vez de ensanchar el cuadro.
+.pa-usuario {
+  overflow-wrap: anywhere;
+}
+
+// ID de correlación: se copia al pulsarlo (para buscarlo en los logs).
+.pa-copiar {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  text-decoration: underline dotted color-mix(in srgb, var(--text-3) 70%, transparent);
+  text-underline-offset: 3px;
   cursor: copy;
+  background: none;
+  border: 0;
 
   &:hover {
-    border-color: var(--accent);
+    color: var(--accent);
+    text-decoration-color: currentColor;
   }
 
   &:focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  .ft__codigo {
-    text-align: left;
-    font-size: 0.75rem; // 12 px: lo mínimo legible (--fs-xs mide 11,5 px)
-    font-weight: 600;
-    color: var(--text-2);
+  // En pantallas táctiles, 44 px de alto: se pulsa con el dedo.
+  @media (pointer: coarse) {
+    min-height: 44px;
   }
-}
-
-// Quién hizo la petición: toma el resto de la fila y se acorta con «…».
-.pa-ficha__usuario {
-  background: #475569;
-}
-
-// Pestaña HTTP: verde < 400, ámbar 4xx, rojo 5xx, gris si la traza ya no tiene estado.
-.pa-ficha--ok {
-  --ft-color: var(--success);
-}
-
-.pa-ficha--cliente {
-  --ft-color: var(--warning);
-}
-
-.pa-ficha--servidor {
-  --ft-color: var(--danger);
-}
-
-.pa-ficha--sin-estado {
-  --ft-color: var(--text-3);
 }
 
 // Aviso de «copiado» solo para lectores de pantalla.
@@ -172,7 +161,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pa-lista--refrescando .pa-fichas,
+  .pa-lista--refrescando .pa-cuadro,
   .pa-lista--refrescando .ui-paginador {
     transition: none;
   }

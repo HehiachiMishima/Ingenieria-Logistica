@@ -823,6 +823,14 @@ export class Incidencias {
     return incidencia.tiempoSolucionSeg == null ? 'Cerrada' : `Duró ${edad(incidencia.tiempoSolucionSeg)}`;
   }
 
+  /** «Duración» de la hoja del detalle: lo que lleva abierta o lo que duró. */
+  duracionVer(incidencia: Incidencia): string {
+    if (incidencia.estado === 'ABIERTA') {
+      return this.edadAbierta(incidencia);
+    }
+    return incidencia.tiempoSolucionSeg == null ? '—' : edad(incidencia.tiempoSolucionSeg);
+  }
+
   /* Acciones del detalle: cierran el detalle y abren el mismo modal que la fila de la tabla. */
   verAEditar(incidencia: Incidencia): void {
     this.cerrarVer();

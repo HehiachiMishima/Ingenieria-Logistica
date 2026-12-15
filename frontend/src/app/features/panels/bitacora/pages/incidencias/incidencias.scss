@@ -1,5 +1,5 @@
 @use 'breakpoints' as bp;
-@use 'ficha-titan';
+@use 'hoja-registro';
 
 // Descripción bajo el título: letra de la tabla (Calibri Light 12 pt); 340 px dejan ~45 caracteres antes del «…».
 .cell-sub {
@@ -20,62 +20,84 @@
   grid-column: 1 / -1;
 }
 
-/* ---------------- Detalle de la incidencia: ficha Titan y fichas de dato ---------------- */
-@include ficha-titan.estilos;
+/* ---------------- Detalle de la incidencia: hoja de registro ---------------- */
 
-// Color de la pestaña y de «Fin» cuando sigue abierta: verde < 1 h · ámbar 1–4 h · rojo > 4 h;
-// verde también si ya está cerrada (la misma regla que las filas de la tabla).
+// Color del estado, del tiempo y de «Sigue abierta»: verde < 1 h · ámbar 1–4 h · rojo > 4 h;
+// verde también si ya está cerrada (la misma regla que las filas de la tabla). Todo el
+// detalle va con la letra de las tablas (Calibri Light 12 pt).
 .ver {
-  --ft-color: var(--success);
+  --ver-color: var(--success);
+  --ver-acento: color-mix(in srgb, var(--ver-color) 75%, var(--text));
 
+  container: ver hoja / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  font-family: var(--font-tabla);
 
   &[data-nivel='media'] {
-    --ft-color: var(--warning);
+    --ver-color: var(--warning);
   }
 
   &[data-nivel='antigua'] {
-    --ft-color: var(--danger);
+    --ver-color: var(--danger);
   }
 }
 
-// Sistema y tiempo a su ancho; el tipo toma el resto y se acorta con «…» (completo en el título).
-.ver__tipo {
-  background: #475569;
+// Ticket y estado a la izquierda; el tiempo a la derecha (en su propia línea si no cabe).
+.ver__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
 }
 
+.ver__ticket {
+  min-width: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.ver__estado {
+  --badge-color: var(--ver-color);
+
+  font-size: 0.9375rem;
+}
+
+.ver__tiempo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: var(--fs-tabla);
+  color: var(--ver-acento);
+
+  [data-nivel='cerrada'] & {
+    color: var(--text-2);
+  }
+}
+
+// Un poco más grande que los valores de la hoja: es lo primero que se lee.
 .ver__descripcion {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  font-size: calc(var(--fs-tabla) + 0.125rem);
+  font-weight: 300;
+  line-height: 1.35;
   overflow-wrap: anywhere;
   white-space: pre-line;
   color: var(--text);
-  background: var(--surface-2);
-  border-left: 3px solid light-dark(#5b6f8f, #5a76a6);
 }
 
-// Seis datos: 3 columnas, 2 en celular (nunca una sola: el modal quedaría el doble de alto).
-.ver__datos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
+// Hoja de registro compartida (styles/_hoja-registro.scss): franjas y pares etiqueta | valor.
+@include hoja-registro.estilos;
 
-  @include bp.down(sm) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-// «Fin» de una abierta: filete del color de su antigüedad y el texto «Sigue abierta» en gris.
-.ver__fin--abierta {
-  --ft-dato-color: var(--ft-color);
-
-  dd {
-    color: var(--text-2);
-  }
+.hoja .ver__abierta {
+  font-weight: 400;
+  color: var(--ver-acento);
 }
 
 // Pie: «Eliminar» a la izquierda, separado de las acciones que siguen el trabajo.
@@ -116,33 +138,12 @@
   }
 }
 
-// Ficha angosta (celular): sistema y tipo arriba, el tiempo en su propia línea; así un sistema
-// o un tipo largos se acortan con «…» en vez de aplastar al otro o salirse de la ficha.
-.ver {
-  container: ver / inline-size;
-}
-
-@container ver (max-width: 480px) {
-  .ver__ficha {
-    grid-template-rows: auto minmax(52px, auto);
-
-    .ft__datos {
-      flex-wrap: wrap;
-    }
-
-    .ft__dato {
-      min-height: 28px;
-
-      &:first-child {
-        flex: 0 1 auto;
-        max-width: 50%;
-      }
-    }
-  }
-
+// Detalle angosto (celular, ventana chica o letra grande): el tiempo debajo del ticket, como la
+// hoja pasa a un par por fila. En rem para que también responda a la letra del navegador.
+@container ver (max-width: 35rem) {
   .ver__tiempo {
-    flex: 1 1 100%;
-    text-align: center;
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 
@@ -261,16 +262,17 @@
   border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border));
 }
 
-// En la tabla, con la letra de la tabla (en la ficha sigue como estaba).
-.ui-table .tardio {
+// En la tabla y en la hoja del detalle, con la letra de la tabla.
+.ui-table .tardio,
+.hoja .tardio {
   font-family: inherit;
   font-size: inherit;
 }
 
-// Registro y modificación en el detalle: se leen enteros (fecha + «3 d después»,
-// o «Sin cambios desde su registro»); las demás cajas siguen en una línea.
-.ver__traza dd {
+// En la hoja puede partirse en dos líneas cuando la celda es angosta (letra grande): nunca se sale.
+// Sin margen: lo separa de la fecha el espacio del texto.
+.hoja .tardio {
+  max-width: 100%;
+  margin-left: 0;
   white-space: normal;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
 }

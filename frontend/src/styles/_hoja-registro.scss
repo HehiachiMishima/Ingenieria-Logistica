@@ -1,0 +1,98 @@
+/*
+ * Hoja de registro para los modales de detalle: una franja por sección con la cabecera de las
+ * tablas y, debajo, pares etiqueta | valor (dos por fila) en la letra de las tablas (Calibri
+ * Light 12 pt), como una hoja de Excel. Cada componente la incluye con
+ *   @use hoja-registro;
+ *   @include hoja-registro.estilos;
+ * y le da a un ancestro el nombre de contenedor «hoja» (container: hoja / inline-size): si ese
+ * contenedor mide menos de 35rem, la hoja pasa a un par por fila.
+ *
+ * Marcado: <div class="hoja"> con una <section class="hoja__grupo"> por sección, cada una con
+ * <h3 class="hoja__titulo"> y <dl class="hoja__datos"> con sus <dt>/<dd> directos. Un <dd> con
+ * .hoja__ancho queda solo en su fila. Toda la hoja es una rejilla (las secciones son subgrid):
+ * las columnas quedan alineadas de arriba abajo y las líneas son el fondo que asoma por el
+ * hueco de 1 px entre celdas.
+ */
+@mixin estilos {
+  .hoja {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) 8.5rem minmax(0, 1fr);
+    gap: 1px;
+    min-width: 0;
+    font-family: var(--font-tabla);
+    background: var(--border-strong);
+    border: 1px solid var(--border-strong);
+  }
+
+  .hoja__grupo,
+  .hoja__datos {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .hoja__grupo {
+    row-gap: 0;
+  }
+
+  .hoja__titulo {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: var(--fs-tabla-cabecera);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--table-head-fg);
+    background: var(--table-head-bg);
+  }
+
+  .hoja__datos {
+    row-gap: 1px;
+    margin: 0;
+
+    dt,
+    dd {
+      min-width: 0;
+      margin: 0;
+      padding: 8px 12px;
+    }
+
+    // Etiqueta 1 px menor que el valor (15 | 16 px con la letra de 12 pt).
+    dt {
+      font-size: calc(var(--fs-tabla) - 0.0625rem);
+      font-weight: 500;
+      color: var(--text-2);
+      background: var(--surface-2);
+    }
+
+    // Un valor largo salta de línea en vez de salirse de la hoja.
+    dd {
+      overflow-wrap: anywhere;
+      font-size: var(--fs-tabla);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: var(--surface);
+    }
+  }
+
+  // Un par solo en su fila: el valor ocupa el resto del ancho.
+  .hoja__ancho {
+    grid-column: span 3;
+  }
+
+  // Hoja angosta (celular, ventana chica o letra grande): un par por fila. En rem para que
+  // también responda a la letra del navegador.
+  @container hoja (max-width: 35rem) {
+    .hoja {
+      // La etiqueta nunca más angosta que su palabra más larga («Responsable»).
+      grid-template-columns: minmax(min-content, 38%) minmax(0, 1fr);
+    }
+
+    .hoja__ancho {
+      grid-column: auto;
+    }
+  }
+}

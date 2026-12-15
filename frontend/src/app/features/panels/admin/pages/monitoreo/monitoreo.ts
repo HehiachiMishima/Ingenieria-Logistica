@@ -15,6 +15,7 @@ import {
   Nivel,
   PERIODOS_MONITOREO,
   TEXTO_NIVEL_API,
+  badgeEstado,
   badgeMetodo,
   nivelApi,
 } from '../../ui/observabilidad.util';
@@ -41,6 +42,7 @@ export class Monitoreo {
   readonly badgeNivel = BADGE_NIVEL;
   readonly textoNivel = TEXTO_NIVEL_API;
   readonly badgeMetodo = badgeMetodo;
+  readonly badgeEstado = badgeEstado;
 
   readonly dias = signal<Periodo>(1);
   readonly busqueda = signal('');
@@ -143,17 +145,9 @@ export class Monitoreo {
     this.peticiones.reiniciar();
   }
 
-  /** Hora de la ficha: con 24 h basta la hora; con más días, también el día. */
+  /** Hora de la petición: con 24 h basta la hora; con más días, también el día. */
   formatoHora(): string {
     return this.dias() === 1 ? 'HH:mm:ss' : 'dd/MM HH:mm';
-  }
-
-  /** Color de la pestaña HTTP: verde < 400, ámbar 4xx, rojo 5xx y gris si la traza ya no lo tiene. */
-  claseEstado(estado: number | null | undefined): string {
-    if (estado == null) {
-      return 'pa-ficha--sin-estado';
-    }
-    return estado >= 500 ? 'pa-ficha--servidor' : estado >= 400 ? 'pa-ficha--cliente' : 'pa-ficha--ok';
   }
 
   /** Copia el ID de correlación (para buscarlo en los logs) y lo anuncia. */

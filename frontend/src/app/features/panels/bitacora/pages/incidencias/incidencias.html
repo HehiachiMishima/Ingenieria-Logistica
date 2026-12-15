@@ -487,77 +487,86 @@
 >
   @if (aVer(); as incidencia) {
     @let abierta = incidencia.estado === 'ABIERTA';
-    @let inicio = fechaCorta(fechaInicio(incidencia)) + ' · ' + hhmm(incidencia.horaInicio);
-    @let fin = abierta ? 'Sigue abierta' : fechaCorta(fechaFin(incidencia)) + ' · ' + hhmm(incidencia.horaFin);
+    @let inicio = fechaCorta(fechaInicio(incidencia)) + ' ' + hhmm(incidencia.horaInicio);
+    @let fin = abierta ? 'Sigue abierta' : fechaCorta(fechaFin(incidencia)) + ' ' + hhmm(incidencia.horaFin);
     @let registro = incidencia.creadoPor | actorLabel;
+    <!-- Hoja de registro: ticket, estado y tiempo arriba; los datos en una hoja de dos pares por fila. -->
     <div class="ver" [attr.data-nivel]="nivelFicha(incidencia)">
-      <!-- Ficha del ticket: sistema, tipo y tiempo arriba; estado (color por antigüedad) y ticket abajo. -->
-      <div class="ft ft--grande ver__ficha">
-        <div class="ft__datos">
-          <span class="ft__dato" [title]="'Sistema: ' + (incidencia.sistema ?? 'sin sistema')">
-            {{ incidencia.sistema ?? 'Sin sistema' }}
-          </span>
-          <span class="ft__dato ft__dato--flex ver__tipo" [title]="'Tipo: ' + (incidencia.tipoIncidencia ?? 'sin tipo')">
-            {{ incidencia.tipoIncidencia ?? 'Sin tipo' }}
-          </span>
-          <span class="ft__dato ft__dato--claro ver__tiempo">
-            <ui-icon name="reloj" [size]="14" />
-            {{ tiempoFicha(incidencia) }}
-          </span>
-        </div>
-        <div class="ft__fila">
-          <span class="ft__pestana">{{ etiquetaEstado[incidencia.estado] }}</span>
-          <span class="ft__codigo u-mono">{{ incidencia.ticket }}</span>
-        </div>
+      <div class="ver__cabecera">
+        <span class="ver__ticket">{{ incidencia.ticket }}</span>
+        <span class="ui-badge ver__estado">{{ etiquetaEstado[incidencia.estado] }}</span>
+        <span class="ver__tiempo">
+          <ui-icon name="reloj" [size]="15" />
+          {{ tiempoFicha(incidencia) }}
+        </span>
       </div>
 
       <p class="ver__descripcion">{{ incidencia.descripcion }}</p>
 
-      <dl class="ver__datos">
-        <div class="ft-dato">
-          <dt>Centro</dt>
-          <dd [title]="incidencia.centro ?? ''">{{ incidencia.centro ?? '—' }}</dd>
-        </div>
-        <div class="ft-dato">
-          <dt>Área</dt>
-          <dd [title]="incidencia.area ?? ''">{{ incidencia.area ?? '—' }}</dd>
-        </div>
-        <div class="ft-dato">
-          <dt>Responsable</dt>
-          <dd [title]="incidencia.responsable ?? ''">{{ incidencia.responsable ?? '—' }}</dd>
-        </div>
-        <div class="ft-dato">
-          <dt>Inicio</dt>
-          <dd class="u-mono">{{ inicio }}</dd>
-        </div>
-        <div class="ft-dato" [class.ver__fin--abierta]="abierta">
-          <dt>Fin</dt>
-          <dd [class.u-mono]="!abierta">{{ fin }}</dd>
-        </div>
-        <div class="ft-dato">
-          <dt>Registrada por</dt>
-          <dd [title]="registro">{{ registro }}</dd>
-        </div>
-        <div class="ft-dato ver__traza">
-          <dt>Registrada el</dt>
-          <dd class="u-mono">
-            {{ fechaHora(incidencia.registradoEn) }}
-            @if (retrasoRegistro(incidencia); as retraso) {
-              <span class="tardio" title="Se registró después de que ocurrió (incidencia pasada)">{{ retraso }}</span>
-            }
-          </dd>
-        </div>
-        <div class="ft-dato ver__traza">
-          <dt>Modificada</dt>
-          <dd>
+      <div class="hoja">
+        <section class="hoja__grupo" aria-labelledby="ver-clasificacion">
+          <h3 id="ver-clasificacion" class="hoja__titulo">Clasificación</h3>
+          <dl class="hoja__datos">
+            <dt>Sistema</dt>
+            <dd>{{ incidencia.sistema ?? '—' }}</dd>
+            <dt>Tipo</dt>
+            <dd>{{ incidencia.tipoIncidencia ?? '—' }}</dd>
+          </dl>
+        </section>
+
+        <section class="hoja__grupo" aria-labelledby="ver-ubicacion">
+          <h3 id="ver-ubicacion" class="hoja__titulo">Ubicación y responsable</h3>
+          <dl class="hoja__datos">
+            <dt>Centro</dt>
+            <dd>{{ incidencia.centro ?? '—' }}</dd>
+            <dt>Área</dt>
+            <dd>{{ incidencia.area ?? '—' }}</dd>
+            <dt>Responsable</dt>
+            <dd class="hoja__ancho">{{ incidencia.responsable ?? '—' }}</dd>
+          </dl>
+        </section>
+
+        <section class="hoja__grupo" aria-labelledby="ver-tiempos">
+          <h3 id="ver-tiempos" class="hoja__titulo">Tiempos</h3>
+          <dl class="hoja__datos">
+            <dt>Inicio</dt>
+            <dd>{{ inicio }}</dd>
+            <dt>Fin</dt>
+            <dd [class.ver__abierta]="abierta">{{ fin }}</dd>
+            <dt>Duración</dt>
+            <dd class="hoja__ancho">
+              {{ duracionVer(incidencia) }}
+              @if (abierta) {
+                <span class="u-muted">· en curso</span>
+              }
+            </dd>
+          </dl>
+        </section>
+
+        <section class="hoja__grupo" aria-labelledby="ver-trazabilidad">
+          <h3 id="ver-trazabilidad" class="hoja__titulo">Trazabilidad</h3>
+          <dl class="hoja__datos">
+            <dt>Registrada por</dt>
+            <dd>{{ registro }}</dd>
+            <dt>Registrada el</dt>
+            <dd>
+              {{ fechaHora(incidencia.registradoEn) }}
+              @if (retrasoRegistro(incidencia); as retraso) {
+                <span class="tardio" title="Se registró después de que ocurrió (incidencia pasada)">{{ retraso }}</span>
+              }
+            </dd>
             @if (incidencia.modificadoPor !== null) {
-              {{ incidencia.modificadoPor | actorLabel }} · <span class="u-mono">{{ fechaHora(incidencia.modificadoEn) }}</span>
+              <dt>Modificada por</dt>
+              <dd>{{ incidencia.modificadoPor | actorLabel }}</dd>
+              <dt>Modificada el</dt>
+              <dd>{{ fechaHora(incidencia.modificadoEn) }}</dd>
             } @else {
-              <span class="u-muted">Sin cambios desde su registro</span>
+              <dt>Modificada</dt>
+              <dd class="hoja__ancho u-muted">Sin cambios desde su registro</dd>
             }
-          </dd>
-        </div>
-      </dl>
+          </dl>
+        </section>
+      </div>
     </div>
   }
 
