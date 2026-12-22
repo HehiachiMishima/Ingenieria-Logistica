@@ -31,6 +31,9 @@ import { ComparacionCausas } from '../dashboard.logica';
         </li>
       }
     </ul>
+    @if (c.sinCasos) {
+      <p class="ca__nota">{{ c.sinCasos }}</p>
+    }
     @if (c.nota) {
       <p class="ca__nota">{{ c.nota }}</p>
     }
@@ -38,7 +41,7 @@ import { ComparacionCausas } from '../dashboard.logica';
   styles: `
     :host { display: block; min-width: 0; container-type: inline-size; }
     .ca__cabecera { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 1em; margin-bottom: 0.4em; }
-    .ca__titulo { flex: 1 0 auto; font-family: var(--font-sans); font-size: 1.1em; font-weight: 700; letter-spacing: 0; color: var(--text); }
+    .ca__titulo { flex: 1 1 auto; font-family: var(--font-sans); font-size: 1.1em; font-weight: 700; letter-spacing: 0; color: var(--text); }
     .ca__leyenda { display: inline-flex; align-items: center; gap: 0.4em; font-size: 0.92em; color: var(--text-3); }
     .ca__punto { flex: none; width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--chart-fuerte); }
     .ca__punto--antes { background: var(--chart-contexto); }

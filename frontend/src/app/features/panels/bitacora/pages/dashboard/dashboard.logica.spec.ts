@@ -132,7 +132,7 @@ describe('casosTabla', () => {
       fecha: '1 dic',
       quePaso: 'Se cayó el servidor de IP6',
       queAfecto: 'Ninguna estación tuvo acceso',
-      centro: 'Punta Negra',
+      lugar: 'Punta Negra',
       causa: 'Servidor, red y disco',
       principal: true,
       duracion: '6 h',

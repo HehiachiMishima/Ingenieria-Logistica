@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CasoTabla } from '../dashboard.logica';
+import { CasoTabla, ColumnasCasos } from '../dashboard.logica';
 
 /** Casos de mayor duración con lo que pasó en cada uno; en espacios angostos cada fila es una ficha. */
 @Component({
@@ -14,8 +14,12 @@ import { CasoTabla } from '../dashboard.logica';
           <tr>
             <th scope="col">Fecha</th>
             <th scope="col">Qué pasó</th>
-            <th scope="col">Centro</th>
-            <th scope="col">Casuística</th>
+            @if (columnas().lugar; as lugar) {
+              <th scope="col">{{ lugar }}</th>
+            }
+            @if (columnas().causa) {
+              <th scope="col">Casuística</th>
+            }
             <th scope="col">Duración</th>
           </tr>
         </thead>
@@ -24,10 +28,14 @@ import { CasoTabla } from '../dashboard.logica';
             <tr [title]="c.detalle">
               <td class="cl__fecha">{{ c.fecha }}</td>
               <td class="cl__paso"><strong>{{ c.quePaso }}</strong><span class="cl__afecto">{{ c.queAfecto }}</span></td>
-              <td class="cl__centro">{{ c.centro }}</td>
-              <td class="cl__causa">
-                <span class="cl__marca"><i class="cl__punto" [class.cl__principal]="c.principal"></i>{{ c.causa }}</span>
-              </td>
+              @if (columnas().lugar) {
+                <td class="cl__lugar" [class.cl__lugar--sistema]="columnas().lugar === 'Sistema'">{{ c.lugar }}</td>
+              }
+              @if (columnas().causa) {
+                <td class="cl__causa">
+                  <span class="cl__marca"><i class="cl__punto" [class.cl__principal]="c.principal"></i>{{ c.causa }}</span>
+                </td>
+              }
               <td class="cl__duracion">
                 <span class="cl__marca">
                   <span class="cl__barra" [class.cl__principal]="c.principal" [style.--p]="c.proporcion"></span>{{ c.duracion }}
@@ -46,18 +54,21 @@ import { CasoTabla } from '../dashboard.logica';
     td { padding: 0.72em 1.2em 0.72em 0; border-top: 1px solid var(--border); color: var(--text-2); }
     th:last-child, td:last-child { padding-right: 0; }
     .cl__fecha, .cl__duracion { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
-    .cl__paso, .cl__centro { overflow-wrap: anywhere; }
+    /* Lo que sobra de ancho es para «Qué pasó», también cuando hay menos columnas. */
+    .cl__fecha { width: 3.4em; }
+    .cl__paso, .cl__lugar { overflow-wrap: anywhere; }
     .cl__paso { min-width: 12em; }
     .cl__paso strong { display: block; font-size: 1.05em; font-weight: 700; color: var(--text); }
     .cl__afecto { display: block; font-size: 0.92em; color: var(--text-3); }
     /* Ancho preferido, no mínimo: «Punta Negra» y «Pedidos que no migran» van en una línea si hay sitio. */
-    .cl__centro { width: 7.2em; }
+    .cl__lugar { width: 7.2em; }
+    .cl__lugar--sistema { width: 8.6em; }
     .cl__causa { width: 13.4em; }
     .cl__marca { display: flex; align-items: center; gap: 0.5em; }
     .cl__punto { flex: none; width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--chart-fuerte); }
     .cl__barra { flex: none; width: calc(5.6em * var(--p)); min-width: 4px; height: 0.95em; border-radius: 2px; background: var(--chart-fuerte); }
     /* Reserva el largo de la mayor barra con su texto: la columna no cambia de ancho entre filas. */
-    .cl__duracion { min-width: 11.8em; }
+    .cl__duracion { width: 11.8em; min-width: 11.8em; }
     .cl__principal { background: var(--brand); }
 
     /* En em: con la letra del navegador agrandada también pasa a fichas antes de salirse. */
@@ -69,11 +80,12 @@ import { CasoTabla } from '../dashboard.logica';
       .cl__paso, .cl__duracion { flex: 0 0 100%; min-width: 0; }
       .cl__paso { order: -2; }
       .cl__duracion { order: -1; }
-      .cl__centro, .cl__causa { width: auto; }
+      .cl__fecha, .cl__lugar, .cl__causa, .cl__duracion { width: auto; }
       .cl__fecha { font-weight: 400; color: var(--text-2); }
     }
   `,
 })
 export class CasosLargos {
   readonly casos = input.required<CasoTabla[]>();
+  readonly columnas = input<ColumnasCasos>({ lugar: 'Centro', causa: true });
 }

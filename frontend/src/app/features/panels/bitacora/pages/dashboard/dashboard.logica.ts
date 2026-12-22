@@ -113,6 +113,8 @@ export interface ComparacionCausas {
   maximo: number;
   /** Porcentajes enteros, del periodo y de los meses anteriores. */
   filas: { nombre: string; actual: number; anterior: number; principal: boolean }[];
+  /** «Sin casos en dic: Aframe · Malla de PMM»: van en una línea y no en una fila vacía cada una. */
+  sinCasos: string;
   nota: string;
 }
 
@@ -135,17 +137,20 @@ export function compararCausas(
       ? rangoMeses(causas.anteriorDesde, causas.anteriorHasta, anio(filtro.corte))
       : '';
   const compara = meses !== '' && causas.totalAnterior > 0;
-  const filas = causas.detalle.map((c) => ({
+  const periodo = filtro.desde ? periodoElegido(filtro.desde, filtro.corte, filtro.hoy) : '';
+  const vacias = causas.detalle.filter((c) => c.total === 0).map((c) => CAUSAS[c.casuistica]);
+  const filas = causas.detalle.filter((c) => c.total > 0).map((c) => ({
     nombre: CAUSAS[c.casuistica],
     actual: porciento(c.total, causas.total),
     anterior: porciento(c.totalAnterior, causas.totalAnterior),
     principal: c.casuistica === principal,
   }));
   return {
-    periodo: filtro.desde ? periodoElegido(filtro.desde, filtro.corte, filtro.hoy) : '',
+    periodo,
     anterior: compara ? meses : '',
     maximo: Math.max(1, ...filas.flatMap((f) => [f.actual, f.anterior])),
     filas,
+    sinCasos: vacias.length > 0 ? `Sin casos${periodo ? ` en ${periodo.toLowerCase()}` : ''}: ${vacias.join(' · ')}` : '',
     nota: notaCausas(causas, filtro.total, meses, compara),
   };
 }
@@ -163,13 +168,20 @@ export function porciento(parte: number, total: number): number {
 
 // ---------------- Casos más largos ----------------
 
+/** Columnas que cambian de fila a fila: la que diría siempre lo mismo no se muestra. */
+export interface ColumnasCasos {
+  lugar: 'Centro' | 'Sistema' | null;
+  causa: boolean;
+}
+
 export interface CasoTabla {
   ticket: string;
   fecha: string;
   quePaso: string;
-  /** Segunda frase de la descripción; si no hay, el sistema y el tipo. */
+  /** Segunda frase de la descripción; si no hay, el sistema (si no tiene ya su columna) y el tipo. */
   queAfecto: string;
-  centro: string;
+  /** Centro o sistema, según la columna que se muestre. */
+  lugar: string;
   causa: string;
   /** Es de la causa principal del periodo: va en rojo, como en el gráfico de causas. */
   principal: boolean;
@@ -180,14 +192,18 @@ export interface CasoTabla {
   detalle: string;
 }
 
-export function casosTabla(casos: readonly CasoLargo[], principal: Casuistica | null): CasoTabla[] {
+export function casosTabla(
+  casos: readonly CasoLargo[],
+  principal: Casuistica | null,
+  lugar: ColumnasCasos['lugar'] = 'Centro',
+): CasoTabla[] {
   const masLargo = Math.max(1, ...casos.map((c) => c.segundos));
   const variosAnios = new Set(casos.map((c) => anio(c.fecha))).size > 1;
   return casos.map((c) => ({
     ticket: c.ticket,
     fecha: diaCorto(c.fecha, variosAnios),
-    ...frases(c),
-    centro: centroCorto(c.centro),
+    ...frases(c, lugar === 'Centro' ? `${c.sistema} · ${c.tipo}` : c.tipo),
+    lugar: lugar === 'Sistema' ? c.sistema : centroCorto(c.centro),
     causa: CAUSAS[c.casuistica],
     principal: c.casuistica === principal,
     duracion: duracionTexto(c.segundos),
@@ -199,11 +215,11 @@ export function casosTabla(casos: readonly CasoLargo[], principal: Casuistica | 
 /** Letras que caben en unas dos líneas de la tabla; el texto completo queda en el detalle. */
 const LARGO_FRASE = 120;
 
-function frases(c: CasoLargo): Pick<CasoTabla, 'quePaso' | 'queAfecto'> {
+function frases(c: CasoLargo, sinSegunda: string): Pick<CasoTabla, 'quePaso' | 'queAfecto'> {
   const [primera, segunda] = c.descripcion.replace(/\s+/g, ' ').trim().split(/\.\s/);
   return {
     quePaso: frase(primera),
-    queAfecto: segunda ? frase(segunda) : `${c.sistema} · ${c.tipo}`,
+    queAfecto: segunda ? frase(segunda) : sinSegunda,
   };
 }
 

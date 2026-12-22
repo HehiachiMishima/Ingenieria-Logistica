@@ -28,7 +28,7 @@ import { Lamina } from './lamina.logica';
           @for (i of l.indicadores; track $index) {
             <li class="lamina__caja lamina__indicador" [class.lamina__indicador--destacado]="i.destacado">
               <span class="lamina__etiqueta">{{ i.etiqueta }}</span>
-              <strong class="lamina__valor">{{ i.valor }}@if (i.unidad) {<span class="lamina__unidad">{{ i.unidad }}</span>}</strong>
+              <strong class="lamina__valor">@if (i.esNombre) {<span class="lamina__nombre" [style.--letras]="i.valor.length">{{ i.valor }}</span>} @else {<span>{{ i.valor }}</span>}@if (i.unidad) {<span class="lamina__unidad">{{ i.unidad }}</span>}</strong>
               <span class="lamina__nota">{{ i.nota }}</span>
             </li>
           }
@@ -44,7 +44,7 @@ import { Lamina } from './lamina.logica';
           </section>
           <section class="lamina__caja lamina__casos">
             <h3 class="lamina__subtitulo">{{ l.tituloCasos }}</h3>
-            <app-casos-largos [casos]="l.casos" />
+            <app-casos-largos [casos]="l.casos" [columnas]="l.columnas" />
             @if (l.resto) {
               <p class="lamina__resto">{{ l.resto }}</p>
             }

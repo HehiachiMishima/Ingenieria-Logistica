@@ -4,6 +4,7 @@ import { horas } from '../cuadro-ejecutivo/cuadro-ejecutivo.logica';
 import {
   BarraMes,
   CasoTabla,
+  ColumnasCasos,
   ComparacionCausas,
   barrasMes,
   casosTabla,
@@ -25,6 +26,8 @@ export interface IndicadorLamina {
   nota: string;
   /** Va en rojo: la causa principal, solo si hay una. */
   destacado?: boolean;
+  /** El valor es un nombre y no un número: su letra se ajusta al largo. */
+  esNombre?: boolean;
 }
 
 export interface Lamina {
@@ -36,6 +39,7 @@ export interface Lamina {
   causas: ComparacionCausas;
   tituloCasos: string;
   casos: CasoTabla[];
+  columnas: ColumnasCasos;
   /** «y 13 casos más, que suman 20 h»; vacío si se ven todos. */
   resto: string;
 }
@@ -94,9 +98,10 @@ export function armarLamina(datos: AnaliticaBitacora, filtro: FiltroLamina): Lam
   const mes = mesElegido(filtro.desde, corte, filtro.hoy);
   const principal = causaPrincipal(causas);
   const comparacion = compararCausas(causas, { ...filtro, corte, total: kpis.total });
+  const columnas = columnasCasos(datos);
   return {
     titulo: titulo(datos, mes, principal, corte === filtro.hoy),
-    subtitulo: `${filtro.alcance || 'Incidencias en centros de distribución'}, ${fechas(filtro.desde, corte, mes)}`,
+    subtitulo: `${alcance(datos, filtro.alcance)}, ${fechas(filtro.desde, corte, mes)}`,
     indicadores: [
       {
         etiqueta: mes ? `Incidencias en ${mes}` : 'Incidencias',
@@ -106,12 +111,13 @@ export function armarLamina(datos: AnaliticaBitacora, filtro: FiltroLamina): Lam
       },
       indicadorHoras(kpis.segundosSolucion, casosLargos),
       indicadorCausa(causas, principal, comparacion.anterior),
-      indicadorCentro(datos, principal),
+      hayUnCentro(datos) ? indicadorSistema(datos) : indicadorCentro(datos, principal),
     ],
     meses: barrasMes(tendencia),
     causas: comparacion,
     tituloCasos: tituloCasos(kpis.total, casosLargos.length, mes),
-    casos: casosTabla(casosLargos, principal),
+    casos: casosTabla(casosLargos, principal, columnas.lugar),
+    columnas,
     resto: resto(datos),
   };
 }
@@ -131,6 +137,28 @@ function titulo(datos: AnaliticaBitacora, mes: string, principal: Casuistica | n
   return casos * 2 >= datos.causas.total
     ? capital(`${mes ? `en ${mes} ` : ''}${enCurso ? 'predominan' : 'predominaron'} ${sujeto}`)
     : capital(`${mes ? `en ${mes}, ` : ''}lo más frecuente ${enCurso ? 'son' : 'fueron'} ${sujeto}`);
+}
+
+function hayUnCentro({ kpis }: AnaliticaBitacora): boolean {
+  return kpis.centrosAfectados === 1;
+}
+
+/** Se decide con todo el periodo y no con los casos visibles: así nunca se calla que hay otros. */
+function columnasCasos({ kpis, causas }: AnaliticaBitacora): ColumnasCasos {
+  const variosSistemas = kpis.sistemasAfectados > 1 ? 'Sistema' : null;
+  return {
+    lugar: kpis.centrosAfectados === 1 ? variosSistemas : 'Centro',
+    causa: causas.total < kpis.total || causas.detalle.filter((c) => c.total > 0).length !== 1,
+  };
+}
+
+/** Filtros aplicados. Si hay un solo centro y no se filtró, se nombra aquí porque la lámina ya no lo repite. */
+function alcance(datos: AnaliticaBitacora, filtros: string): string {
+  const centro = hayUnCentro(datos) ? (datos.centroSistema[0]?.fila ?? '') : '';
+  if (!centro || filtros.includes(centro)) {
+    return filtros || 'Incidencias en centros de distribución';
+  }
+  return filtros ? `${filtros} · ${centro}` : `Incidencias en ${centroCorto(centro)}`;
 }
 
 /** Mes completo o sin fecha de inicio, «al 21 dic 2026»; otro rango, «del 1 al 15 dic 2026». */
@@ -185,14 +213,46 @@ function indicadorCentro(datos: AnaliticaBitacora, principal: Casuistica | null)
     return { etiqueta: 'Centro más afectado', valor: '0', unidad: '', nota: 'Sin registros' };
   }
   const [centro, casos] = primero;
-  let nota = 'Único centro con incidencias';
-  if (segundo) {
-    nota =
-      principal && concentraLaCausa(datos, principal, centro)
-        ? TEXTOS[principal].todos
-        : `${centroCorto(segundo[0])}: ${entero(segundo[1])}`;
+  let nota = '';
+  if (principal && concentraLaCausa(datos, principal, centro)) {
+    nota = TEXTOS[principal].todos;
+  } else if (segundo) {
+    nota = `${centroCorto(segundo[0])}: ${entero(segundo[1])}`;
   }
   return { etiqueta: `En ${centroCorto(centro)}`, valor: entero(casos), unidad: `de ${entero(datos.kpis.total)}`, nota };
+}
+
+/** Con un solo centro, «9 de 9» no dice nada: en su lugar va el sistema que más horas suma. */
+function indicadorSistema({ kpis, ejecutivo }: AnaliticaBitacora): IndicadorLamina {
+  const porHoras = kpis.segundosSolucion > 0;
+  const [primero] = [...ejecutivo].sort((a, b) => (porHoras ? b.segundos - a.segundos : 0) || b.total - a.total);
+  if (!primero) {
+    return { etiqueta: 'Sistema más afectado', valor: '0', unidad: '', nota: 'Sin registros' };
+  }
+  const indicador = { etiqueta: 'Sistema más afectado', valor: primero.etiqueta, unidad: '', esNombre: true };
+  if (kpis.sistemasAfectados === 1) {
+    return { ...indicador, etiqueta: 'Único sistema afectado', nota: notaPromedio(kpis) };
+  }
+  return {
+    ...indicador,
+    nota: porHoras
+      ? parteDeHoras(primero.segundos, kpis.segundosSolucion)
+      : `${entero(primero.total)} de ${entero(kpis.total)} casos`,
+  };
+}
+
+function notaPromedio({ total, mttrSegundos }: AnaliticaBitacora['kpis']): string {
+  if (total === 1) {
+    return 'Un solo caso';
+  }
+  return mttrSegundos > 0 ? `En promedio, ${duracionTexto(mttrSegundos)} por caso` : 'Sin casos cerrados';
+}
+
+/** «33 de las 35 h»; con menos de 2 horas en total, «25 min de 1 h 10 min». */
+function parteDeHoras(parte: number, total: number): string {
+  return total < 7_200
+    ? `${duracionTexto(parte)} de ${duracionTexto(total)}`
+    : `${horas(parte).replace(/ h$/, '')} de las ${horas(total)}`;
 }
 
 /** Solo se afirma cuando la lista trae todos los casos del periodo: con una parte no se puede saber. */

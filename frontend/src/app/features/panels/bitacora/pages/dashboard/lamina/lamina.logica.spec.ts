@@ -66,6 +66,39 @@ const datos = (cambios: Partial<AnaliticaBitacora> = {}): AnaliticaBitacora => (
   ...cambios,
 });
 
+const fila = (etiqueta: string, total: number, segundos: number) => ({
+  id: total,
+  etiqueta,
+  total,
+  segundos,
+  mttrSegundos: segundos / total,
+  maxSegundos: segundos,
+});
+
+/** Los mismos tres casos, todos en Santa Anita y por pedidos que no migran. */
+const unCentro = (kpis: Partial<AnaliticaBitacora['kpis']> = {}, cambios: Partial<AnaliticaBitacora> = {}): AnaliticaBitacora => {
+  const base = datos();
+  const enSantaAnita = { centro: 'Santa Anita - CD11', casuistica: 'PEDIDOS_NO_MIGRAN', descripcion: 'No migró un pedido' } as const;
+  return datos({
+    kpis: { ...base.kpis, centrosAfectados: 1, ...kpis },
+    centroSistema: [
+      { fila: 'Santa Anita - CD11', columna: 'KISOFT', valor: 2 },
+      { fila: 'Santa Anita - CD11', columna: 'WMS', valor: 1 },
+    ],
+    causas: {
+      ...base.causas,
+      detalle: [
+        { casuistica: 'PEDIDOS_NO_MIGRAN', total: 3, totalAnterior: 16 },
+        { casuistica: 'SERVIDOR_RED_DISCO', total: 0, totalAnterior: 1 },
+        { casuistica: 'AFRAME', total: 0, totalAnterior: 1 },
+      ],
+    },
+    casosLargos: base.casosLargos.map((c, i) => ({ ...c, ...enSantaAnita, sistema: i ? 'KISOFT' : 'WMS' })),
+    ejecutivo: [fila('KISOFT', 2, 9_000), fila('WMS', 1, 37_800)],
+    ...cambios,
+  });
+};
+
 const conCausas = (...totales: number[]): AnaliticaBitacora => {
   const base = datos();
   const total = totales.reduce((a, b) => a + b, 0);
@@ -136,5 +169,50 @@ describe('armarLamina', () => {
     expect(l.indicadores[1]).toMatchObject({ valor: '0', unidad: 'h', nota: 'Sin casos cerrados' });
     expect(l.tituloCasos).toBe('Casos más largos de diciembre');
     expect(l.resto).toBe('');
+  });
+
+  it('con un solo centro muestra el sistema que más horas suma y no repite columnas', () => {
+    const l = armarLamina(unCentro(), { ...DICIEMBRE, alcance: 'Santa Anita - CD11' });
+    expect(l.indicadores[3]).toEqual({
+      etiqueta: 'Sistema más afectado', valor: 'WMS', unidad: '', esNombre: true, nota: '11 de las 13 h',
+    });
+    expect(l.columnas).toEqual({ lugar: 'Sistema', causa: false });
+    expect(l.casos.map((c) => c.lugar)).toEqual(['WMS', 'KISOFT', 'KISOFT']);
+    expect(l.casos[0].queAfecto).toBe('Falla de Servidor');
+    expect(l.causas.filas.map((f) => f.nombre)).toEqual(['Pedidos que no migran']);
+    expect(l.causas.sinCasos).toBe('Sin casos en dic: Servidor, red y disco · Aframe');
+  });
+
+  it('si el único centro no se filtró, lo nombra el subtítulo', () => {
+    expect(armarLamina(unCentro(), DICIEMBRE).subtitulo).toBe('Incidencias en Santa Anita, al 21 dic 2026');
+    expect(armarLamina(unCentro(), { ...DICIEMBRE, alcance: 'WMS' }).subtitulo).toBe('WMS · Santa Anita - CD11, al 21 dic 2026');
+    expect(armarLamina(unCentro(), { ...DICIEMBRE, alcance: 'Santa Anita - CD11' }).subtitulo).toBe('Santa Anita - CD11, al 21 dic 2026');
+  });
+
+  it('con un centro y un sistema quita la columna y da el promedio', () => {
+    const uno = { sistemasAfectados: 1 };
+    const l = armarLamina(unCentro(uno, { ejecutivo: [fila('WMS', 3, 46_800)] }), DICIEMBRE);
+    expect(l.columnas.lugar).toBeNull();
+    expect(l.indicadores[3]).toMatchObject({ etiqueta: 'Único sistema afectado', valor: 'WMS', nota: 'En promedio, 4 h 20 min por caso' });
+    const solo = armarLamina(unCentro({ ...uno, total: 1, resueltas: 1 }, { ejecutivo: [fila('WMS', 1, 600)] }), DICIEMBRE);
+    expect(solo.indicadores[3].nota).toBe('Un solo caso');
+  });
+
+  it('el sistema más afectado también se entiende con poco tiempo o solo abiertas', () => {
+    const corto = armarLamina(
+      unCentro({ segundosSolucion: 4_200 }, { ejecutivo: [fila('WMS', 1, 2_700), fila('KISOFT', 2, 1_500)] }),
+      DICIEMBRE,
+    );
+    expect(corto.indicadores[3].nota).toBe('45 min de 1 h 10 min');
+    const abiertas = armarLamina(
+      unCentro({ segundosSolucion: 0, mttrSegundos: 0, resueltas: 0 }, { casosLargos: [], ejecutivo: [fila('WMS', 1, 0), fila('KISOFT', 2, 0)] }),
+      DICIEMBRE,
+    );
+    expect(abiertas.indicadores[3]).toMatchObject({ valor: 'KISOFT', nota: '2 de 3 casos' });
+  });
+
+  it('mantiene la columna de causa si no se analizaron todos los casos', () => {
+    expect(armarLamina(unCentro({ total: 10 }), DICIEMBRE).columnas.causa).toBe(true);
+    expect(armarLamina(datos(), DICIEMBRE).columnas).toEqual({ lugar: 'Centro', causa: true });
   });
 });
