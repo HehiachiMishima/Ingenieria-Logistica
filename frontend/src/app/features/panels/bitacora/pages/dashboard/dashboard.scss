@@ -1,1 +1,13 @@
 /* Layout común de dashboards en styles/_components.scss (.dash-*). */
+
+/* El botón Copiar queda siempre a la derecha del título. */
+.dash-card__head {
+  flex-wrap: nowrap;
+}
+
+/* Aquí las tarjetas medianas van en parejas: en ventanas muy anchas siguen de a 2 (de a 3 dejarían huecos). */
+@media (min-width: 2200px) {
+  .dash-card--6 {
+    grid-column: span 6;
+  }
+}

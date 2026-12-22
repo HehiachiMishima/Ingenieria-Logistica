@@ -58,7 +58,7 @@ type Detalle =
                     [title]="'Ver los casos más largos de ' + f.etiqueta"
                     (click)="alternar(f.id)"
                   >
-                    <ui-icon name="chevronRight" [size]="14" class="ce__chev" />
+                    <ui-icon name="chevronRight" [size]="14" class="ce__chev" data-no-copiar />
                     <span class="ce__etq">{{ f.etiqueta }}</span>
                   </button>
                 </th>
@@ -142,14 +142,14 @@ type Detalle =
       </div>
       <div class="ce__pie">
         <span class="ce__escala"><i></i> menos <b></b> más</span>
-        <span class="ce__foco">
+        <span class="ce__foco" data-no-copiar>
           {{ foco() ?? 'Haz clic en un sistema para ver sus casos más largos. La celda remarcada es el pico de cada columna.' }}
         </span>
       </div>
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: block; min-width: 0; container-type: inline-size; }
     .ce__scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
     /* Letra de las tablas: Calibri Light 12 pt (cabeceras de 13 px), como .ui-table. */
     .ce__tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-family: var(--font-tabla); font-size: var(--fs-tabla); font-variant-numeric: tabular-nums; }
@@ -169,15 +169,15 @@ type Detalle =
       border-bottom: 2px solid var(--brand);
     }
     .ce__toggle {
-      display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px;
+      display: flex; align-items: center; gap: 6px; min-width: 100%; min-height: 34px;
       padding: 6px 10px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit;
       text-align: left; cursor: pointer;
     }
     .ce__toggle:hover .ce__etq, .ce__toggle:focus-visible .ce__etq { color: var(--accent); }
     .ce__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .ce__chev { flex: none; color: var(--text-3); transition: transform var(--transition-fast); }
+    .ce__chev { flex: none; min-width: 14px; color: var(--text-3); transition: transform var(--transition-fast); }
     .ce__fila--abierta .ce__chev { transform: rotate(90deg); color: var(--accent); }
-    .ce__etq { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ce__etq { flex: none; max-width: 138px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ce__nombre--total { padding: 8px 10px; background: var(--surface-2); }
     .ce__celda {
       height: 34px; padding: 0 8px;
@@ -209,6 +209,15 @@ type Detalle =
     .ce__mini { flex: 1 1 80px; min-width: 60px; height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
     .ce__mini span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
     .ce__pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+    /* Media tarjeta en una laptop: se aprieta el aire de las celdas antes que cortar «Más largo». */
+    @container (max-width: 540px) {
+      .ce__esquina, .ce__nombre { min-width: 0; }
+      .ce__col { min-width: 0; padding-inline: 2px; letter-spacing: 0; }
+      .ce__celda, .ce__plano, .ce__total { padding-inline: 3px; }
+      .ce__toggle { gap: 3px; padding-inline: 6px; }
+      .ce__etq { max-width: 150px; }
+      .ce__esquina, .ce__nombre--total { padding-inline: 8px; }
+    }
     .ce__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-xs); color: var(--text-3); }
     .ce__escala { display: inline-flex; align-items: center; gap: 6px; }
     .ce__escala i, .ce__escala b { display: inline-block; width: 18px; height: 10px; border-radius: 3px; }

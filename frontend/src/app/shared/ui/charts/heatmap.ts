@@ -83,7 +83,7 @@ export interface CeldaCalor {
             ({{ pctFila(f.valor, f.total) }} de la fila)
           </span>
         } @else {
-          <span class="hm__foco">Pasa el cursor por una celda para ver el detalle. La celda remarcada es el pico de cada fila.</span>
+          <span class="hm__foco" data-no-copiar>Pasa el cursor por una celda para ver el detalle. La celda remarcada es el pico de cada fila.</span>
         }
       </div>
     </div>

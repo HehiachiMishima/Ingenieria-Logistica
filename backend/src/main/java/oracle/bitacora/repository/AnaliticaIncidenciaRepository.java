@@ -1,15 +1,18 @@
 package oracle.bitacora.repository;
 
 import java.time.LocalTime;
-import java.util.ArrayList;
+import java.time.YearMonth;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import oracle.bitacora.model.Casuistica;
 import oracle.bitacora.model.FiltroIncidencia;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Abiertas;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.FilaEjecutiva;
-import oracle.bitacora.response.AnaliticaBitacoraResponse.Grupo;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Kpis;
-import oracle.bitacora.response.AnaliticaBitacoraResponse.Reincidencia;
-import oracle.bitacora.response.AnaliticaBitacoraResponse.Repetido;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Tipo;
 import oracle.bitacora.response.CasoLargoResponse;
 import oracle.common.config.ZonaNegocio;
@@ -30,9 +33,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class AnaliticaIncidenciaRepository {
-
-    /** Dias hacia atras en que un mismo tipo en el mismo centro cuenta como reincidencia. */
-    public static final int VENTANA_REINCIDENCIA_DIAS = 7;
 
     private final JdbcTemplate jdbc;
     private final ZonaNegocio zona;
@@ -68,14 +68,6 @@ public class AnaliticaIncidenciaRepository {
                 ca.argumentos());
         return new Kpis(actual.total(), actual.resueltas(), actual.segundosSolucion(),
                 actual.mttrSegundos(), actual.sistemasAfectados(), actual.centrosAfectados(), previo);
-    }
-
-    public List<Grupo> porCentro(FiltroIncidencia filtro) {
-        return agrupar(filtro, "data_centro", "centro", "i.id_data_centro");
-    }
-
-    public List<Grupo> porArea(FiltroIncidencia filtro) {
-        return agrupar(filtro, "data_area", "area", "i.id_data_area");
     }
 
     public List<Tipo> porTipo(FiltroIncidencia filtro) {
@@ -122,40 +114,37 @@ public class AnaliticaIncidenciaRepository {
                 c.argumentos());
     }
 
-    /**
-     * Reincidencias dentro del filtro: LAG por (centro, tipo) ordenado por fecha.
-     * Agrupa primero por (centro, tipo) y solo despues une los nombres (ver nota
-     * de la clase). Devuelve totales y las {@code limite} combinaciones que mas reinciden.
-     */
-    public Reincidencia reincidencias(FiltroIncidencia filtro, int limite) {
+    /** Incidencias por mes del negocio; los meses sin casos no vienen. */
+    public Map<YearMonth, Long> porMes(FiltroIncidencia filtro) {
         CondicionSql c = CondicionIncidencia.de(filtro, zona);
-        String sql = "WITH x AS (SELECT i.id_data_centro AS c, i.id_data_incidencia AS t, i.id_data_sistema AS s, "
-                + "COALESCE(i.creado_en - LAG(i.creado_en) OVER (PARTITION BY i.id_data_centro, i.id_data_incidencia "
-                + "ORDER BY i.creado_en, i.id) <= INTERVAL '" + VENTANA_REINCIDENCIA_DIAS + " days', false) AS rep "
-                + "FROM incidencias i " + c.where() + "), "
-                + "g AS (SELECT c, t, s, COUNT(*) AS casos, COUNT(*) FILTER (WHERE rep) AS reps FROM x GROUP BY c, t, s), "
-                + "r AS (SELECT g.*, SUM(casos) OVER () AS total, SUM(reps) OVER () AS total_reps FROM g "
-                + "ORDER BY reps DESC, casos DESC LIMIT ?) "
-                + "SELECT COALESCE(ce.centro, '—') AS centro, COALESCE(ti.incidencia, '—') AS tipo, "
-                + "COALESCE(si.sistema, '—') AS sistema, r.casos, r.reps, r.total, r.total_reps FROM r "
-                + "LEFT JOIN data_centro ce ON ce.id = r.c "
-                + "LEFT JOIN data_incidencia ti ON ti.id = r.t "
-                + "LEFT JOIN data_sistema si ON si.id = r.s "
-                + "ORDER BY r.reps DESC, r.casos DESC, centro ASC, tipo ASC";
-        Object[] args = new Object[c.argumentos().length + 1];
-        System.arraycopy(c.argumentos(), 0, args, 0, c.argumentos().length);
-        args[args.length - 1] = limite;
-        long[] totales = new long[2];
-        List<Repetido> repetidos = new ArrayList<>();
+        String sql = "SELECT to_char(a.mes, 'YYYY-MM') AS mes, a.total "
+                + "FROM (SELECT date_trunc('month', i.creado_en AT TIME ZONE ?) AS mes, COUNT(*) AS total "
+                + "FROM incidencias i " + c.where() + " GROUP BY 1) a";
+        Map<YearMonth, Long> meses = new HashMap<>();
         jdbc.query(sql, rs -> {
-            totales[0] = rs.getLong("total");
-            totales[1] = rs.getLong("total_reps");
-            if (rs.getLong("reps") > 0) {
-                repetidos.add(new Repetido(rs.getString("centro"), rs.getString("tipo"), rs.getString("sistema"),
-                        rs.getLong("casos"), rs.getLong("reps")));
-            }
-        }, args);
-        return new Reincidencia(VENTANA_REINCIDENCIA_DIAS, totales[0], totales[1], repetidos);
+            meses.put(YearMonth.parse(rs.getString("mes")), rs.getLong("total"));
+        }, conPrimero(zona.id(), c.argumentos()));
+        return meses;
+    }
+
+    /**
+     * Casos del filtro por causa de fondo. La causa se deduce del texto de cada
+     * incidencia, asi que se leen las {@code limite} mas recientes y no toda la tabla.
+     */
+    public Map<Casuistica, Long> porCasuistica(FiltroIncidencia filtro, int limite) {
+        CondicionSql c = CondicionIncidencia.de(filtro, zona);
+        String sql = "SELECT a.descripcion, t.incidencia AS tipo, s.sistema "
+                + "FROM (SELECT i.descripcion, i.id_data_incidencia, i.id_data_sistema FROM incidencias i "
+                + c.where()
+                + " ORDER BY i.creado_en DESC, i.id DESC LIMIT ?) a "
+                + "LEFT JOIN data_incidencia t ON t.id = a.id_data_incidencia "
+                + "LEFT JOIN data_sistema s ON s.id = a.id_data_sistema";
+        Map<Casuistica, Long> causas = new EnumMap<>(Casuistica.class);
+        jdbc.query(sql, rs -> {
+            causas.merge(Casuistica.de(rs.getString("descripcion"), rs.getString("tipo"), rs.getString("sistema")),
+                    1L, Long::sum);
+        }, conUltimo(c.argumentos(), limite));
+        return causas;
     }
 
     /**
@@ -192,38 +181,25 @@ public class AnaliticaIncidenciaRepository {
         CondicionSql c = CondicionIncidencia.de(filtro, zona);
         String where = c.where().isEmpty() ? "WHERE " : c.where() + " AND ";
         String sql = "SELECT a.ticket, a.descripcion, a.creado_en, a.cerrado_en, a.hora_inicio, a.hora_fin, a.segundos, "
-                + "COALESCE(t.incidencia, '—') AS tipo, COALESCE(ce.centro, '—') AS centro, "
-                + "COALESCE(r.responsable, '—') AS responsable "
+                + "COALESCE(t.incidencia, '—') AS tipo, COALESCE(s.sistema, '—') AS sistema, "
+                + "COALESCE(ce.centro, '—') AS centro, COALESCE(r.responsable, '—') AS responsable "
                 + "FROM (SELECT i.id, i.ticket, i.descripcion, i.creado_en, i.cerrado_en, i.hora_inicio, i.hora_fin, "
-                + "i.tiempo_solucion_seg AS segundos, i.id_data_incidencia, i.id_data_centro, i.id_data_responsable "
+                + "i.tiempo_solucion_seg AS segundos, i.id_data_incidencia, i.id_data_sistema, "
+                + "i.id_data_centro, i.id_data_responsable "
                 + "FROM incidencias i " + where + "i.tiempo_solucion_seg IS NOT NULL "
                 + "ORDER BY i.tiempo_solucion_seg DESC, i.id DESC LIMIT ?) a "
                 + "LEFT JOIN data_incidencia t ON t.id = a.id_data_incidencia "
+                + "LEFT JOIN data_sistema s ON s.id = a.id_data_sistema "
                 + "LEFT JOIN data_centro ce ON ce.id = a.id_data_centro "
                 + "LEFT JOIN data_responsable r ON r.id = a.id_data_responsable "
                 + "ORDER BY a.segundos DESC, a.id DESC";
-        Object[] args = new Object[c.argumentos().length + 1];
-        System.arraycopy(c.argumentos(), 0, args, 0, c.argumentos().length);
-        args[args.length - 1] = limite;
         return jdbc.query(sql, (rs, n) -> new CasoLargoResponse(rs.getString("ticket"),
-                rs.getString("descripcion"), rs.getString("tipo"), rs.getString("centro"),
-                rs.getString("responsable"), zona.dia(rs.getTimestamp("creado_en").toInstant()),
+                rs.getString("descripcion"), rs.getString("tipo"), rs.getString("sistema"), rs.getString("centro"),
+                rs.getString("responsable"),
+                Casuistica.de(rs.getString("descripcion"), rs.getString("tipo"), rs.getString("sistema")), zona.dia(rs.getTimestamp("creado_en").toInstant()),
                 rs.getObject("hora_inicio", LocalTime.class), rs.getObject("hora_fin", LocalTime.class),
                 zona.dia(rs.getTimestamp("cerrado_en").toInstant()),
-                rs.getLong("segundos")), args);
-    }
-
-    private List<Grupo> agrupar(FiltroIncidencia filtro, String tabla, String columna, String fk) {
-        CondicionSql c = CondicionIncidencia.de(filtro, zona);
-        String sql = "SELECT COALESCE(t." + columna + ", '—') AS etiqueta, a.total, a.mttr "
-                + "FROM (SELECT " + fk + " AS id, COUNT(*) AS total, "
-                + "COALESCE(ROUND(AVG(i.tiempo_solucion_seg)), 0) AS mttr FROM incidencias i "
-                + c.where()
-                + " GROUP BY " + fk + ") a "
-                + "LEFT JOIN " + tabla + " t ON t.id = a.id "
-                + "ORDER BY a.total DESC, etiqueta ASC";
-        return jdbc.query(sql, (rs, n) -> new Grupo(rs.getString("etiqueta"), rs.getLong("total"),
-                rs.getLong("mttr")), c.argumentos());
+                rs.getLong("segundos")), conUltimo(c.argumentos(), limite));
     }
 
     /** Mismo filtro desplazado al periodo anterior de igual duracion (requiere desde y hasta). */
@@ -232,7 +208,14 @@ public class AnaliticaIncidenciaRepository {
         if (previo == null) {
             return null;
         }
-        return new FiltroIncidencia(f.centro(), f.sistema(), f.area(), f.responsable(), f.tipo(),
-                previo.desde(), previo.hasta(), f.texto(), f.estado());
+        return f.conFechas(previo.desde(), previo.hasta());
+    }
+
+    private static Object[] conPrimero(Object primero, Object[] args) {
+        return Stream.concat(Stream.of(primero), Arrays.stream(args)).toArray();
+    }
+
+    private static Object[] conUltimo(Object[] args, Object ultimo) {
+        return Stream.concat(Arrays.stream(args), Stream.of(ultimo)).toArray();
     }
 }

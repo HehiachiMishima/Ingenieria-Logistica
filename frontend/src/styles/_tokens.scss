@@ -9,7 +9,9 @@
  * Los NOMBRES de token se conservan (los consume toda la app); solo cambian
  * sus valores. Light/dark se conmutan con [data-theme] en <html>.
  */
-:root {
+:root,
+/* Vuelve al tema claro dentro del oscuro (imágenes que se copian). */
+.tema-claro {
   color-scheme: light;
 
   /* ===== Tipografía ===== */
@@ -21,7 +23,7 @@
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
   /* Tablas: Calibri Light de 12 pt (16 px) con cabeceras de 13 px; ver «Atlas Tabla» en _components.scss. */
   --font-tabla: 'Atlas Tabla', 'Carlito', var(--font-sans);
-  --fs-tabla: 1.125rem;
+  --fs-tabla: 1.25rem;
   --fs-tabla-cabecera: 0.8125rem;
   /* Alias heredados */
   --font-sf-pro-display: var(--font-display);
@@ -67,6 +69,9 @@
   --chart-5: #7c3aed;
   --chart-6: #0891b2;
   --chart-otros: #94a3b8;
+  /* Un solo dato: lo elegido en fuerte y lo demás de contexto. */
+  --chart-fuerte: #0f2140;
+  --chart-contexto: #bac2cd;
 
   /* Alias heredados usados por componentes */
   --color-link-blue: var(--accent);
@@ -180,6 +185,8 @@
   --chart-5: #a78bfa;
   --chart-6: #22d3ee;
   --chart-otros: #64748b;
+  --chart-fuerte: #c9d6ea;
+  --chart-contexto: #40516f;
 
   --bg: #060d1a;
   --surface: #0d1829;

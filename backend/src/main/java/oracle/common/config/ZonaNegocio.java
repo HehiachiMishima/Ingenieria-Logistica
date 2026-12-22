@@ -44,6 +44,11 @@ public class ZonaNegocio {
         return instante.atZone(zona).toLocalDate();
     }
 
+    /** Identificador de la zona, para el AT TIME ZONE de las consultas. */
+    public String id() {
+        return zona.getId();
+    }
+
     /** {@link #inicioDelDia} listo para parametros JDBC. */
     public Timestamp inicioDelDiaSql(LocalDate dia) {
         return Timestamp.from(inicioDelDia(dia));

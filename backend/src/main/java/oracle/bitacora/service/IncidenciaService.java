@@ -11,9 +11,7 @@ import oracle.bitacora.repository.CondicionesIncidencia;
 import oracle.bitacora.repository.ReferenciasIncidenciaRepository;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Abiertas;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.FilaEjecutiva;
-import oracle.bitacora.response.AnaliticaBitacoraResponse.Grupo;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Kpis;
-import oracle.bitacora.response.AnaliticaBitacoraResponse.Reincidencia;
 import oracle.bitacora.response.AnaliticaBitacoraResponse.Tipo;
 import oracle.bitacora.response.AnaliticaBitacoraResponse;
 import oracle.bitacora.response.CasoLargoResponse;
@@ -34,17 +32,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import oracle.bitacora.request.CerrarIncidenciaRequest;
 import oracle.common.exception.ConflictoException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.function.Function;
 import oracle.common.exception.SolicitudInvalidaException;
 import oracle.common.exception.RecursoNoEncontradoException;
+import oracle.bitacora.model.Casuistica;
 import oracle.bitacora.model.Incidencia;
 import oracle.bitacora.repository.IncidenciaRepository;
 import oracle.bitacora.model.EstadoIncidencia;
@@ -84,8 +83,14 @@ public class IncidenciaService {
     /** Tope de filas por página que acepta el servidor. */
     private static final int MAX_TAMANO_PAGINA = 200;
 
-    /** Combinaciones centro + tipo que devuelve el bloque de reincidencias. */
-    private static final int MAX_REPETIDOS = 5;
+    /** Filas de «Casos mas largos» del dashboard. */
+    private static final int CASOS_LARGOS_DASHBOARD = 8;
+
+    /**
+     * Incidencias que se leen para agrupar por causa (las mas recientes del filtro):
+     * la causa sale del texto de cada una, asi que no se puede agrupar en la base.
+     */
+    private static final int MAX_CASOS_CAUSAS = 20_000;
 
     /** Tope de casos por sistema en el detalle del cuadro ejecutivo. */
     static final int MAX_CASOS_LARGOS = 10;
@@ -166,46 +171,41 @@ public class IncidenciaService {
     }
 
     /**
-     * Analitica completa del dashboard: 7 agregaciones en paralelo sobre el
+     * Analitica completa del dashboard: agregaciones en paralelo sobre el
      * ejecutor analitico, cacheadas por filtro (single-flight por clave).
      */
     public ApiResponse<AnaliticaBitacoraResponse> analitica(FiltroIncidencia filtro) {
-        String clave = ESPACIO_CACHE + ":analitica:" + filtro;
+        LocalDate hoy = zonaNegocio.dia(Instant.now());
+        // El dia entra en la clave: sin fecha fin, los meses y el corte dependen de hoy.
+        String clave = ESPACIO_CACHE + ":analitica:" + hoy + ":" + filtro;
         // Lo agregado se cachea por filtro; las abiertas dependen de la hora: siempre frescas.
         AnaliticaBitacoraResponse datos = Trazas.medir(log, "IncidenciaService.analitica", () ->
-                cacheRespuestas.obtener(clave, () -> calcularAnalitica(filtro))
+                cacheRespuestas.obtener(clave, () -> calcularAnalitica(filtro, hoy))
                         .conAbiertas(analiticaRepository.abiertas(filtro)));
         return ApiResponse.ok("Analitica calculada.", datos);
     }
 
-    private AnaliticaBitacoraResponse calcularAnalitica(FiltroIncidencia filtro) {
+    private AnaliticaBitacoraResponse calcularAnalitica(FiltroIncidencia filtro, LocalDate hoy) {
+        PeriodosAnalitica periodos = new PeriodosAnalitica(filtro, hoy);
+        FiltroIncidencia anterior = periodos.anterior();
         try (EjecutorAnalitica.Lote lote = ejecutor.lote()) {
             Future<Kpis> kpis = lote.consulta(() -> analiticaRepository.kpis(filtro));
-            Future<List<Grupo>> centros = lote.consulta(() -> analiticaRepository.porCentro(filtro));
-            Future<List<Grupo>> areas = lote.consulta(() -> analiticaRepository.porArea(filtro));
+            Future<Map<YearMonth, Long>> meses = lote.consulta(
+                    () -> analiticaRepository.porMes(periodos.deLosMeses()));
+            Future<Map<Casuistica, Long>> causas = lote.consulta(
+                    () -> analiticaRepository.porCasuistica(filtro, MAX_CASOS_CAUSAS));
+            Future<Map<Casuistica, Long>> causasAntes = lote.consulta(() -> anterior == null
+                    ? Map.of() : analiticaRepository.porCasuistica(anterior, MAX_CASOS_CAUSAS));
+            Future<List<CasoLargoResponse>> casos = lote.consulta(
+                    () -> analiticaRepository.casosMasLargos(filtro, CASOS_LARGOS_DASHBOARD));
             Future<List<Tipo>> tipos = lote.consulta(() -> analiticaRepository.porTipo(filtro));
             Future<List<CeldaMatriz>> centroSistema = lote.consulta(() -> analiticaRepository.centroPorSistema(filtro));
             Future<List<FilaEjecutiva>> ejecutivo = lote.consulta(() -> analiticaRepository.ejecutivoPorSistema(filtro));
-            Future<Reincidencia> reincidencia = lote.consulta(
-                    () -> analiticaRepository.reincidencias(filtro, MAX_REPETIDOS));
-            List<FilaEjecutiva> filas = lote.esperar(ejecutivo);
             return new AnaliticaBitacoraResponse(
-                    lote.esperar(kpis), gruposDeSistemas(filas), lote.esperar(centros),
-                    lote.esperar(areas), lote.esperar(tipos), lote.esperar(centroSistema),
-                    filas, lote.esperar(reincidencia), Abiertas.NINGUNA);
+                    lote.esperar(kpis), periodos.tendencia(lote.esperar(meses)),
+                    periodos.causas(lote.esperar(causas), lote.esperar(causasAntes)), lote.esperar(casos),
+                    lote.esperar(tipos), lote.esperar(centroSistema), lote.esperar(ejecutivo), Abiertas.NINGUNA);
         }
-    }
-
-    /**
-     * Agregado por sistema (volumen y MTTR) a partir del cuadro ejecutivo, que ya
-     * agrupa por sistema: evita repetir la misma agregacion. Orden de porSistema.
-     */
-    private static List<Grupo> gruposDeSistemas(List<FilaEjecutiva> filas) {
-        return filas.stream()
-                .sorted(Comparator.comparingLong(FilaEjecutiva::total).reversed()
-                        .thenComparing(FilaEjecutiva::etiqueta))
-                .map(f -> new Grupo(f.etiqueta(), f.total(), f.mttrSegundos()))
-                .toList();
     }
 
     /**

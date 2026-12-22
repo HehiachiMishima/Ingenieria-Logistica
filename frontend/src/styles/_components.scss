@@ -2115,6 +2115,48 @@ $pf-entrada: cubic-bezier(0.7, 0, 0.84, 0);
   }
 }
 
+/* Copia de una tarjeta fuera de la pantalla, solo para convertirla en imagen (ui-copiar-imagen). */
+.copia-imagen {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  color: var(--text);
+
+  &,
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* En la imagen los nombres salen completos. */
+  th,
+  th span {
+    max-width: none !important;
+  }
+
+  .dash-card {
+    height: auto;
+    box-shadow: none;
+  }
+
+  /* La lámina llena la imagen, sin marco: se pega como una diapositiva. */
+  .dash-card.lamina {
+    border: 0;
+    border-radius: 0;
+
+    /* Letra fija: la imagen sale igual aunque el navegador tenga la letra agrandada. */
+    .lamina__interior {
+      font-size: 16px;
+    }
+  }
+
+  &__pie {
+    padding: 0 var(--space-5) var(--space-4);
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+}
+
 @include bp.down(xl) {
   .dash-card--5,
   .dash-card--7 {

@@ -107,27 +107,33 @@
 </div>
 } @else {
 <div class="dash-grid">
+  @if (lamina(); as l) {
+  <app-lamina [datos]="l" [cargando]="cargando()" />
+  }
 
   <article class="dash-card" [class.dash-card--cargando]="cargando()">
     <header class="dash-card__head">
       <div class="dash-card__titulos">
         <h2 class="dash-card__titulo"><ui-icon name="centro" [size]="18" /> ¿Qué centro falla más y en qué sistema?</h2>
-        <p class="dash-card__sub">Matriz centro × sistema: la celda remarcada es el sistema con más casos de cada
+        <p class="dash-card__sub" data-no-copiar>Matriz centro × sistema: la celda remarcada es el sistema con más casos de cada
           centro.</p>
       </div>
+      <ui-copiar-imagen nombre="¿Qué centro falla más y en qué sistema?" [pie]="pieCopia()" [ancho]="1120" [deshabilitado]="cargando()" />
     </header>
     <div class="dash-card__body">
       <ui-heatmap [celdas]="matriz()" [maxFilas]="12" [maxColumnas]="10" tituloFilas="Centro"
         tituloColumnas="Sistema" />
     </div>
   </article>
+
   <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
     <header class="dash-card__head">
       <div class="dash-card__titulos">
         <h2 class="dash-card__titulo"><ui-icon name="analisis" [size]="18" /> ¿Dónde se van las horas y qué casos las explican?</h2>
-        <p class="dash-card__sub">Cuadro ejecutivo por sistema: la celda remarcada es el pico de cada columna. Casos incluye
+        <p class="dash-card__sub" data-no-copiar>Cuadro ejecutivo por sistema: la celda remarcada es el pico de cada columna. Casos incluye
           abiertas; horas y MTTR solo cerradas. Haz clic en un sistema para ver sus casos más largos.</p>
       </div>
+      <ui-copiar-imagen nombre="¿Dónde se van las horas y qué casos las explican?" [pie]="pieCopia()" [deshabilitado]="cargando()" />
     </header>
     <div class="dash-card__body">
       <app-cuadro-ejecutivo [datos]="ejecutivo()" [filtros]="filtrosCargados()" [mttrGeneral]="mttrGeneral()" />
@@ -137,73 +143,13 @@
   <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
     <header class="dash-card__head">
       <div class="dash-card__titulos">
-        <h2 class="dash-card__titulo"><ui-icon name="sincronizacion" [size]="18" /> ¿Lo resolvimos o volvió?</h2>
-        <p class="dash-card__sub">Casos cuyo mismo tipo ya había ocurrido en el mismo centro en los días previos.</p>
-      </div>
-    </header>
-    <div class="dash-card__body">
-      <app-reincidencias [datos]="reincidencia()" />
-    </div>
-  </article>
-  <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
-    <header class="dash-card__head">
-      <div class="dash-card__titulos">
         <h2 class="dash-card__titulo"><ui-icon name="incidencias" [size]="18" /> ¿Qué incidencias se repiten más?</h2>
-        <p class="dash-card__sub">Tipos más frecuentes con su sistema y tiempo medio de solución.</p>
+        <p class="dash-card__sub" data-no-copiar>Tipos más frecuentes con su sistema y tiempo medio de solución.</p>
       </div>
+      <ui-copiar-imagen nombre="¿Qué incidencias se repiten más?" [pie]="pieCopia()" [deshabilitado]="cargando()" />
     </header>
     <div class="dash-card__body">
       <ui-ranking [items]="rankingTipos()" [maximo]="6" />
-    </div>
-  </article>
-
-  <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
-    <header class="dash-card__head">
-      <div class="dash-card__titulos">
-        <h2 class="dash-card__titulo"><ui-icon name="layers" [size]="18" /> Tipos de incidencia por sistema</h2>
-        <p class="dash-card__sub">Composición de cada sistema: qué problema domina en cada uno.</p>
-      </div>
-    </header>
-    <div class="dash-card__body">
-      <ui-apiladas [grupos]="apiladas()" [maxGrupos]="8" [maxSegmentos]="5" />
-    </div>
-  </article>
-
-  <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
-    <header class="dash-card__head">
-      <div class="dash-card__titulos">
-        <h2 class="dash-card__titulo"><ui-icon name="activity" [size]="18" /> ¿Dónde tardamos más en resolver?</h2>
-        <p class="dash-card__sub">MTTR de cada sistema frente al promedio general: verde dentro, ámbar por encima, rojo
-          crítico.</p>
-      </div>
-    </header>
-    <div class="dash-card__body">
-      @if (bulletMttr().length > 0) {
-      <ui-bullet [items]="bulletMttr()" [referencia]="mttrGeneral()" [textoReferencia]="mttrGeneralTexto()"
-        [maximo]="8" />
-      } @else {
-      <div class="dash-card__vacio">Aún no hay incidencias resueltas.</div>
-      }
-    </div>
-  </article>
-  <article class="dash-card dash-card--6" [class.dash-card--cargando]="cargando()">
-    <header class="dash-card__head">
-      <div class="dash-card__titulos">
-        <h2 class="dash-card__titulo"><ui-icon name="area" [size]="18" /> Áreas responsables</h2>
-        <p class="dash-card__sub">Cada celda es el 1 % de las incidencias asignadas.</p>
-      </div>
-    </header>
-    <div class="dash-card__body">
-      <ui-waffle [items]="waffleAreas()" [maximo]="6" />
-    </div>
-    <header class="dash-card__head">
-      <div class="dash-card__titulos">
-        <h2 class="dash-card__titulo"><ui-icon name="centro" [size]="18" /> Centros con más incidencias</h2>
-        <p class="dash-card__sub">Participación de cada centro; pasa el cursor para aislarlo.</p>
-      </div>
-    </header>
-    <div class="dash-card__body">
-      <ui-anillo [items]="anilloCentros()" [maximo]="7" centro="Incidencias" titulo="Incidencias por centro" />
     </div>
   </article>
 </div>

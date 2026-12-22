@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
+import { hoy } from '../../../../../core/utils/fecha.util';
 import { valorTexto } from '../../../../../core/utils/evento.util';
 import { RecursoRemoto } from '../../../../../core/utils/listado-remoto';
 import { OpcionesDependientes } from '../../../../../core/utils/opciones-dependientes';
@@ -8,14 +9,11 @@ import { IncidenciaFiltros, Responsable } from '../../data/bitacora.model';
 import { AreasApi } from '../../data/areas.api';
 import { BitacoraCatalogos } from '../../state/bitacora-catalogos';
 import { IncidenciasApi } from '../../data/incidencias.api';
-import { BulletChart } from '../../../../../shared/ui/charts/bullet-chart';
-import { duracion } from '../../../../../shared/ui/charts/formato';
+import { entero } from '../../../../../shared/ui/charts/formato';
 import { CeldaCalor, Heatmap } from '../../../../../shared/ui/charts/heatmap';
 import { Kpi } from '../../../../../shared/ui/charts/kpi';
 import { RankingTiles } from '../../../../../shared/ui/charts/ranking-tiles';
-import { RingChart } from '../../../../../shared/ui/charts/ring-chart';
-import { StackedBars, agruparApiladas } from '../../../../../shared/ui/charts/stacked-bars';
-import { WaffleChart } from '../../../../../shared/ui/charts/waffle-chart';
+import { CopiarImagen } from '../../../../../shared/ui/copiar-imagen/copiar-imagen';
 import { EmptyState } from '../../../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import {
@@ -26,37 +24,37 @@ import {
 import { FiltrosActivos } from '../../../../../shared/ui/panel-filtros/filtros-activos';
 import { PanelFiltros } from '../../../../../shared/ui/panel-filtros/panel-filtros';
 import { RangoFechas, RangoRapido } from '../../../../../shared/ui/panel-filtros/rango-rapido';
-import { bulletMttr, gruposConMttr, rankingTipos, tarjetasBitacora } from './dashboard.logica';
+import { rankingTipos, tarjetasBitacora } from './dashboard.logica';
+import { periodoLargo } from './periodo.logica';
 import { CuadroEjecutivo } from './cuadro-ejecutivo/cuadro-ejecutivo';
-import { Reincidencias } from './reincidencias/reincidencias';
+import { horas } from './cuadro-ejecutivo/cuadro-ejecutivo.logica';
 import { KpiAbiertas } from './kpi-abiertas/kpi-abiertas';
+import { LaminaPeriodo } from './lamina/lamina';
+import { armarLamina } from './lamina/lamina.logica';
 import { OpcionSeleccion, SelectBuscable } from '../../../../../shared/ui/select-buscable/select-buscable';
 import { estadoDeEvento, filtroEstado } from '../../data/estado-incidencia';
 
 /**
- * Dashboard Bitácora: sistemas y tipos de incidencia.
- *
- * Responde: ¿qué sistemas fallan más y cuánto tardamos en resolverlos?, ¿qué
- * tipos se repiten y en qué sistema?, ¿qué combinación centro × sistema
- * concentra los casos?, ¿qué centros y áreas concentran las incidencias?
+ * Dashboard Bitácora. Responde: ¿cómo viene el mes frente a los anteriores?,
+ * ¿qué causas pesan más?, ¿qué casos duraron más?, ¿qué centro falla y en qué
+ * sistema?, ¿dónde se van las horas?, ¿qué incidencias se repiten? Las tres
+ * primeras forman la lámina del periodo, que se copia completa; los demás
+ * gráficos se copian por separado, con sus filtros escritos al pie.
  */
 @Component({
   selector: 'app-bitacora-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    BulletChart,
+    CopiarImagen,
     CuadroEjecutivo,
     KpiAbiertas,
+    LaminaPeriodo,
     SelectBuscable,
-    Reincidencias,
     EmptyState,
     Heatmap,
     Icon,
     Kpi,
     RankingTiles,
-    RingChart,
-    WaffleChart,
-    StackedBars,
     PanelFiltros,
     FiltrosActivos,
     RangoRapido,
@@ -130,29 +128,43 @@ export class DashboardBitacora {
 
   readonly matriz = computed<CeldaCalor[]>(() => this.datos()?.centroSistema ?? []);
 
-  /** Tipos de incidencia dentro de cada sistema. */
-  readonly apiladas = computed(() =>
-    agruparApiladas(
-      this.datos()?.tipos ?? [],
-      (t) => t.sistema,
-      (t) => ({ nombre: t.tipo, valor: t.total }),
-    ),
-  );
+  /** Meses, causas y casos en una sola tarjeta, la que se pega en la presentación. */
+  readonly lamina = computed(() => {
+    const datos = this.datos();
+    return datos
+      ? armarLamina(datos, { alcance: this.alcance(), desde: this.filtrosCargados().desde ?? '', hoy: hoy() })
+      : null;
+  });
 
-  readonly anilloCentros = computed(() => gruposConMttr(this.datos()?.centros ?? []));
-
-  readonly waffleAreas = computed(() => gruposConMttr(this.datos()?.areas ?? []));
-
-  /** ¿Dónde tardamos más? MTTR por sistema contra el MTTR general. */
-  readonly bulletMttr = computed(() => bulletMttr(this.datos()?.sistemas ?? []));
-
-  /** Cuadro ejecutivo por sistema y reincidencias (mismo filtro que el resto). */
+  /** Cuadro ejecutivo por sistema (mismo filtro que el resto). */
   readonly ejecutivo = computed(() => this.datos()?.ejecutivo ?? []);
-  readonly reincidencia = computed(() => this.datos()?.reincidencia ?? null);
   readonly abiertas = computed(() => this.datos()?.abiertas ?? null);
-
   readonly mttrGeneral = computed(() => this.kpis()?.mttrSegundos ?? 0);
-  readonly mttrGeneralTexto = computed(() => duracion(this.mttrGeneral()));
+
+  // ---------------- Pie de las imágenes copiadas ----------------
+  /** Filtros de los datos visibles, sin las fechas: «Punta Negra - 9040 · IP6». Vacío si no hay. */
+  private readonly alcance = computed(() => {
+    const f = this.filtrosCargados();
+    const partes = [
+      this.centros().find((c) => c.id === f.centro)?.centro,
+      this.sistemas().find((s) => s.id === f.sistema)?.sistema,
+      this.areas().find((a) => a.id === f.area)?.area,
+      this.responsablesFiltro().find((r) => r.id === f.responsable)?.responsable,
+      f.estado ? (f.estado === 'ABIERTA' ? 'Solo abiertas' : 'Solo cerradas') : undefined,
+    ];
+    return partes.filter((parte) => !!parte).join(' · ');
+  });
+
+  readonly pieCopia = computed(() => {
+    const f = this.filtrosCargados();
+    const k = this.kpis();
+    const total = k?.total ?? 0;
+    return [
+      this.alcance() || 'Todos los centros y sistemas',
+      periodoLargo(f.desde ?? '', f.hasta ?? ''),
+      `${entero(total)} ${total === 1 ? 'incidencia' : 'incidencias'}, ${horas(k?.segundosSolucion ?? 0)}`,
+    ].join(' · ');
+  });
 
   constructor() {
     this.cargarCatalogos();

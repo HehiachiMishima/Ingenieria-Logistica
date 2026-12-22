@@ -31,4 +31,9 @@ public record FiltroIncidencia(
             throw new SolicitudInvalidaException("El texto de busqueda admite hasta " + MAX_TEXTO + " caracteres.");
         }
     }
+
+    /** El mismo filtro con otras fechas. */
+    public FiltroIncidencia conFechas(LocalDate otroDesde, LocalDate otroHasta) {
+        return new FiltroIncidencia(centro, sistema, area, responsable, tipo, otroDesde, otroHasta, texto, estado);
+    }
 }

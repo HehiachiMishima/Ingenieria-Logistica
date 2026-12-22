@@ -1,26 +1,28 @@
 package oracle.bitacora.response;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import oracle.bitacora.model.Casuistica;
 import oracle.common.response.CeldaMatriz;
 
 /** Analitica del panel Bitacora calculada en SQL para el filtro recibido. */
 public record AnaliticaBitacoraResponse(
         Kpis kpis,
-        List<Grupo> sistemas,
-        List<Grupo> centros,
-        List<Grupo> areas,
+        Tendencia tendencia,
+        Causas causas,
+        /** Las cerradas de mayor duracion del filtro. */
+        List<CasoLargoResponse> casosLargos,
         List<Tipo> tipos,
         List<CeldaMatriz> centroSistema,
         List<FilaEjecutiva> ejecutivo,
-        Reincidencia reincidencia,
         /** Abiertas ahora: se calcula en cada peticion (no se cachea, depende de la hora). */
         Abiertas abiertas) {
 
     /** Misma analitica con el bloque de abiertas recien calculado. */
     public AnaliticaBitacoraResponse conAbiertas(Abiertas actuales) {
-        return new AnaliticaBitacoraResponse(kpis, sistemas, centros, areas, tipos, centroSistema, ejecutivo,
-                reincidencia, actuales);
+        return new AnaliticaBitacoraResponse(kpis, tendencia, causas, casosLargos, tipos, centroSistema, ejecutivo,
+                actuales);
     }
 
     /**
@@ -52,8 +54,29 @@ public record AnaliticaBitacoraResponse(
             Long totalPeriodoAnterior) {
     }
 
-    /** Agregado por una dimension: volumen y tiempo medio de solucion. */
-    public record Grupo(String etiqueta, long total, long mttrSegundos) {
+    /** Incidencias por mes; el ultimo se cuenta hasta el dia {@code corte}. */
+    public record Tendencia(LocalDate corte, List<MesTotal> meses) {
+    }
+
+    /**
+     * @param mes AAAA-MM.
+     * @param elegido el mes esta dentro del filtro (los demas son contexto).
+     */
+    public record MesTotal(String mes, long total, boolean elegido) {
+    }
+
+    /**
+     * Casos del filtro por causa de fondo, frente a los meses anteriores.
+     *
+     * @param anteriorDesde primer mes con el que se compara (AAAA-MM); null si el
+     *        filtro no tiene fecha de inicio y por tanto no hay comparacion.
+     * @param total casos analizados: menos que los del filtro si supera el tope de lectura.
+     */
+    public record Causas(String anteriorDesde, String anteriorHasta, long total, long totalAnterior,
+            List<Causa> detalle) {
+    }
+
+    public record Causa(Casuistica casuistica, long total, long totalAnterior) {
     }
 
     /** Tipo de incidencia con su sistema (el tipo pertenece a un sistema). */
@@ -72,16 +95,5 @@ public record AnaliticaBitacoraResponse(
             long segundos,
             long mttrSegundos,
             long maxSegundos) {
-    }
-
-    /**
-     * Reincidencias: un caso reincide si su mismo tipo ya ocurrio en el mismo
-     * centro dentro de los {@code ventanaDias} anteriores (dentro del filtro).
-     */
-    public record Reincidencia(int ventanaDias, long total, long reincidentes, List<Repetido> repetidos) {
-    }
-
-    /** Combinacion centro + tipo que mas reincide. */
-    public record Repetido(String centro, String tipo, String sistema, long casos, long reincidencias) {
     }
 }

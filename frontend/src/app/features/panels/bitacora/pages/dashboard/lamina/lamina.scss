@@ -1,0 +1,175 @@
+/* Todo se mide en em sobre .lamina__interior: la lámina crece o se achica entera, con las mismas proporciones. */
+:host {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.lamina {
+  container-type: inline-size;
+  background: var(--bg);
+}
+
+.lamina__interior {
+  padding: clamp(14px, 2.1cqi, 32px);
+  font-size: clamp(0.875rem, 1.05cqi, 1rem);
+  transition: opacity 160ms ease;
+}
+
+.lamina__interior--cargando {
+  opacity: 0.55;
+}
+
+.lamina__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75em 1.25em;
+  margin-bottom: 1.25em;
+}
+
+.lamina__titulo {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 1.85em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+
+.lamina__sub {
+  max-width: 45%;
+  text-align: right;
+  color: var(--text-3);
+}
+
+.lamina__caja {
+  min-width: 0;
+  padding: 1.1em 1.4em;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.lamina__indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+  margin-bottom: 1em;
+}
+
+.lamina__indicador {
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+}
+
+.lamina__etiqueta {
+  color: var(--text-3);
+}
+
+.lamina__valor {
+  margin: 0.05em 0 0.1em;
+  font-size: 3.3em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.lamina__unidad {
+  margin-left: 0.35em;
+  font-size: 0.52em;
+  font-weight: 600;
+}
+
+.lamina__indicador--destacado {
+  background: var(--brand);
+
+  &,
+  .lamina__etiqueta {
+    color: var(--brand-contrast);
+  }
+}
+
+.lamina__cuerpo {
+  display: grid;
+  grid-template: 'meses casos' 1fr 'causas casos' auto / minmax(0, 0.45fr) minmax(0, 1fr);
+  gap: 1em;
+}
+
+.lamina__meses {
+  display: flex;
+  flex-direction: column;
+  grid-area: meses;
+
+  app-incidencias-mes {
+    flex: 1;
+  }
+}
+
+.lamina__causas {
+  grid-area: causas;
+}
+
+.lamina__casos {
+  grid-area: casos;
+}
+
+.lamina__subtitulo {
+  margin-bottom: 0.7em;
+  font-family: var(--font-sans);
+  font-size: 1.1em;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.lamina__resto {
+  padding-top: 0.7em;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+}
+
+/* Laptop: con menos ancho la tabla no entra al costado y pasa abajo, completa. */
+@container (max-width: 1300px) {
+  .lamina__titulo {
+    font-size: 1.6em;
+  }
+
+  .lamina__cuerpo {
+    grid-template: 'meses causas' auto 'casos casos' auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 760px) {
+  .lamina__cabecera {
+    flex-wrap: wrap;
+  }
+
+  .lamina__titulo {
+    font-size: 1.4em;
+  }
+
+  .lamina__sub {
+    order: 1;
+    flex: 0 0 100%;
+    max-width: none;
+    text-align: left;
+  }
+
+  .lamina__indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lamina__caja {
+    padding: 1em;
+  }
+
+  .lamina__valor {
+    font-size: 2.4em;
+  }
+
+  .lamina__cuerpo {
+    grid-template: 'meses' auto 'causas' auto 'casos' auto / minmax(0, 1fr);
+  }
+}

@@ -89,22 +89,29 @@ function incidencia(i, abierta) {
 }
 const INCIDENCIAS = Array.from({ length: 12 }, (_, i) => incidencia(i, i < 3));
 
-const grupo = (etiqueta, total, mttr) => ({ etiqueta, total, mttrSegundos: mttr });
 const ANALITICA = {
   kpis: { total: 168, resueltas: 165, segundosSolucion: 619200, mttrSegundos: 3753, sistemasAfectados: 9,
     centrosAfectados: 4, totalPeriodoAnterior: 150 },
-  sistemas: SISTEMAS.slice(0, 9).map((s, i) => grupo(s.sistema, 40 - i * 4, 3600 + i * 600)),
-  centros: CENTROS.map((c, i) => grupo(c.centro, 60 - i * 10, 3000 + i * 500)),
-  areas: AREAS.map((a, i) => grupo(a.area, 50 - i * 7, 2800 + i * 400)),
+  // Rango largo: los 12 meses que admite el gráfico, el último a medias.
+  tendencia: { corte: '2026-12-21', meses: Array.from({ length: 12 }, (_, i) => ({
+    mes: `2026-${`${i + 1}`.padStart(2, '0')}`, total: i === 4 ? 0 : (i * 37) % 120 + 3, elegido: i > 6 })) },
+  causas: { anteriorDesde: '2025-09', anteriorHasta: '2026-01', total: 160, totalAnterior: 90, detalle: [
+    ['SERVIDOR_RED_DISCO', 100, 14], ['PEDIDOS_NO_MIGRAN', 40, 58], ['GTP_ADAPTO_AMR', 20, 6], ['AFRAME', 0, 6],
+    ['MALLA_PMM', 0, 5], ['OTROS', 0, 1]].map(([casuistica, total, totalAnterior]) => ({ casuistica, total, totalAnterior })) },
+  casosLargos: [
+    'Se cayó el servidor de IP6 y ninguna estación tuvo acceso.',
+    'Descripción extensa sin comunicación entre el WMS y el sorter, las cubetas no se mueven y se acumulan en el decanting, el equipo de turno reinició los servicios de Middleware, la interfaz y la red de los tres niveles, y aun así los pedidos siguieron sin pasar',
+    'QRE0138966544-QRE0138676534-QRE0138530253-QRE0138530035-QRE0138966544-QRE0138676534',
+    '2 pedidos no migraron a WMS',
+  ].map((descripcion, i) => ({
+    ticket: `INC-2048${i}`, descripcion, tipo: TIPOS[i], sistema: SISTEMAS[i].sistema, centro: CENTROS[i].centro,
+    responsable: RESPONSABLES[i], casuistica: i % 2 ? 'PEDIDOS_NO_MIGRAN' : 'SERVIDOR_RED_DISCO',
+    fecha: i === 3 ? '2025-12-31' : `2026-12-0${i + 1}`, horaInicio: '08:00:00', horaFin: '14:00:00',
+    fechaFin: '2026-12-09', segundos: [4_500_000, 57_660, 4_440, 60][i] })),
   tipos: TIPOS.slice(0, 9).map((t, i) => ({ tipo: t, sistema: SISTEMAS[i].sistema, total: 30 - i * 3, mttrSegundos: 3000 + i * 300 })),
   centroSistema: CENTROS.flatMap((c, i) => SISTEMAS.slice(0, 9).map((s, j) => ({ fila: c.centro, columna: s.sistema, valor: (i + 1) * (j + 2) % 17 }))),
   ejecutivo: SISTEMAS.slice(0, 9).map((s, i) => ({ id: s.id, etiqueta: s.sistema, total: 40 - i * 4,
     segundos: (40 - i * 4) * 3600, mttrSegundos: 3600 + i * 600, maxSegundos: 22000 - i * 1500 })),
-  reincidencia: { ventanaDias: 7, total: 168, reincidentes: 38, repetidos: [
-    { centro: CENTROS[0].centro, tipo: TIPOS[6], sistema: 'Sorter', casos: 9, reincidencias: 5 },
-    { centro: CENTROS[3].centro, tipo: TIPOS[8], sistema: SISTEMAS[8].sistema, casos: 6, reincidencias: 4 },
-    { centro: CENTROS[1].centro, tipo: TIPOS[1], sistema: 'KISOFT', casos: 4, reincidencias: 2 },
-  ] },
   abiertas: { total: 3, menosDeUnaHora: 1, deUnaACuatroHoras: 1, masDeCuatroHoras: 1,
     desdeMasAntigua: iso(11 * H), ticketMasAntiguo: 'INC-10482' },
 };

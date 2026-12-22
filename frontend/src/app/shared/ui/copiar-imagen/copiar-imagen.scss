@@ -1,0 +1,24 @@
+@use 'breakpoints' as bp;
+
+:host {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  .ui-btn {
+    min-height: 44px;
+  }
+}
+
+/* En el celular queda solo el ícono, con un área cómoda para el dedo. */
+@include bp.down(sm) {
+  .ui-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .ci__texto {
+    display: none;
+  }
+}

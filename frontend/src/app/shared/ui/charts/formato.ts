@@ -28,7 +28,7 @@ export function duracion(segundos: number): string {
   return horas > 0 ? `${horas} h ${`${minutos}`.padStart(2, '0')} m` : `${minutos} m`;
 }
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+export const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** «2026-10» → «oct 26»; «2026-10-07» → «07 oct». */
 export function periodoCorto(periodo: string): string {
