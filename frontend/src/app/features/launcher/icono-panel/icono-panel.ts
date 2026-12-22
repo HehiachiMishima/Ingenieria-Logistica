@@ -24,6 +24,7 @@ const LUZ: Record<string, string> = {
   automatizacion: '#818cf8',
   sincronizacion: '#fbbf24',
   mezanine: '#fb923c',
+  'santa-anita': '#38bdf8',
 };
 
 /** Panel sin luz propia (uno nuevo que aún no tiene figura): gris. */

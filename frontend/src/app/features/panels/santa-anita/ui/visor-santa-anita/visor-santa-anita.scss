@@ -1,0 +1,32 @@
+/* ---------- Estructura ---------- */
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* El lienzo que agrega three.js se apila aquí; nada se sale del visor. */
+  isolation: isolate;
+}
+
+.visor__aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+/* ---------- Apariencia ---------- */
+:host {
+  /* Fondo de la escena: el mismo gris claro que dibuja WebGL, también mientras carga. Sin borde ni
+     esquinas: el modelo llega al borde del contenido del panel. */
+  background: #dde1e6; /* jus:ok color de la escena 3D, no del tema */
+}
+
+.visor__aviso {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}

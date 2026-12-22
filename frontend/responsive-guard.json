@@ -10,6 +10,13 @@
   "sesion": null,
   "rutas": [
     {
+      "path": "/santa-anita/layout",
+      "esperar": "app-visor-santa-anita canvas",
+      "archivos": ["src/app/features/panels/santa-anita/**"],
+      "principal": ".layout",
+      "contenedor": "main"
+    },
+    {
       "path": "/bitacora/incidencias",
       "esperar": "table.ui-table",
       "archivos": ["src/app/features/panels/bitacora/pages/incidencias/**", "src/app/features/panels/bitacora/ui/**", "src/app/features/panels/bitacora/data/**"],

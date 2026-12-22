@@ -274,6 +274,26 @@ export const PANEL_MEZANINE: PanelDef = {
   ],
 };
 
+export const PANEL_SANTA_ANITA: PanelDef = {
+  id: 'santa-anita',
+  nombre: 'Santa Anita',
+  descripcion: 'Layout 3D del mezanine de Santa Anita, de 4 pisos.',
+  icono: 'santa_anita',
+  ruta: '/santa-anita',
+  permiso: PERMISOS.PANEL_SANTA_ANITA,
+  acento: 'var(--info)',
+  modulos: [
+    {
+      id: 'layout',
+      nombre: 'Layout 3D',
+      descripcion: 'Estructura del mezanine: racks, losas y escaleras.',
+      icono: 'santa_anita',
+      ruta: 'layout',
+      permiso: PERMISOS.PANEL_SANTA_ANITA,
+    },
+  ],
+};
+
 export const PANELES: PanelDef[] = [
   PANEL_ADMIN,
   PANEL_BITACORA,
@@ -284,6 +304,7 @@ export const PANELES: PanelDef[] = [
   PANEL_AUTOMATIZACION,
   PANEL_SINCRONIZACION,
   PANEL_MEZANINE,
+  PANEL_SANTA_ANITA,
 ];
 
 /** Módulos del panel que el usuario puede abrir. */

@@ -90,5 +90,11 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/panels/mezanine/mezanine.routes').then((m) => m.MEZANINE_ROUTES),
   },
+  {
+    path: 'santa-anita',
+    canMatch: [permisoGuard(PERMISOS.PANEL_SANTA_ANITA)],
+    loadChildren: () =>
+      import('./features/panels/santa-anita/santa-anita.routes').then((m) => m.SANTA_ANITA_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];

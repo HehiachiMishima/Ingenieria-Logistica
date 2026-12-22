@@ -30,6 +30,7 @@ cada usuario. Su nombre es un acróstico:
 | Automatización | `/automatizacion` | Resumen | `PANEL_AUTOMATIZACION` |
 | Sincronización | `/sincronizacion` | Resumen | `PANEL_SINCRONIZACION` |
 | Mezanine | `/mezanine` | Layout 3D (torre de picking con deslizante de 3 niveles, solo lectura) | `PANEL_MEZANINE` |
+| Santa Anita | `/santa-anita` | Layout 3D (mezanine de 4 pisos, solo estructura; ubicaciones por mapear) | `PANEL_SANTA_ANITA` |
 
 Los paneles Análisis, Trazabilidad, Logística, Automatización y Sincronización
 exigen su permiso de entrada igual que el resto. Su módulo Resumen muestra un
@@ -210,6 +211,8 @@ Si la base ya estaba instalada antes del panel **Mezanine**, aplicar
 `backend/migracion_mezanine.sql`: crea el permiso `PANEL_MEZANINE` (el rol `ADMINISTRADOR`
 lo recibe por trigger). El panel no tiene tablas ni endpoints propios, así que puede
 aplicarse con el backend encendido; es re-ejecutable (`ON CONFLICT DO NOTHING`).
+Lo mismo para el panel **Santa Anita** (layout 3D), con `backend/migracion_santa_anita.sql` y el
+permiso `PANEL_SANTA_ANITA`. No tiene relación con la Simulación Santa Anita retirada.
 
 ```bash
 psql "host=<host> port=5432 dbname=<base> user=<usuario> sslmode=require" -v ON_ERROR_STOP=1 -f backend/migracion_mezanine.sql
