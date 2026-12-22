@@ -9,6 +9,8 @@
  * Sin three.js: se calcula y se prueba aparte.
  */
 
+import { codigoUbicacion } from './ubicaciones';
+
 export type NombreFila = 'impar' | 'par';
 
 /** Módulos contados desde el frente: del primero al último, ambos incluidos. */
@@ -24,7 +26,7 @@ export interface EstructuraDef {
   readonly modulos: number;
   /** Hueco de escalera de cada fila. */
   readonly escaleras: Readonly<Record<NombreFila, Tramo>>;
-  /** Franja amarilla del piso, una por piso (del suelo a la última losa). */
+  /** Tramos de la franja amarilla, iguales en todos los pisos: se corta frente a las escaleras. */
   readonly franjas: readonly Tramo[];
   readonly medidas: Medidas;
 }
@@ -61,10 +63,9 @@ export const SANTA_ANITA: EstructuraDef = {
   modulos: 45,
   escaleras: { impar: { desde: 12, hasta: 13 }, par: { desde: 34, hasta: 35 } },
   franjas: [
-    { desde: 2, hasta: 44 },
-    { desde: 4, hasta: 42 },
-    { desde: 4, hasta: 42 },
-    { desde: 4, hasta: 42 },
+    { desde: 4, hasta: 11 },
+    { desde: 14, hasta: 33 },
+    { desde: 36, hasta: 42 },
   ],
   medidas: {
     pasillo: 6,
@@ -91,7 +92,7 @@ export interface Fila {
   readonly escalera: Tramo;
 }
 
-/** Un canal en un piso: el sitio que recibirá su código de ubicación cuando esté mapeado. */
+/** Un canal en un piso, con su ubicación. */
 export interface Canal {
   readonly fila: NombreFila;
   /** Desde el frente, empezando en 1. */
@@ -100,6 +101,8 @@ export interface Canal {
   readonly bahia: number;
   /** 1 = suelo. */
   readonly piso: number;
+  /** `null` si la plantilla no le da código. */
+  readonly codigo: string | null;
 }
 
 export interface Estructura {
@@ -132,9 +135,8 @@ export function validarEstructura(def: EstructuraDef): string[] {
   const cabe = (t: Tramo): boolean => t.desde >= 1 && t.desde <= t.hasta && t.hasta <= def.modulos;
   if (!Number.isInteger(def.pisos) || def.pisos < 1) errores.push('Los pisos tienen que ser un número entero desde 1.');
   if (!Number.isInteger(def.modulos) || def.modulos < 1) errores.push('Los módulos tienen que ser un número entero desde 1.');
-  if (def.franjas.length !== def.pisos) errores.push(`Hay ${def.franjas.length} franjas y ${def.pisos} pisos: va una por piso.`);
   def.franjas.forEach((t, i) => {
-    if (!cabe(t)) errores.push(`La franja del piso ${i + 1} se sale de los ${def.modulos} módulos.`);
+    if (!cabe(t)) errores.push(`El tramo ${i + 1} de la franja se sale de los ${def.modulos} módulos.`);
   });
   for (const fila of ['impar', 'par'] as const) {
     const t = def.escaleras[fila];
@@ -172,14 +174,17 @@ export function calcularEstructura(def: EstructuraDef): Estructura {
   };
 }
 
-/** Las escaleras consumen número de bahía, así las enfrentadas quedan seguidas (11|12). Por confirmar. */
+/** Las escaleras no consumen número de bahía: la 23 sigue a la 21, y la 68 a la 66. */
 function canalesDe(def: EstructuraDef, filas: readonly Fila[]): Canal[] {
   const canales: Canal[] = [];
   for (const f of filas) {
+    let bahia = f.nombre === 'impar' ? -1 : 0;
     for (let modulo = 1; modulo <= def.modulos; modulo++) {
       if (contiene(f.escalera, modulo)) continue;
-      const bahia = 2 * modulo - (f.nombre === 'impar' ? 1 : 0);
-      for (let piso = 1; piso <= def.pisos; piso++) canales.push({ fila: f.nombre, modulo, bahia, piso });
+      bahia += 2;
+      for (let piso = 1; piso <= def.pisos; piso++) {
+        canales.push({ fila: f.nombre, modulo, bahia, piso, codigo: codigoUbicacion(bahia, piso) });
+      }
     }
   }
   return canales;

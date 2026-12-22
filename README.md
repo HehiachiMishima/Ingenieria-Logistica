@@ -30,7 +30,7 @@ cada usuario. Su nombre es un acróstico:
 | Automatización | `/automatizacion` | Resumen | `PANEL_AUTOMATIZACION` |
 | Sincronización | `/sincronizacion` | Resumen | `PANEL_SINCRONIZACION` |
 | Mezanine | `/mezanine` | Layout 3D (torre de picking con deslizante de 3 niveles, solo lectura) | `PANEL_MEZANINE` |
-| Santa Anita | `/santa-anita` | Layout 3D (mezanine de 4 pisos, solo estructura; ubicaciones por mapear) | `PANEL_SANTA_ANITA` |
+| Santa Anita | `/santa-anita` | Layout 3D (mezanine de 4 pisos, 338 ubicaciones con código, solo lectura) | `PANEL_SANTA_ANITA` |
 
 Los paneles Análisis, Trazabilidad, Logística, Automatización y Sincronización
 exigen su permiso de entrada igual que el resto. Su módulo Resumen muestra un

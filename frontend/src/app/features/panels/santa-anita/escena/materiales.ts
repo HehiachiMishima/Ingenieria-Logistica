@@ -27,6 +27,8 @@ export function crearMateriales(t: Texturas) {
     merma: mate({ map: t.merma, metalness: 0 }),
     salida: mate({ map: t.salida, metalness: 0, transparent: true, depthWrite: false, ...ENCIMA }),
     bahia: mate({ map: t.bahias.textura, metalness: 0, ...ENCIMA }),
+    codigo: mate({ map: t.codigos.textura, metalness: 0, ...ENCIMA }),
+    corto: mate({ map: t.cortos.textura, metalness: 0, ...ENCIMA }),
   };
   return { ...m, liberar: (): void => Object.values(m).forEach((x) => x.dispose()) };
 }

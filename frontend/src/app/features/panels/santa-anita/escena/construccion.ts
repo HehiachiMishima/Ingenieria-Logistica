@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Material, Mesh } from 'three';
-import { Estructura, Fila, alturaRodillos, contiene } from '../data/estructura';
+import { Canal, Estructura, Fila, alturaRodillos, contiene } from '../data/estructura';
 import { Pincel, RODILLO } from './pincel';
 import { RectUv, Texturas, UV_ENTERO } from './texturas';
 
@@ -9,12 +9,20 @@ const VIGA = { alto: 0.36, ala: 0.17 } as const;
 /** Losa: piso negro sobre tablero de madera. */
 const LOSA = { piso: 0.03, tablero: 0.03 } as const;
 const ESPESOR = LOSA.piso + LOSA.tablero;
+/** Del borde de la losa a las luminarias: más cerca taparían las placas de la viga. */
+const LUZ = 1.75;
 const PUERTA = { ancho: 1.8, fondo: 1.45, alto: 1.2 } as const;
 const HOLGURA_PUERTA = 0.1;
 const TUBERIA = { bajo: 0.52, radio: 0.065, zDesdeCentro: 0.35, x: 0.6 } as const;
+/**
+ * Placas de ubicación [ancho, alto]. En el pasillo, el número de bahía con el código debajo; en el
+ * lado de carga, el código corto con el completo debajo. En el último piso no hay viga encima: van
+ * en una línea sobre el larguero, a la escala indicada.
+ */
+const PLACA = { bahia: [0.34, 0.31], codigo: [1.04, 0.19], corto: [0.76, 0.23], separacion: 0.02, enLinea: 0.84 } as const;
 const ESCALERA = { ancho: 1.1, huella: 0.27, contrahuellaMax: 0.185, llegada: 1.2, columna: 0.14, ojo: 0.3 } as const;
 
-/** Construye la estructura: losas, racks, escaleras, puertas y señales. Sin carga ni nave. */
+/** Construye la estructura: losas, racks, escaleras, puertas y señales. Sin paletas ni nave. */
 export function construirSantaAnita(e: Estructura, P: Pincel, tex: Texturas): Group {
   const grupo = new Group();
   columnas(e, P);
@@ -25,7 +33,12 @@ export function construirSantaAnita(e: Estructura, P: Pincel, tex: Texturas): Gr
   }
   pintura(e, P);
   P.volcar(grupo);
-  grupo.add(letrerosBahia(e, P.M.bahia, tex), flechasSalida(e, P.M.salida));
+  grupo.add(
+    placasBahia(e, P.M.bahia, tex),
+    placasCodigo(e, P.M.codigo, tex),
+    placasCortas(e, P.M.corto, tex),
+    flechasSalida(e, P.M.salida),
+  );
   if (e.losas > 0) grupo.add(letrerosMerma(e, P.M.merma));
   return grupo;
 }
@@ -65,7 +78,7 @@ function losa(e: Estructura, P: Pincel, y: number): void {
 
   for (let k = 1; k < ejes.length; k++) {
     const x = (ejes[k] + ejes[k - 1]) / 2;
-    for (const z of [1, A - 1]) {
+    for (const z of [LUZ, A - LUZ]) {
       P.caja(M.luminaria, x, y - 0.47, z, 1.3, 0.06, 0.13, 0, 0, 0, false);
       P.caja(M.tubo, x, y - 0.51, z, 1.2, 0.03, 0.09, 0, 0, 0, false);
     }
@@ -110,7 +123,7 @@ function puerta(P: Pincel, borde: number, hacia: number, zc: number, y: number):
 /* ---------- Rack deslizante de una fila ---------- */
 function rack(e: Estructura, f: Fila, P: Pincel): void {
   const { m, alto, def } = e;
-  const { parante, larguero, riel, rodillo } = P.M;
+  const { parante, larguero, riel, rodillo, puerta: amarillo } = P.M;
   const s = f.lado;
   const z = (d: number): number => f.zFrente + s * d;
   // Marcos a lo largo del fondo, a no más de 1,15 m.
@@ -127,6 +140,9 @@ function rack(e: Estructura, f: Fila, P: Pincel): void {
       P.caja(parante, x, alto / 2, z(d), 0.1, alto, 0.08);
       P.caja(parante, x, 0.006, z(d), 0.18, 0.012, 0.14);
     }
+    // Protector amarillo en el pie, del lado de carga.
+    P.caja(amarillo, x, 0.2, z(m.fondo + 0.09), 0.24, 0.4, 0.02);
+    for (const o of [-1, 1]) P.caja(amarillo, x + o * 0.12, 0.2, z(m.fondo + 0.01), 0.02, 0.4, 0.18);
     for (const d of fondos.slice(1)) {
       const a = z(d - paso) + s * 0.04;
       const b = z(d) - s * 0.04;
@@ -146,6 +162,11 @@ function rack(e: Estructura, f: Fila, P: Pincel): void {
       for (const d of fondos) P.caja(larguero, x, alturaRodillos(e, piso, d) - 0.1, z(d), m.modulo - 0.1, 0.13, 0.05);
       const yRiel = alturaRodillos(e, piso, m.fondo / 2) - 0.02;
       for (const o of [-1, 1]) P.caja(riel, x + o * (m.modulo / 2 - 0.105), yRiel, z(m.fondo / 2), 0.035, 0.08, m.fondo, giro);
+      // Guías de entrada del lado de carga: centran la paleta al meterla.
+      const yGuia = alturaRodillos(e, piso, m.fondo) + 0.14;
+      for (const o of [-1, 1]) {
+        P.barra(larguero, x + o * (m.modulo / 2 - 0.06), yGuia, z(m.fondo + 0.06), x + o * (m.modulo / 2 - 0.15), yGuia, z(m.fondo - 0.55), 0.02, 0.15);
+      }
       for (let d = 0.08; d < m.fondo; d += 0.17) {
         P.cil(rodillo, x, alturaRodillos(e, piso, d), z(d), 0.03, m.modulo - 0.23, 0, Math.PI / 2, false, RODILLO);
       }
@@ -219,18 +240,20 @@ function escalera(e: Estructura, f: Fila, P: Pincel): void {
   });
 }
 
-/* ---------- Pintura del piso: bordes de los racks y franja del centro ---------- */
+/* ---------- Pintura del piso: bordes de los racks y tramos de la franja del centro ---------- */
 function pintura(e: Estructura, P: Pincel): void {
   const { largo, m } = e;
   const linea = (x: number, y: number, z: number, sx: number, sz: number): void => P.caja(P.M.linea, x, y, z, sx, 0.008, sz, 0, 0, 0, false);
-  e.def.franjas.forEach(({ desde, hasta }, l) => {
+  for (let l = 0; l < e.def.pisos; l++) {
     const y = l * m.alturaPiso + 0.006;
-    const x0 = (desde - 1) * m.modulo;
-    const x1 = hasta * m.modulo;
-    for (const s of [-1, 1]) linea((x0 + x1) / 2, y, m.pasillo / 2 + (s * m.franja) / 2, x1 - x0, 0.09);
-    for (const x of [x0, x1]) linea(x, y, m.pasillo / 2, 0.09, m.franja - 0.09);
+    for (const { desde, hasta } of e.def.franjas) {
+      const x0 = (desde - 1) * m.modulo;
+      const x1 = hasta * m.modulo;
+      for (const s of [-1, 1]) linea((x0 + x1) / 2, y, m.pasillo / 2 + (s * m.franja) / 2, x1 - x0, 0.09);
+      for (const x of [x0, x1]) linea(x, y, m.pasillo / 2, 0.09, m.franja - 0.09);
+    }
     for (const z of [-0.05, m.pasillo + 0.05]) linea(largo / 2, y, z, largo, 0.09);
-  });
+  }
 }
 
 /* ---------- Señales: rectángulos con textura, una malla por tipo ---------- */
@@ -266,21 +289,74 @@ function malla(cuadros: readonly Cuadro[], mat: Material): Mesh {
   return o;
 }
 
-/** Letrero amarillo de cada bahía, en la viga sobre su canal. El último piso no tiene viga encima. */
-function letrerosBahia(e: Estructura, mat: Material, tex: Texturas): Mesh {
-  const { m } = e;
-  const cuadros = e.filas.flatMap((f) =>
-    e.canales
-      .filter((c) => c.fila === f.nombre && c.piso <= e.losas)
-      .map((c): Cuadro => ({
-        centro: [(c.modulo - 0.5) * m.modulo, c.piso * m.alturaPiso - ESPESOR - VIGA.alto / 2, f.zLosa - f.lado * 0.19],
-        // Se lee desde el pasillo.
-        derecha: [-f.lado * 0.14, 0, 0],
-        arriba: [0, 0.14, 0],
-        uv: tex.bahias.uv(c.bahia),
-      })),
-  );
+/** Placa de `tam` metros con el centro en (x, y, z); `sentido` = hacia dónde se lee, en x. */
+const placa = (x: number, y: number, z: number, sentido: number, tam: readonly [number, number], uv: RectUv, escala = 1): Cuadro => ({
+  centro: [x, y, z],
+  derecha: [(sentido * tam[0] * escala) / 2, 0, 0],
+  arriba: [0, (tam[1] * escala) / 2, 0],
+  uv,
+});
+
+const centroCanal = (e: Estructura, c: Canal): number => (c.modulo - 0.5) * e.m.modulo;
+const filaDe = (e: Estructura, c: Canal): Fila => e.filas[c.fila === 'impar' ? 0 : 1];
+
+/** Sitio de las placas del pasillo: en la viga de encima o, en el último piso, en el larguero. */
+function sitioPasillo(e: Estructura, c: Canal): { enViga: boolean; y: number; z: number; sentido: number } {
+  const f = filaDe(e, c);
+  const enViga = c.piso <= e.losas;
+  return {
+    enViga,
+    // En la viga, el borde de arriba de las placas; en el larguero, su centro.
+    y: enViga ? c.piso * e.m.alturaPiso - ESPESOR - 0.03 : alturaRodillos(e, c.piso, 0) + 0.05,
+    z: enViga ? f.zLosa - f.lado * 0.19 : f.zFrente - f.lado * 0.05,
+    sentido: -f.lado,
+  };
+}
+
+/** Número de cada bahía, en el pasillo. También en los canales sin código. */
+function placasBahia(e: Estructura, mat: Material, tex: Texturas): Mesh {
+  const cuadros = e.canales.map((c) => {
+    const { enViga, y, z, sentido } = sitioPasillo(e, c);
+    const x = centroCanal(e, c);
+    const uv = tex.bahias.uv(c.bahia);
+    return enViga
+      ? placa(x, y - PLACA.bahia[1] / 2, z, sentido, PLACA.bahia, uv)
+      : placa(x - sentido * 0.45, y, z, sentido, PLACA.bahia, uv, PLACA.enLinea);
+  });
   return malla(cuadros, mat);
+}
+
+/** Código completo de cada ubicación: una placa en el pasillo y otra en el lado de carga. */
+function placasCodigo(e: Estructura, mat: Material, tex: Texturas): Mesh {
+  const cuadros = e.canales.flatMap((c) => {
+    if (c.codigo === null) return [];
+    const { enViga, y, z, sentido } = sitioPasillo(e, c);
+    const x = centroCanal(e, c);
+    const uv = tex.codigos.uv(c.codigo);
+    const alto = PLACA.codigo[1];
+    const pasillo = enViga
+      ? placa(x, y - PLACA.bahia[1] - PLACA.separacion - alto / 2, z, sentido, PLACA.codigo, uv)
+      : placa(x + sentido * 0.165, y, z, sentido, PLACA.codigo, uv, PLACA.enLinea);
+    const carga = sitioCarga(e, c);
+    return [pasillo, placa(x, carga.y - PLACA.corto[1] / 2 - PLACA.separacion - alto / 2, carga.z, carga.sentido, PLACA.codigo, uv)];
+  });
+  return malla(cuadros, mat);
+}
+
+/** Código corto de cada ubicación (02-10), sobre el larguero del lado de carga. */
+function placasCortas(e: Estructura, mat: Material, tex: Texturas): Mesh {
+  const cuadros = e.canales.flatMap((c) => {
+    if (c.codigo === null) return [];
+    const { y, z, sentido } = sitioCarga(e, c);
+    return [placa(centroCanal(e, c), y, z, sentido, PLACA.corto, tex.cortos.uv(c.codigo))];
+  });
+  return malla(cuadros, mat);
+}
+
+/** Centro de la placa azul en el lado de carga; se lee desde afuera. */
+function sitioCarga(e: Estructura, c: Canal): { y: number; z: number; sentido: number } {
+  const f = filaDe(e, c);
+  return { y: alturaRodillos(e, c.piso, e.m.fondo) - 0.1, z: f.zFrente + f.lado * (e.m.fondo + 0.06), sentido: f.lado };
 }
 
 /** Flechas de salida del piso, una por corredor cada 12 módulos, hacia el centro del mezanine. */

@@ -98,7 +98,7 @@ export class VisorSantaAnita {
     this.controles.addEventListener('change', this.pedir);
     this.controles.addEventListener('start', this.alMover);
 
-    this.tex = crearTexturas(r.capabilities.getMaxAnisotropy(), 2 * g.def.modulos);
+    this.tex = crearTexturas(r.capabilities.getMaxAnisotropy(), g.canales);
     this.M = crearMateriales(this.tex);
     this.luces();
     const piso = new Mesh(new PlaneGeometry(1600, 1600), this.M.suelo);

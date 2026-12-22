@@ -286,7 +286,7 @@ export const PANEL_SANTA_ANITA: PanelDef = {
     {
       id: 'layout',
       nombre: 'Layout 3D',
-      descripcion: 'Estructura del mezanine: racks, losas y escaleras.',
+      descripcion: 'Racks, losas y ubicaciones del mezanine.',
       icono: 'santa_anita',
       ruta: 'layout',
       permiso: PERMISOS.PANEL_SANTA_ANITA,

@@ -1,23 +1,32 @@
 import { CanvasTexture, SRGBColorSpace, Texture } from 'three';
+import { Canal } from '../data/estructura';
+import { codigoCorto } from '../data/ubicaciones';
 
 /** Rectángulo de una textura: [u0, v0, u1, v1], con v0 abajo. */
 export type RectUv = readonly [number, number, number, number];
 export const UV_ENTERO: RectUv = [0, 0, 1, 1];
 
+/** Letreros reunidos en una textura: se dibujan en una sola llamada. */
+export interface Atlas<K> {
+  readonly textura: Texture;
+  uv(clave: K): RectUv;
+}
+
 export interface Texturas {
   readonly merma: Texture;
   readonly salida: Texture;
-  /** Letreros amarillos de bahía, todos en una textura: se dibujan en una sola llamada. */
-  readonly bahias: { readonly textura: Texture; uv(bahia: number): RectUv };
+  /** Letrero amarillo, por número de bahía. */
+  readonly bahias: Atlas<number>;
+  /** Placa amarilla con el código completo y placa azul con el corto, por código de ubicación. */
+  readonly codigos: Atlas<string>;
+  readonly cortos: Atlas<string>;
   liberar(): void;
 }
 
 const FUENTE = 'Arial, Helvetica, sans-serif';
-const CELDA = 64;
-const COLUMNAS = 16;
 
-/** Texturas pintadas en canvas: los letreros de la zona, de salida y de bahía. */
-export function crearTexturas(anisotropia: number, ultimaBahia: number): Texturas {
+/** Texturas pintadas en canvas: los letreros del almacén y las ubicaciones. */
+export function crearTexturas(anisotropia: number, canales: readonly Canal[]): Texturas {
   const todas: Texture[] = [];
   const lienzo = (w: number, h: number, pintar: (g: CanvasRenderingContext2D) => void): Texture => {
     const c = document.createElement('canvas');
@@ -58,29 +67,43 @@ export function crearTexturas(anisotropia: number, ultimaBahia: number): Textura
     g.fillText('SALIDA', 148, 83);
   });
 
-  const filas = Math.ceil(ultimaBahia / COLUMNAS);
-  const ancho = COLUMNAS * CELDA;
-  const alto = filas * CELDA;
-  const textura = lienzo(ancho, alto, (g) => {
-    g.font = `700 38px ${FUENTE}`;
-    for (let i = 0; i < ultimaBahia; i++) {
-      const x = (i % COLUMNAS) * CELDA;
-      const y = Math.floor(i / COLUMNAS) * CELDA;
-      g.fillStyle = '#111111';
-      g.fillRect(x, y, CELDA, CELDA);
-      g.fillStyle = '#ffd900';
-      g.fillRect(x + 4, y + 4, CELDA - 8, CELDA - 8);
-      g.fillStyle = '#111111';
-      g.fillText(String(i + 1), x + CELDA / 2, y + CELDA / 2 + 2);
-    }
-  });
-  const uv = (bahia: number): RectUv => {
-    const i = bahia - 1;
-    const x = (i % COLUMNAS) * CELDA;
-    const y = Math.floor(i / COLUMNAS) * CELDA;
-    // Un píxel hacia adentro: no se mezcla con el letrero vecino.
-    return [(x + 1) / ancho, 1 - (y + CELDA - 1) / alto, (x + CELDA - 1) / ancho, 1 - (y + 1) / alto];
+  /** Varios letreros del mismo tamaño en una sola textura, cada uno buscado por su clave. */
+  const atlas = <K>(claves: readonly K[], w: number, h: number, pintar: (g: CanvasRenderingContext2D, clave: K) => void): Atlas<K> => {
+    const columnas = Math.ceil(Math.sqrt((claves.length * h) / w));
+    const ancho = columnas * w;
+    const alto = Math.ceil(claves.length / columnas) * h;
+    const lugar = new Map(claves.map((k, i) => [k, [(i % columnas) * w, Math.floor(i / columnas) * h] as const]));
+    const textura = lienzo(ancho, alto, (g) => {
+      for (const [k, [x, y]] of lugar) {
+        g.save();
+        g.translate(x, y);
+        pintar(g, k);
+        g.restore();
+      }
+    });
+    return {
+      textura,
+      uv: (clave) => {
+        const [x, y] = lugar.get(clave) ?? [0, 0];
+        // Un píxel hacia adentro: no se mezcla con el letrero vecino.
+        return [(x + 1) / ancho, 1 - (y + h - 1) / alto, (x + w - 1) / ancho, 1 - (y + 1) / alto];
+      },
+    };
   };
 
-  return { merma, salida, bahias: { textura, uv }, liberar: () => todas.forEach((t) => t.dispose()) };
+  const placa = (g: CanvasRenderingContext2D, w: number, h: number, fondo: string, tinta: string, letra: number, texto: string): void => {
+    g.fillStyle = tinta;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = fondo;
+    g.fillRect(3, 3, w - 6, h - 6);
+    g.fillStyle = tinta;
+    g.font = `700 ${letra}px ${FUENTE}`;
+    g.fillText(texto, w / 2, h / 2 + 2, w - 14);
+  };
+  const ubicaciones = canales.flatMap((c) => c.codigo ?? []);
+  const bahias = atlas([...new Set(canales.map((c) => c.bahia))], 70, 64, (g, bahia) => placa(g, 70, 64, '#ffd900', '#111111', 50, String(bahia)));
+  const codigos = atlas(ubicaciones, 264, 48, (g, codigo) => placa(g, 264, 48, '#ffd900', '#111111', 37, codigo));
+  const cortos = atlas(ubicaciones, 192, 58, (g, codigo) => placa(g, 192, 58, '#0b5cad', '#ffffff', 50, codigoCorto(codigo)));
+
+  return { merma, salida, bahias, codigos, cortos, liberar: () => todas.forEach((t) => t.dispose()) };
 }
